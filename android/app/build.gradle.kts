@@ -41,7 +41,7 @@ if (!hasReleaseSigning && System.getenv("REQUIRE_RELEASE_SIGNING") == "true") {
 }
 
 android {
-    namespace = "uk.pronunciationcoach.uk_pronunciation_coach"
+    namespace = "uk.speechcoach.speech_coach"
     // 37 instead of Flutter's default (36): permission_handler_android 14.x requires it.
     // targetSdk stays on Flutter's default.
     compileSdk = 37
@@ -56,7 +56,7 @@ android {
 
     defaultConfig {
         // Permanent once the app is on Google Play (docs/release.md, "Identifiers").
-        applicationId = "uk.pronunciationcoach.uk_pronunciation_coach"
+        applicationId = "uk.speechcoach.speech_coach"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = 29 // Android 10 (spec minimum)

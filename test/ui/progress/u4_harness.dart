@@ -5,12 +5,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
-import 'package:uk_pronunciation_coach/core/fakes/fakes.dart';
-import 'package:uk_pronunciation_coach/core/models/models.dart';
-import 'package:uk_pronunciation_coach/core/providers.dart';
-import 'package:uk_pronunciation_coach/ui/settings/backup_files.dart';
-import 'package:uk_pronunciation_coach/ui/settings/reminder_scheduler.dart';
-import 'package:uk_pronunciation_coach/ui/theme/app_theme.dart';
+import 'package:speech_coach/core/fakes/fakes.dart';
+import 'package:speech_coach/core/models/models.dart';
+import 'package:speech_coach/core/providers.dart';
+import 'package:speech_coach/ui/settings/backup_files.dart';
+import 'package:speech_coach/ui/settings/reminder_scheduler.dart';
+import 'package:speech_coach/ui/theme/app_theme.dart';
 
 /// Fixed "now" for every U4 test: Monday 19 October 2026, noon.
 final DateTime testNow = DateTime(2026, 10, 19, 12);

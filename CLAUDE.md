@@ -4,10 +4,10 @@ Guidance for Claude Code agents working in this repository.
 
 ## What this is
 
-**UK Pronunciation Coach**: an offline Flutter app (iOS 16+, Android minSdk 29, phones and tablets) that scores how closely a user's read-aloud passage matches Standard Southern British English, highlights wrong words, and drills them.
+**Speech Coach**: an offline Flutter app (iOS 16+, Android minSdk 29, phones and tablets) that scores how closely a user's read-aloud passage matches Standard Southern British English, highlights wrong words, and drills them.
 
-- Product spec: `.docs/UK Pronunciation Coach – Product Spec.md` (copied to `docs/SPEC.md` by Wave 0; `docs/SPEC.md` is the working copy).
-- Build plan, agent IDs, prompts: `.docs/UK Pronunciation Coach – Agent Build Prompts.md`. **Read your agent's section before starting.**
+- Product spec: `.docs/Speech Coach – Product Spec.md` (copied to `docs/SPEC.md` by Wave 0; `docs/SPEC.md` is the working copy).
+- Build plan, agent IDs, prompts: `.docs/Speech Coach – Agent Build Prompts.md`. **Read your agent's section before starting.**
 
 Scoring pipeline (all on device): Britfone lookup → record 16 kHz mono → Silero VAD → wav2vec2 CTC phoneme posteriors (ONNX, 20 ms frames) → CTC Viterbi forced alignment → GOP per phoneme → word / accuracy / fluency scores → tips.
 

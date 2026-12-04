@@ -13,10 +13,10 @@ import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:uk_pronunciation_coach/app.dart';
-import 'package:uk_pronunciation_coach/core/providers.dart';
-import 'package:uk_pronunciation_coach/data/progress/drift_progress_repository.dart';
-import 'package:uk_pronunciation_coach/engine/audio/audio.dart';
+import 'package:speech_coach/app.dart';
+import 'package:speech_coach/core/providers.dart';
+import 'package:speech_coach/data/progress/drift_progress_repository.dart';
+import 'package:speech_coach/engine/audio/audio.dart';
 
 import 'fixture_clips.dart';
 import 'journey.dart';

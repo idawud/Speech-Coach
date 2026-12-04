@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:uk_pronunciation_coach/data/coach/coach_store.dart';
-import 'package:uk_pronunciation_coach/ui/coach/ipa/ipa_providers.dart';
+import 'package:speech_coach/data/coach/coach_store.dart';
+import 'package:speech_coach/ui/coach/ipa/ipa_providers.dart';
 
 void main() {
   test('nothing is learned in an empty store', () async {

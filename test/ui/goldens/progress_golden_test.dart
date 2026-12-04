@@ -3,8 +3,8 @@
 import 'package:alchemist/alchemist.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:uk_pronunciation_coach/core/fakes/fakes.dart';
-import 'package:uk_pronunciation_coach/ui/progress/progress_screen.dart';
+import 'package:speech_coach/core/fakes/fakes.dart';
+import 'package:speech_coach/ui/progress/progress_screen.dart';
 
 import '../../helpers/golden.dart';
 import '../progress/u4_harness.dart';

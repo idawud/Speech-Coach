@@ -6,8 +6,8 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:uk_pronunciation_coach/core/fakes/sample_data.dart';
-import 'package:uk_pronunciation_coach/core/models/models.dart';
+import 'package:speech_coach/core/fakes/sample_data.dart';
+import 'package:speech_coach/core/models/models.dart';
 
 Object? _load(String path) =>
     jsonDecode(File('test/fixtures/$path').readAsStringSync());

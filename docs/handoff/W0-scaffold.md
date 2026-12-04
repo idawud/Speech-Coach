@@ -8,7 +8,7 @@ this before Wave 1 starts** (see "Review before Wave 1" at the end).
 
 | Area | Where |
 | --- | --- |
-| Flutter app `uk_pronunciation_coach` (Flutter 3.47.7 / Dart 3.13.5), Android minSdk 29, iOS 16.0, portrait + landscape, Riverpod 3, go_router 18, freezed 4, flutter_lints, mocktail, alchemist, integration_test | `pubspec.yaml`, `android/`, `ios/` |
+| Flutter app `speech_coach` (Flutter 3.47.7 / Dart 3.13.5), Android minSdk 29, iOS 16.0, portrait + landscape, Riverpod 3, go_router 18, freezed 4, flutter_lints, mocktail, alchemist, integration_test | `pubspec.yaml`, `android/`, `ios/` |
 | Microphone, Wi-Fi download and notification permissions; iOS microphone text ("Recordings stay on your phone") | `AndroidManifest.xml`, `Info.plist` |
 | Spec working copy | `docs/SPEC.md` |
 | Models (freezed + json, pure Dart) | `lib/core/models/` |

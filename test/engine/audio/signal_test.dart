@@ -4,8 +4,8 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:uk_pronunciation_coach/core/models/enums.dart';
-import 'package:uk_pronunciation_coach/engine/audio/signal.dart';
+import 'package:speech_coach/core/models/enums.dart';
+import 'package:speech_coach/engine/audio/signal.dart';
 
 import 'helpers/host.dart';
 

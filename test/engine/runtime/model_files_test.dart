@@ -4,9 +4,9 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:uk_pronunciation_coach/core/models/models.dart';
-import 'package:uk_pronunciation_coach/engine/runtime/model_files.dart';
-import 'package:uk_pronunciation_coach/engine/runtime/model_manifest.dart';
+import 'package:speech_coach/core/models/models.dart';
+import 'package:speech_coach/engine/runtime/model_files.dart';
+import 'package:speech_coach/engine/runtime/model_manifest.dart';
 
 import 'helpers/fakes.dart';
 

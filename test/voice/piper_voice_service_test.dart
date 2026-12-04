@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:uk_pronunciation_coach/core/fakes/fake_voice_service.dart';
-import 'package:uk_pronunciation_coach/voice/piper/piper_engine.dart';
-import 'package:uk_pronunciation_coach/voice/piper/piper_voice_service.dart';
-import 'package:uk_pronunciation_coach/voice/piper/piper_voices.dart';
+import 'package:speech_coach/core/fakes/fake_voice_service.dart';
+import 'package:speech_coach/voice/piper/piper_engine.dart';
+import 'package:speech_coach/voice/piper/piper_voice_service.dart';
+import 'package:speech_coach/voice/piper/piper_voices.dart';
 
 import '../contracts/voice_service_contract.dart';
 

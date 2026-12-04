@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:uk_pronunciation_coach/core/fakes/sample_data.dart';
-import 'package:uk_pronunciation_coach/core/models/models.dart';
-import 'package:uk_pronunciation_coach/engine/scoring/scoring.dart';
+import 'package:speech_coach/core/fakes/sample_data.dart';
+import 'package:speech_coach/core/models/models.dart';
+import 'package:speech_coach/engine/scoring/scoring.dart';
 
 import 'gop_pronunciation_scorer_test.dart' show read;
 

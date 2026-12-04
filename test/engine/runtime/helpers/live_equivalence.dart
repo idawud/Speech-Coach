@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:uk_pronunciation_coach/core/models/models.dart';
+import 'package:speech_coach/core/models/models.dart';
 
 /// How far a live (piecewise) result is from the whole-clip result of the same
 /// recording.

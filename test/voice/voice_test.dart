@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:uk_pronunciation_coach/voice/voice.dart';
+import 'package:speech_coach/voice/voice.dart';
 
 import 'helpers/fake_tts_engine.dart';
 import 'piper_voice_service_test.dart' show FakePiperEngine;

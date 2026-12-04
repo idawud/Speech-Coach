@@ -4,8 +4,8 @@ import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:drift_dev/api/migrations_native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:uk_pronunciation_coach/core/fakes/sample_data.dart';
-import 'package:uk_pronunciation_coach/data/data.dart';
+import 'package:speech_coach/core/fakes/sample_data.dart';
+import 'package:speech_coach/data/data.dart';
 
 import '../schemas/generated/schema.g.dart';
 

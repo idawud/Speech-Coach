@@ -1,4 +1,4 @@
-# Installing UK Pronunciation Coach on an Android phone
+# Installing Speech Coach on an Android phone
 
 How to get the app onto your own Android phone once the v1 features are built. There
 are three ways. Pick the first one that's available to you.
@@ -62,8 +62,8 @@ You need:
 - Python 3, to fetch the model files
 
 ```bash
-git clone https://github.com/idawud/UK-Pronunciation-Coach.git
-cd UK-Pronunciation-Coach
+git clone https://github.com/idawud/Speech-Coach.git
+cd Speech-Coach
 flutter pub get
 
 # Download the bundled (light) model into assets/models/ and check its SHA-256.
@@ -114,7 +114,7 @@ the phone and open it there, as in way B.
 | "App not installed" or "package conflicts with an existing package" | An APK signed with a different key is already installed (for example a debug build). Uninstall the old app first. This deletes its progress, so use **Settings > Export progress** beforehand and **Import progress** afterwards |
 | "There was a problem parsing the package" | The phone runs Android 9 or older, or the APK is for another CPU type. Use Android 10+ and the `arm64-v8a` APK (or `armeabi-v7a` on very old 32-bit phones) |
 | Play British is silent, or the app says no British voice was found | Install the English (United Kingdom) voice data (see *Before you start*), then **Settings > British voice > Check again** |
-| Recording doesn't start | Allow the microphone: **Settings > Apps > UK Pronunciation Coach > Permissions > Microphone** |
+| Recording doesn't start | Allow the microphone: **Settings > Apps > Speech Coach > Permissions > Microphone** |
 | "Too quiet" or "Too noisy" after reading | Hold the phone 20–30 cm from your mouth and move somewhere quieter |
 | Scoring takes a long time | Switch to the light model in **Settings > Scoring model**. It's faster on older phones |
 | `adb devices` shows "unauthorized" | Unplug, plug back in, and accept the USB debugging prompt on the phone |

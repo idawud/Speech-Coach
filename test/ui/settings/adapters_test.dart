@@ -5,8 +5,8 @@ import 'package:cross_file/cross_file.dart';
 import 'package:file_picker_platform_interface/file_picker_platform_interface.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
-import 'package:uk_pronunciation_coach/ui/settings/backup_files.dart';
-import 'package:uk_pronunciation_coach/ui/settings/reminder_scheduler.dart';
+import 'package:speech_coach/ui/settings/backup_files.dart';
+import 'package:speech_coach/ui/settings/reminder_scheduler.dart';
 
 final class _File extends PlatformFile {
   _File(this.text);
@@ -109,7 +109,7 @@ void main() {
   test('backupFileName pads the date', () {
     expect(
       backupFileName(DateTime(2026, 3, 7)),
-      'uk-coach-progress-2026-03-07.json',
+      'speech-coach-progress-2026-03-07.json',
     );
   });
 

@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:uk_pronunciation_coach/engine/runtime/ctc_session.dart';
+import 'package:speech_coach/engine/runtime/ctc_session.dart';
 
 /// Absolute path of the ONNX Runtime library that the `onnxruntime_v2` plug-in
 /// ships for this desktop host, or null when there is none (non-Linux hosts).

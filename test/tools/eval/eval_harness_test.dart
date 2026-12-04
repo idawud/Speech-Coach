@@ -5,8 +5,8 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:uk_pronunciation_coach/core/models/models.dart';
-import 'package:uk_pronunciation_coach/engine/scoring/scoring.dart';
+import 'package:speech_coach/core/models/models.dart';
+import 'package:speech_coach/engine/scoring/scoring.dart';
 
 import '../../../tools/eval/dart/eval_harness.dart';
 import '../../../tools/eval/dart/host_ort.dart';

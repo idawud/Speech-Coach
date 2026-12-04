@@ -1,7 +1,7 @@
 // Test-local voice double for the Read screen preview tests (U2-read).
 import 'dart:async';
 
-import 'package:uk_pronunciation_coach/core/fakes/fakes.dart';
+import 'package:speech_coach/core/fakes/fakes.dart';
 
 /// [FakeVoiceService] whose `speak` stays pending until [finishSpeaking] is called
 /// (or [stop] is called), so tests can observe the "speaking" state.

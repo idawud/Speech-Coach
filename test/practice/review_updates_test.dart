@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:uk_pronunciation_coach/core/fakes/sample_data.dart';
-import 'package:uk_pronunciation_coach/core/models/models.dart';
-import 'package:uk_pronunciation_coach/practice/review_updates.dart';
+import 'package:speech_coach/core/fakes/sample_data.dart';
+import 'package:speech_coach/core/models/models.dart';
+import 'package:speech_coach/practice/review_updates.dart';
 
 void main() {
   final now = DateTime.utc(2026, 10, 18, 9);

@@ -4,10 +4,10 @@ import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:uk_pronunciation_coach/core/models/models.dart';
-import 'package:uk_pronunciation_coach/core/providers.dart';
-import 'package:uk_pronunciation_coach/data/data.dart';
-import 'package:uk_pronunciation_coach/ui/settings/reminder_scheduler.dart';
+import 'package:speech_coach/core/models/models.dart';
+import 'package:speech_coach/core/providers.dart';
+import 'package:speech_coach/data/data.dart';
+import 'package:speech_coach/ui/settings/reminder_scheduler.dart';
 
 import '../../ui/progress/u4_harness.dart';
 

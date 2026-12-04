@@ -1,10 +1,10 @@
-# UK Pronunciation Coach – Product Spec
+# Speech Coach – Product Spec
 
 Oct 18, 2026 · @Dawud Ismail
 
 ## Overview
 
-UK Pronunciation Coach is a mobile app that listens to you read a passage aloud, scores your pronunciation against standard Southern British English, and drills the words you got wrong. All speech scoring runs on the phone with small, free, open-source models, so there are no paid APIs and no recordings leave the device.
+Speech Coach is a mobile app that listens to you read a passage aloud, scores your pronunciation against standard Southern British English, and drills the words you got wrong. All speech scoring runs on the phone with small, free, open-source models, so there are no paid APIs and no recordings leave the device.
 
 **Target user:** adult English speakers (often non-native) who want a clearer, more British accent for work, study, interviews or everyday life.
 

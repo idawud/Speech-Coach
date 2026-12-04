@@ -13,7 +13,7 @@ import 'dart:io';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:uk_pronunciation_coach/ui/settings/local_notifications_reminder_scheduler.dart';
+import 'package:speech_coach/ui/settings/local_notifications_reminder_scheduler.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();

@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:uk_pronunciation_coach/core/fakes/fakes.dart';
-import 'package:uk_pronunciation_coach/core/models/models.dart';
-import 'package:uk_pronunciation_coach/ui/coach/confusions/minimal_pair_check.dart';
+import 'package:speech_coach/core/fakes/fakes.dart';
+import 'package:speech_coach/core/models/models.dart';
+import 'package:speech_coach/ui/coach/confusions/minimal_pair_check.dart';
 
 import 'confusion_fixtures.dart';
 

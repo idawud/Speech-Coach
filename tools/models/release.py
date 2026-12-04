@@ -31,7 +31,7 @@ def gh_commands(release_dir: Path, manifest: dict, repo: str, tag: str, staging:
     flat-named copies). Release notes carry the checksums."""
     assets = [str(staging / f["asset"]) for f in manifest["files"]]
     assets += [str(release_dir / "manifest.json"), str(release_dir / "SHA256SUMS")]
-    notes = "Phoneme models for UK Pronunciation Coach. SHA-256:\n\n" + "\n".join(
+    notes = "Phoneme models for Speech Coach. SHA-256:\n\n" + "\n".join(
         f"    {f['sha256']}  {f['asset']}  ({f['size']} bytes)" for f in manifest["files"]
     )
     return [

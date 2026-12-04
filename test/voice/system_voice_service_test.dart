@@ -3,9 +3,9 @@ import 'dart:async';
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:uk_pronunciation_coach/core/contracts/voice_service.dart';
-import 'package:uk_pronunciation_coach/voice/system_voice_service.dart';
-import 'package:uk_pronunciation_coach/voice/tts_engine.dart';
+import 'package:speech_coach/core/contracts/voice_service.dart';
+import 'package:speech_coach/voice/system_voice_service.dart';
+import 'package:speech_coach/voice/tts_engine.dart';
 
 import '../contracts/voice_service_contract.dart';
 import 'helpers/fake_tts_engine.dart';

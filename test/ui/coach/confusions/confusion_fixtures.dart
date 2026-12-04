@@ -1,6 +1,6 @@
 // Shared builders for the Confusions tests: attempts with chosen phoneme results and
 // the minimal pair used across the section.
-import 'package:uk_pronunciation_coach/core/models/models.dart';
+import 'package:speech_coach/core/models/models.dart';
 
 /// A phoneme result: [expected] said as [heard] (null when judged correct), scored
 /// [score].

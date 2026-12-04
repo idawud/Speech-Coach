@@ -2,8 +2,8 @@
 // (U1-home).
 import 'package:alchemist/alchemist.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:uk_pronunciation_coach/core/models/models.dart';
-import 'package:uk_pronunciation_coach/ui/onboarding/onboarding_screen.dart';
+import 'package:speech_coach/core/models/models.dart';
+import 'package:speech_coach/ui/onboarding/onboarding_screen.dart';
 
 import '../../helpers/golden.dart';
 import '../shell/harness.dart';

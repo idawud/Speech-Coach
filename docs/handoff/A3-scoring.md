@@ -8,7 +8,7 @@ the shared contract suites (`runPronunciationScorerContract(..., checkSemantics:
 ## How to use
 
 ```dart
-import 'package:uk_pronunciation_coach/engine/scoring/scoring.dart';
+import 'package:speech_coach/engine/scoring/scoring.dart';
 
 const scorer = GopPronunciationScorer();          // or (config: ScoringConfig.fromJson(json))
 final result = scorer.score(passage, posteriors, speechSegments, attemptId: id, at: now);

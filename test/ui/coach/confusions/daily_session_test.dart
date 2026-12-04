@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:uk_pronunciation_coach/core/contracts/contracts.dart';
-import 'package:uk_pronunciation_coach/core/models/models.dart';
-import 'package:uk_pronunciation_coach/ui/coach/confusions/confusion_logic.dart';
-import 'package:uk_pronunciation_coach/ui/coach/confusions/daily_session.dart';
+import 'package:speech_coach/core/contracts/contracts.dart';
+import 'package:speech_coach/core/models/models.dart';
+import 'package:speech_coach/ui/coach/confusions/confusion_logic.dart';
+import 'package:speech_coach/ui/coach/confusions/daily_session.dart';
 
 import 'confusion_fixtures.dart';
 

@@ -4,10 +4,10 @@
 import 'package:alchemist/alchemist.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:uk_pronunciation_coach/core/fakes/fakes.dart';
-import 'package:uk_pronunciation_coach/core/models/models.dart';
-import 'package:uk_pronunciation_coach/ui/settings/settings_providers.dart';
-import 'package:uk_pronunciation_coach/ui/settings/settings_screen.dart';
+import 'package:speech_coach/core/fakes/fakes.dart';
+import 'package:speech_coach/core/models/models.dart';
+import 'package:speech_coach/ui/settings/settings_providers.dart';
+import 'package:speech_coach/ui/settings/settings_screen.dart';
 
 import '../../helpers/golden.dart';
 import '../progress/u4_harness.dart';

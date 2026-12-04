@@ -4,12 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:uk_pronunciation_coach/core/contracts/contracts.dart';
-import 'package:uk_pronunciation_coach/core/fakes/fakes.dart';
-import 'package:uk_pronunciation_coach/core/models/models.dart';
-import 'package:uk_pronunciation_coach/ui/read/read_screen.dart';
-import 'package:uk_pronunciation_coach/ui/read/widgets/record_controls.dart';
-import 'package:uk_pronunciation_coach/ui/theme/app_theme.dart';
+import 'package:speech_coach/core/contracts/contracts.dart';
+import 'package:speech_coach/core/fakes/fakes.dart';
+import 'package:speech_coach/core/models/models.dart';
+import 'package:speech_coach/ui/read/read_screen.dart';
+import 'package:speech_coach/ui/read/widgets/record_controls.dart';
+import 'package:speech_coach/ui/theme/app_theme.dart';
 
 import '../../helpers/golden.dart';
 import 'read_test_helpers.dart';

@@ -1,4 +1,4 @@
-import 'package:uk_pronunciation_coach/practice/local_days.dart';
+import 'package:speech_coach/practice/local_days.dart';
 
 /// Last Sunday of [month] in [year], at 01:00 UTC (when UK clocks change).
 DateTime _lastSunday1amUtc(int year, int month) {

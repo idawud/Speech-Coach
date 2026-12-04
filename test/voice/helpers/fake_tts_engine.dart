@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:uk_pronunciation_coach/voice/tts_engine.dart';
+import 'package:speech_coach/voice/tts_engine.dart';
 
 /// Scriptable [TtsEngine] for unit tests.
 class FakeTtsEngine implements TtsEngine {

@@ -2,7 +2,7 @@
 // they appear on, in both themes.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:uk_pronunciation_coach/ui/theme/theme.dart';
+import 'package:speech_coach/ui/theme/theme.dart';
 
 double contrast(Color a, Color b) {
   final la = a.computeLuminance();

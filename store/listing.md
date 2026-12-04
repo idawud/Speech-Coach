@@ -1,6 +1,6 @@
 # Store listing text (British English)
 
-App name: **UK Pronunciation Coach** (30 characters max on both stores; this is 23)
+App name: **Speech Coach** (30 characters max on both stores; this is 12)
 
 ## Short description (Google Play, 80 characters max)
 
@@ -20,7 +20,7 @@ Read a short passage aloud and see how close you sound to Standard Southern Brit
 
 ## Full description (Play 4000 / App Store 4000 characters max)
 
-Want to sound clearer in British English? UK Pronunciation Coach listens while you read a short passage aloud, scores how close you are to Standard Southern British English, and shows you exactly which words to work on.
+Want to sound clearer in British English? Speech Coach listens while you read a short passage aloud, scores how close you are to Standard Southern British English, and shows you exactly which words to work on.
 
 How it works
 - Pick a passage at your level. There are twenty at each level.

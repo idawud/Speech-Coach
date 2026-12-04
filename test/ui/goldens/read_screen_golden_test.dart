@@ -2,12 +2,12 @@
 // Update on Linux only:  flutter test --update-goldens --tags golden
 import 'package:alchemist/alchemist.dart';
 import 'package:flutter/material.dart';
-import 'package:uk_pronunciation_coach/core/contracts/navigation.dart';
-import 'package:uk_pronunciation_coach/core/fakes/sample_data.dart';
-import 'package:uk_pronunciation_coach/core/models/models.dart';
-import 'package:uk_pronunciation_coach/ui/read/read_screen.dart';
-import 'package:uk_pronunciation_coach/ui/read/read_state.dart';
-import 'package:uk_pronunciation_coach/ui/theme/app_theme.dart';
+import 'package:speech_coach/core/contracts/navigation.dart';
+import 'package:speech_coach/core/fakes/sample_data.dart';
+import 'package:speech_coach/core/models/models.dart';
+import 'package:speech_coach/ui/read/read_screen.dart';
+import 'package:speech_coach/ui/read/read_state.dart';
+import 'package:speech_coach/ui/theme/app_theme.dart';
 
 import '../../helpers/golden.dart';
 

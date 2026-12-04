@@ -5,13 +5,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:uk_pronunciation_coach/core/contracts/navigation.dart';
-import 'package:uk_pronunciation_coach/core/fakes/fakes.dart';
-import 'package:uk_pronunciation_coach/core/models/models.dart';
-import 'package:uk_pronunciation_coach/core/providers.dart';
-import 'package:uk_pronunciation_coach/ui/settings/licences_screen.dart';
-import 'package:uk_pronunciation_coach/ui/settings/settings_providers.dart';
-import 'package:uk_pronunciation_coach/ui/settings/settings_screen.dart';
+import 'package:speech_coach/core/contracts/navigation.dart';
+import 'package:speech_coach/core/fakes/fakes.dart';
+import 'package:speech_coach/core/models/models.dart';
+import 'package:speech_coach/core/providers.dart';
+import 'package:speech_coach/ui/settings/licences_screen.dart';
+import 'package:speech_coach/ui/settings/settings_providers.dart';
+import 'package:speech_coach/ui/settings/settings_screen.dart';
 
 import '../progress/u4_harness.dart';
 
@@ -393,7 +393,7 @@ void main() {
       await pump(tester);
       await tester.tap(find.text('Export progress'));
       await tester.pumpAndSettle();
-      final json = files.saved['uk-coach-progress-2026-10-19.json']!;
+      final json = files.saved['speech-coach-progress-2026-10-19.json']!;
       expect(
         ProgressBackup.fromJson(jsonDecode(json) as Map<String, dynamic>)
             .profile

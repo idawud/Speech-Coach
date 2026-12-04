@@ -3,11 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:uk_pronunciation_coach/app.dart';
-import 'package:uk_pronunciation_coach/core/fakes/fakes.dart';
-import 'package:uk_pronunciation_coach/core/models/models.dart';
-import 'package:uk_pronunciation_coach/core/providers.dart';
-import 'package:uk_pronunciation_coach/main.dart' as app;
+import 'package:speech_coach/app.dart';
+import 'package:speech_coach/core/fakes/fakes.dart';
+import 'package:speech_coach/core/models/models.dart';
+import 'package:speech_coach/core/providers.dart';
+import 'package:speech_coach/main.dart' as app;
 
 void main() {
   testWidgets('app starts on onboarding on first run', (tester) async {
@@ -27,7 +27,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('UK Pronunciation Coach'), findsOneWidget);
+    expect(find.text('Speech Coach'), findsOneWidget);
     expect(find.text("Start today's passage"), findsOneWidget);
     expect(find.byType(NavigationBar), findsOneWidget);
   });

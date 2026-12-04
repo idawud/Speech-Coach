@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:uk_pronunciation_coach/practice/level_rules.dart';
+import 'package:speech_coach/practice/level_rules.dart';
 
 void main() {
   final at = DateTime.utc(2026, 10, 18, 9);

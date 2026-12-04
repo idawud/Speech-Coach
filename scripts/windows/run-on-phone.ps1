@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Build UK Pronunciation Coach on Windows and run it on a connected Android phone.
+  Build Speech Coach on Windows and run it on a connected Android phone.
 
 .DESCRIPTION
   Fetches the bundled light model (about 90 MB, once), checks a phone is connected, then

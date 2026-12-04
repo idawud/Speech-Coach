@@ -4,9 +4,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:uk_pronunciation_coach/ui/settings/bundled_licences.dart';
-import 'package:uk_pronunciation_coach/ui/settings/licence_data.dart';
-import 'package:uk_pronunciation_coach/ui/settings/licences_screen.dart';
+import 'package:speech_coach/ui/settings/bundled_licences.dart';
+import 'package:speech_coach/ui/settings/licence_data.dart';
+import 'package:speech_coach/ui/settings/licences_screen.dart';
 
 class _Bundle extends CachingAssetBundle {
   _Bundle(this.files);

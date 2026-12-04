@@ -3,9 +3,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:uk_pronunciation_coach/core/fakes/fakes.dart';
-import 'package:uk_pronunciation_coach/ui/settings/feedback.dart';
-import 'package:uk_pronunciation_coach/ui/settings/settings_screen.dart';
+import 'package:speech_coach/core/fakes/fakes.dart';
+import 'package:speech_coach/ui/settings/feedback.dart';
+import 'package:speech_coach/ui/settings/settings_screen.dart';
 
 import '../progress/u4_harness.dart';
 
@@ -45,7 +45,7 @@ void main() {
       expect(uri.path, 'beta@coach.example');
       expect(uri.toString(), isNot(contains('+')));
       final query = Uri.splitQueryString(uri.query);
-      expect(query['subject'], 'UK Pronunciation Coach feedback');
+      expect(query['subject'], 'Speech Coach feedback');
       expect(query['body'], contains('Phone: android 14'));
       expect(query['body'], isNot(contains('Progress file')));
     });
@@ -53,11 +53,11 @@ void main() {
     test('reminds the user to attach the file they saved', () {
       final uri = feedbackMailto(
         to: 'beta@coach.example',
-        attachedFileName: 'uk-coach-progress-2026-10-19.json',
+        attachedFileName: 'speech-coach-progress-2026-10-19.json',
         device: 'ios 17',
       );
       final body = Uri.splitQueryString(uri.query)['body']!;
-      expect(body, contains('attach uk-coach-progress-2026-10-19.json'));
+      expect(body, contains('attach speech-coach-progress-2026-10-19.json'));
       expect(body, contains('no recordings'));
     });
 
@@ -140,9 +140,9 @@ void main() {
     ) async {
       await pump(tester);
       await choose(tester, 'Save file and email');
-      expect(files.saved.keys, ['uk-coach-progress-2026-10-19.json']);
+      expect(files.saved.keys, ['speech-coach-progress-2026-10-19.json']);
       final body = Uri.splitQueryString(launched.single.query)['body']!;
-      expect(body, contains('uk-coach-progress-2026-10-19.json'));
+      expect(body, contains('speech-coach-progress-2026-10-19.json'));
     });
 
     testWidgets('no draft when the user cancels saving the file', (

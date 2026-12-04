@@ -3,11 +3,11 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
-import 'package:uk_pronunciation_coach/core/models/models.dart';
-import 'package:uk_pronunciation_coach/engine/runtime/model_files.dart';
-import 'package:uk_pronunciation_coach/engine/runtime/model_manifest.dart';
-import 'package:uk_pronunciation_coach/engine/runtime/network.dart';
-import 'package:uk_pronunciation_coach/engine/runtime/tier_advisor.dart';
+import 'package:speech_coach/core/models/models.dart';
+import 'package:speech_coach/engine/runtime/model_files.dart';
+import 'package:speech_coach/engine/runtime/model_manifest.dart';
+import 'package:speech_coach/engine/runtime/network.dart';
+import 'package:speech_coach/engine/runtime/tier_advisor.dart';
 
 /// Fixture folder for this test suite.
 const fixtures = 'test/engine/runtime/fixtures';

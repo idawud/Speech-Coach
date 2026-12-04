@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:uk_pronunciation_coach/core/models/segment.dart';
-import 'package:uk_pronunciation_coach/ui/coach/record/pace_stats.dart';
-import 'package:uk_pronunciation_coach/ui/coach/record/rhythm.dart';
+import 'package:speech_coach/core/models/segment.dart';
+import 'package:speech_coach/ui/coach/record/pace_stats.dart';
+import 'package:speech_coach/ui/coach/record/rhythm.dart';
 
 Segment seg(int startMs, int endMs) => Segment(
   start: Duration(milliseconds: startMs),

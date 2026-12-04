@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:uk_pronunciation_coach/core/fakes/fakes.dart';
-import 'package:uk_pronunciation_coach/core/models/models.dart';
-import 'package:uk_pronunciation_coach/ui/fix/sound_chips.dart';
-import 'package:uk_pronunciation_coach/ui/fix/sound_marks.dart';
-import 'package:uk_pronunciation_coach/ui/theme/app_theme.dart';
+import 'package:speech_coach/core/fakes/fakes.dart';
+import 'package:speech_coach/core/models/models.dart';
+import 'package:speech_coach/ui/fix/sound_chips.dart';
+import 'package:speech_coach/ui/fix/sound_marks.dart';
+import 'package:speech_coach/ui/theme/app_theme.dart';
 
 PhonemeResult _p(String expected, {String? heard, int score = 90}) =>
     PhonemeResult(

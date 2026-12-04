@@ -52,8 +52,8 @@ final backupFilesProvider = Provider<BackupFiles>(
   (ref) => PlatformBackupFiles(),
 );
 
-/// Export file name for [now], e.g. `uk-coach-progress-2026-10-19.json`.
+/// Export file name for [now], e.g. `speech-coach-progress-2026-10-19.json`.
 String backupFileName(DateTime now) {
   String two(int n) => n.toString().padLeft(2, '0');
-  return 'uk-coach-progress-${now.year}-${two(now.month)}-${two(now.day)}.json';
+  return 'speech-coach-progress-${now.year}-${two(now.month)}-${two(now.day)}.json';
 }

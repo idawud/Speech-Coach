@@ -3,7 +3,7 @@
 import 'package:alchemist/alchemist.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:uk_pronunciation_coach/ui/theme/app_theme.dart';
+import 'package:speech_coach/ui/theme/app_theme.dart';
 
 import '../../helpers/golden.dart';
 import '../shell/harness.dart';

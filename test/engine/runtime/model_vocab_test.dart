@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:uk_pronunciation_coach/engine/runtime/model_vocab.dart';
+import 'package:speech_coach/engine/runtime/model_vocab.dart';
 
 void main() {
   group('ModelVocab', () {

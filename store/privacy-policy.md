@@ -1,8 +1,8 @@
-# Privacy policy: UK Pronunciation Coach
+# Privacy policy: Speech Coach
 
 Last updated: 27 October 2026
 
-UK Pronunciation Coach works entirely on your phone.
+Speech Coach works entirely on your phone.
 
 - **Recordings.** The microphone records you reading aloud so the app can score you.
   Audio is processed on the phone and is never uploaded. You can delete recordings and

@@ -25,14 +25,14 @@ import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:uk_pronunciation_coach/core/models/models.dart';
-import 'package:uk_pronunciation_coach/data/content/bundled_content_repository.dart';
-import 'package:uk_pronunciation_coach/engine/audio/audio.dart';
-import 'package:uk_pronunciation_coach/engine/runtime/ctc_session.dart';
-import 'package:uk_pronunciation_coach/engine/runtime/model_files.dart';
-import 'package:uk_pronunciation_coach/engine/runtime/model_manifest.dart';
-import 'package:uk_pronunciation_coach/engine/runtime/onnx_phoneme_recognizer.dart';
-import 'package:uk_pronunciation_coach/engine/scoring/scoring.dart';
+import 'package:speech_coach/core/models/models.dart';
+import 'package:speech_coach/data/content/bundled_content_repository.dart';
+import 'package:speech_coach/engine/audio/audio.dart';
+import 'package:speech_coach/engine/runtime/ctc_session.dart';
+import 'package:speech_coach/engine/runtime/model_files.dart';
+import 'package:speech_coach/engine/runtime/model_manifest.dart';
+import 'package:speech_coach/engine/runtime/onnx_phoneme_recognizer.dart';
+import 'package:speech_coach/engine/scoring/scoring.dart';
 
 import 'helpers/fakes.dart';
 import 'helpers/host_ort.dart';

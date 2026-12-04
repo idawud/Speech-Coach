@@ -2,7 +2,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:uk_pronunciation_coach/engine/scoring/scoring.dart';
+import 'package:speech_coach/engine/scoring/scoring.dart';
 
 /// Frames over vocab [blank, a, b, c] where frame t is (almost surely) ids[t].
 List<Float32List> framesOf(List<int> ids) => [

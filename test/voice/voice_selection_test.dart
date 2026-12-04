@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:uk_pronunciation_coach/voice/tts_engine.dart';
-import 'package:uk_pronunciation_coach/voice/voice_selection.dart';
+import 'package:speech_coach/voice/tts_engine.dart';
+import 'package:speech_coach/voice/voice_selection.dart';
 
 import 'helpers/fake_tts_engine.dart';
 

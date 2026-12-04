@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:uk_pronunciation_coach/engine/audio/wav.dart';
+import 'package:speech_coach/engine/audio/wav.dart';
 
 import 'make_fixture_clips.dart';
 

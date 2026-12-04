@@ -1,8 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_tts/flutter_tts.dart';
-import 'package:uk_pronunciation_coach/voice/flutter_tts_engine.dart';
-import 'package:uk_pronunciation_coach/voice/tts_engine.dart';
+import 'package:speech_coach/voice/flutter_tts_engine.dart';
+import 'package:speech_coach/voice/tts_engine.dart';
 
 /// Drives FlutterTtsEngine through flutter_tts's real MethodChannel with a mock
 /// platform side, so the adapter's argument shapes are checked.

@@ -1,9 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:uk_pronunciation_coach/core/contracts/contracts.dart';
-import 'package:uk_pronunciation_coach/ui/results/playback_controller.dart';
-import 'package:uk_pronunciation_coach/ui/results/speech_segments.dart';
+import 'package:speech_coach/core/contracts/contracts.dart';
+import 'package:speech_coach/ui/results/playback_controller.dart';
+import 'package:speech_coach/ui/results/speech_segments.dart';
 
 import 'blocking_voice.dart';
 

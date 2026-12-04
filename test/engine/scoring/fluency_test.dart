@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:uk_pronunciation_coach/engine/scoring/scoring.dart';
+import 'package:speech_coach/engine/scoring/scoring.dart';
 
 /// [n] words of 300 ms with 100 ms gaps (150 wpm).
 List<WordSpan> words(int n, {Map<int, int> extraGapMs = const {}}) {

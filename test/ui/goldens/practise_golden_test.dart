@@ -1,7 +1,7 @@
 // Practise tab sections, phone and tablet, light and dark (U1-home).
 import 'package:alchemist/alchemist.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:uk_pronunciation_coach/ui/practise/practise_screen.dart';
+import 'package:speech_coach/ui/practise/practise_screen.dart';
 
 import '../../helpers/golden.dart';
 import '../shell/harness.dart';
