@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:uk_pronunciation_coach/data/coach/coach_store.dart';
-import 'package:uk_pronunciation_coach/ui/coach/words/lost_word_repository.dart';
+import 'package:speech_coach/data/coach/coach_store.dart';
+import 'package:speech_coach/ui/coach/words/lost_word_repository.dart';
 
 void main() {
   late InMemoryCoachStore store;

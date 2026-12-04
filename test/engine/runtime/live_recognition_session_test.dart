@@ -2,10 +2,10 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:uk_pronunciation_coach/core/contracts/live_recognition.dart';
-import 'package:uk_pronunciation_coach/core/models/models.dart';
-import 'package:uk_pronunciation_coach/engine/runtime/chunk_planner.dart';
-import 'package:uk_pronunciation_coach/engine/runtime/live_recognition_session.dart';
+import 'package:speech_coach/core/contracts/live_recognition.dart';
+import 'package:speech_coach/core/models/models.dart';
+import 'package:speech_coach/engine/runtime/chunk_planner.dart';
+import 'package:speech_coach/engine/runtime/live_recognition_session.dart';
 
 const _vocab = ['<pad>', 'a', 'b'];
 

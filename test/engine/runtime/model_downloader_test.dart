@@ -3,10 +3,10 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:uk_pronunciation_coach/core/contracts/errors.dart';
-import 'package:uk_pronunciation_coach/core/models/models.dart';
-import 'package:uk_pronunciation_coach/engine/runtime/model_downloader.dart';
-import 'package:uk_pronunciation_coach/engine/runtime/model_manifest.dart';
+import 'package:speech_coach/core/contracts/errors.dart';
+import 'package:speech_coach/core/models/models.dart';
+import 'package:speech_coach/engine/runtime/model_downloader.dart';
+import 'package:speech_coach/engine/runtime/model_manifest.dart';
 
 import 'helpers/fakes.dart';
 

@@ -21,14 +21,14 @@ import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:uk_pronunciation_coach/app.dart';
-import 'package:uk_pronunciation_coach/core/fakes/fakes.dart';
-import 'package:uk_pronunciation_coach/core/providers.dart';
-import 'package:uk_pronunciation_coach/data/progress/drift_progress_repository.dart';
-import 'package:uk_pronunciation_coach/engine/audio/audio.dart';
-import 'package:uk_pronunciation_coach/engine/runtime/model_files.dart';
-import 'package:uk_pronunciation_coach/engine/runtime/model_manifest.dart';
-import 'package:uk_pronunciation_coach/engine/runtime/onnx_phoneme_recognizer.dart';
+import 'package:speech_coach/app.dart';
+import 'package:speech_coach/core/fakes/fakes.dart';
+import 'package:speech_coach/core/providers.dart';
+import 'package:speech_coach/data/progress/drift_progress_repository.dart';
+import 'package:speech_coach/engine/audio/audio.dart';
+import 'package:speech_coach/engine/runtime/model_files.dart';
+import 'package:speech_coach/engine/runtime/model_manifest.dart';
+import 'package:speech_coach/engine/runtime/onnx_phoneme_recognizer.dart';
 
 import '../../integration_test/e2e/journey.dart';
 import '../engine/runtime/helpers/fakes.dart';

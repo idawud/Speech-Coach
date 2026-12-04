@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:uk_pronunciation_coach/engine/runtime/chunk_planner.dart';
+import 'package:speech_coach/engine/runtime/chunk_planner.dart';
 
 /// Voice-activity probabilities, one per 512-sample chunk (32 ms): [speechMs] of
 /// speech then [pauseMs] of silence, repeated.

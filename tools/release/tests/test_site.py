@@ -18,7 +18,7 @@ def test_markdown_subset_converts():
 def test_build_writes_a_page_with_no_scripts_or_external_resources(tmp_path):
     site.build(tmp_path)
     page = (tmp_path / "privacy/index.html").read_text(encoding="utf-8")
-    assert "UK Pronunciation Coach" in page and "never uploaded" in page
+    assert "Speech Coach" in page and "never uploaded" in page
     assert not re.search(r"<script|<link|<img|https?://", page, re.I)
     assert (tmp_path / ".nojekyll").exists()
 

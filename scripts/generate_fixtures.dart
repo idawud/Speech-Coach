@@ -7,7 +7,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:uk_pronunciation_coach/core/fakes/sample_data.dart';
+import 'package:speech_coach/core/fakes/sample_data.dart';
 
 void main() {
   final files = <String, Object>{

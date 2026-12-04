@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:uk_pronunciation_coach/core/contracts/voice_service.dart';
-import 'package:uk_pronunciation_coach/voice/rate_mapping.dart';
+import 'package:speech_coach/core/contracts/voice_service.dart';
+import 'package:speech_coach/voice/rate_mapping.dart';
 
 void main() {
   double map(double r, TargetPlatform p) => TtsRateMapping.toEngine(r, p);

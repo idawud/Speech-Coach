@@ -4,9 +4,9 @@ import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:uk_pronunciation_coach/core/contracts/errors.dart';
-import 'package:uk_pronunciation_coach/core/models/models.dart';
-import 'package:uk_pronunciation_coach/engine/audio/audio.dart';
+import 'package:speech_coach/core/contracts/errors.dart';
+import 'package:speech_coach/core/models/models.dart';
+import 'package:speech_coach/engine/audio/audio.dart';
 
 import '../../contracts/audio_recorder_contract.dart';
 import 'helpers/host.dart';

@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:uk_pronunciation_coach/core/contracts/contracts.dart';
+import 'package:speech_coach/core/contracts/contracts.dart';
 
 /// Shared behaviour every [VoiceService] must have. C4 runs it against its service
 /// built on a fake TTS engine (unit test) and on a device (integration test).

@@ -1,8 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:uk_pronunciation_coach/core/fakes/fakes.dart';
-import 'package:uk_pronunciation_coach/core/models/models.dart';
+import 'package:speech_coach/core/fakes/fakes.dart';
+import 'package:speech_coach/core/models/models.dart';
 
 void main() {
   test('sample passages are levels 1, 3, 5 with valid offsets', () {

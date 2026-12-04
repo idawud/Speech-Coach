@@ -1,9 +1,9 @@
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:uk_pronunciation_coach/core/fakes/sample_data.dart';
-import 'package:uk_pronunciation_coach/core/models/models.dart';
-import 'package:uk_pronunciation_coach/practice/passage_picker.dart';
+import 'package:speech_coach/core/fakes/sample_data.dart';
+import 'package:speech_coach/core/models/models.dart';
+import 'package:speech_coach/practice/passage_picker.dart';
 
 /// 6 levels x 20 passages. Passage `l<level>-<n>` is tagged θ when n < 5 and ʌ when
 /// 5 <= n < 10; level-2 passages with n < 4 contain the word "castle".

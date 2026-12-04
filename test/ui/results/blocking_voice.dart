@@ -2,7 +2,7 @@
 // (or until stop is called), so playback ordering and cancellation can be checked.
 import 'dart:async';
 
-import 'package:uk_pronunciation_coach/core/fakes/fakes.dart';
+import 'package:speech_coach/core/fakes/fakes.dart';
 
 /// [FakeVoiceService] whose [speak] only completes when [finishNext] is called or
 /// [stop] is called, like real speech.

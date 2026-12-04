@@ -27,12 +27,12 @@ Push a tag `vX.Y.Z` (or `vX.Y.Z-beta.N`, which becomes a pre-release) on a commi
   `tools/ci/fetch_models.py` fails, so ci.yml and the builds fail. The light model (about
   95 MB) is bundled; the full model (about 355 MB) stays an optional in-app download.
 - [ ] `integration.yml` is green on `main`.
-- [ ] Bundle id `uk.pronunciationcoach.uk_pronunciation_coach` (Android) and
-  `uk.pronunciationcoach.ukPronunciationCoach` (iOS) are registered in Play Console and
+- [ ] Bundle id `uk.speechcoach.speech_coach` (Android) and
+  `uk.speechcoach.speechCoach` (iOS) are registered in Play Console and
   App Store Connect (change them in `android/app/build.gradle.kts`, the Xcode project and
   `ios/ExportOptions.plist.template` together if yours differ).
 - [ ] Store listing, data safety, privacy label, privacy policy URL: `store/`. The policy URL is
-  <https://idawud.github.io/UK-Pronunciation-Coach/privacy/> (see "Privacy policy hosting").
+  <https://idawud.github.io/Speech-Coach/privacy/> (see "Privacy policy hosting").
 - [ ] Bump `version:` in `pubspec.yaml` (`1.0.0+1`; the number after `+` is the build number and
   must rise on every upload to either store).
 
@@ -112,7 +112,7 @@ Linux only. Captions and the plan are in `store/listing.md`. The Play 1024x500 f
 `store/privacy-policy.md` is the only copy. `.github/workflows/pages.yml` runs
 `python -m tools.release.site` (plain HTML, no scripts, fonts or trackers) and deploys it to
 GitHub Pages whenever the policy changes on `main`, or by hand with "Run workflow".
-URL for both store consoles: **https://idawud.github.io/UK-Pronunciation-Coach/privacy/**
+URL for both store consoles: **https://idawud.github.io/Speech-Coach/privacy/**
 (also in `store/appstore/privacy-label.md` and `store/play/data-safety.md`).
 
 The one owner setting: repository **Settings > Pages > Build and deployment > Source: GitHub

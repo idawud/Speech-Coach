@@ -8,8 +8,8 @@
 // fallback path (hasBritishVoice false, speak still completes).
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:uk_pronunciation_coach/core/contracts/contracts.dart';
-import 'package:uk_pronunciation_coach/voice/voice.dart';
+import 'package:speech_coach/core/contracts/contracts.dart';
+import 'package:speech_coach/voice/voice.dart';
 
 import '../../test/contracts/voice_service_contract.dart';
 

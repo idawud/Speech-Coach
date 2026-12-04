@@ -15,7 +15,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 POLICY = REPO / "store/privacy-policy.md"
-POLICY_URL = "https://idawud.github.io/UK-Pronunciation-Coach/privacy/"
+POLICY_URL = "https://idawud.github.io/Speech-Coach/privacy/"
 
 _CSS = (
     "body{font:1rem/1.6 system-ui,sans-serif;max-width:40rem;margin:2rem auto;padding:0 1rem;"
@@ -75,7 +75,7 @@ def build(out: Path, policy: Path = POLICY) -> list[Path]:
         out / "index.html": (
             '<!doctype html>\n<html lang="en-GB"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width,initial-scale=1">'
-            "<title>UK Pronunciation Coach</title></head><body>"
+            "<title>Speech Coach</title></head><body>"
             '<p><a href="privacy/">Privacy policy</a></p></body></html>\n'
         ),
         out / ".nojekyll": "",

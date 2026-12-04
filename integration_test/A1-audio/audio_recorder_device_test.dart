@@ -11,8 +11,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart' as rec;
-import 'package:uk_pronunciation_coach/core/models/models.dart';
-import 'package:uk_pronunciation_coach/engine/audio/audio.dart';
+import 'package:speech_coach/core/models/models.dart';
+import 'package:speech_coach/engine/audio/audio.dart';
 
 import '../../test/contracts/audio_recorder_contract.dart';
 import 'fixture_audio_data.dart';

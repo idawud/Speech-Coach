@@ -25,7 +25,7 @@ About 15 GB of disk, most of it Android Studio and the Gradle caches.
 Open **PowerShell** and clone the repository somewhere with a short, space-free path:
 
 ```powershell
-git clone https://github.com/idawud/UK-Pronunciation-Coach.git C:\src\coach
+git clone https://github.com/idawud/Speech-Coach.git C:\src\coach
 cd C:\src\coach
 powershell -ExecutionPolicy Bypass -File scripts\windows\setup.ps1
 ```
@@ -113,8 +113,8 @@ flutter devices                 # what Flutter can see
 flutter run -d <device-id>      # pick a phone when several are connected
 flutter logs                    # the phone's log output
 flutter clean                   # when a build goes strange
-adb uninstall uk.pronunciationcoach.uk_pronunciation_coach
-adb shell pm clear uk.pronunciationcoach.uk_pronunciation_coach   # wipe app data
+adb uninstall uk.speechcoach.speech_coach
+adb shell pm clear uk.speechcoach.speech_coach   # wipe app data
 ```
 
 Running over Wi-Fi instead of a cable (Android 11+):

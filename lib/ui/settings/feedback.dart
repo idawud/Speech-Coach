@@ -82,14 +82,14 @@ Uri feedbackMailto({
   }
   body
     ..writeln('---')
-    ..writeln('UK Pronunciation Coach beta')
+    ..writeln('Speech Coach beta')
     ..writeln('Phone: ${device ?? deviceSummary()}')
     ..write('You can delete any of this before sending.');
   String enc(String s) => Uri.encodeComponent(s);
   // Built by hand: Uri(queryParameters:) encodes spaces as "+", which some mail
   // apps show literally.
   return Uri.parse(
-    'mailto:$to?subject=${enc('UK Pronunciation Coach feedback')}'
+    'mailto:$to?subject=${enc('Speech Coach feedback')}'
     '&body=${enc(body.toString())}',
   );
 }

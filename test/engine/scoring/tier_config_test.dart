@@ -1,8 +1,8 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:uk_pronunciation_coach/core/models/models.dart';
-import 'package:uk_pronunciation_coach/engine/scoring/scoring.dart';
+import 'package:speech_coach/core/models/models.dart';
+import 'package:speech_coach/engine/scoring/scoring.dart';
 
 import 'support/synth.dart';
 

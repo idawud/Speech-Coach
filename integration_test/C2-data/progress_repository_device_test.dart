@@ -7,8 +7,8 @@ import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:uk_pronunciation_coach/core/fakes/sample_data.dart';
-import 'package:uk_pronunciation_coach/data/data.dart';
+import 'package:speech_coach/core/fakes/sample_data.dart';
+import 'package:speech_coach/data/data.dart';
 
 import '../../test/contracts/progress_repository_contract.dart';
 

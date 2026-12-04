@@ -3,15 +3,15 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:uk_pronunciation_coach/core/contracts/voice_service.dart';
-import 'package:uk_pronunciation_coach/core/fakes/fakes.dart';
-import 'package:uk_pronunciation_coach/core/providers.dart';
-import 'package:uk_pronunciation_coach/data/coach/coach_store.dart';
-import 'package:uk_pronunciation_coach/ui/coach/ipa/ipa_content.dart';
-import 'package:uk_pronunciation_coach/ui/coach/ipa/ipa_providers.dart';
-import 'package:uk_pronunciation_coach/ui/coach/ipa/ipa_quiz.dart';
-import 'package:uk_pronunciation_coach/ui/coach/ipa/ipa_screen.dart';
-import 'package:uk_pronunciation_coach/ui/coach/ipa/ipa_sound_screen.dart';
+import 'package:speech_coach/core/contracts/voice_service.dart';
+import 'package:speech_coach/core/fakes/fakes.dart';
+import 'package:speech_coach/core/providers.dart';
+import 'package:speech_coach/data/coach/coach_store.dart';
+import 'package:speech_coach/ui/coach/ipa/ipa_content.dart';
+import 'package:speech_coach/ui/coach/ipa/ipa_providers.dart';
+import 'package:speech_coach/ui/coach/ipa/ipa_quiz.dart';
+import 'package:speech_coach/ui/coach/ipa/ipa_screen.dart';
+import 'package:speech_coach/ui/coach/ipa/ipa_sound_screen.dart';
 
 Widget _app({
   required Widget home,

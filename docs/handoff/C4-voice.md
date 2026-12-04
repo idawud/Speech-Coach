@@ -8,7 +8,7 @@ fallback service; the Piper engine itself is a documented next step.
 ## How to use it
 
 ```dart
-import 'package:uk_pronunciation_coach/voice/voice.dart';
+import 'package:speech_coach/voice/voice.dart';
 
 final voice = createVoiceService();          // SystemVoiceService over FlutterTtsEngine
 await voice.hasBritishVoice();               // false -> show "install a British voice"

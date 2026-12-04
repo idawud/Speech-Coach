@@ -10,12 +10,12 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:uk_pronunciation_coach/core/models/models.dart';
-import 'package:uk_pronunciation_coach/engine/runtime/audio_input.dart';
-import 'package:uk_pronunciation_coach/engine/runtime/model_files.dart';
-import 'package:uk_pronunciation_coach/engine/runtime/model_manifest.dart';
-import 'package:uk_pronunciation_coach/engine/runtime/model_vocab.dart';
-import 'package:uk_pronunciation_coach/engine/runtime/onnx_phoneme_recognizer.dart';
+import 'package:speech_coach/core/models/models.dart';
+import 'package:speech_coach/engine/runtime/audio_input.dart';
+import 'package:speech_coach/engine/runtime/model_files.dart';
+import 'package:speech_coach/engine/runtime/model_manifest.dart';
+import 'package:speech_coach/engine/runtime/model_vocab.dart';
+import 'package:speech_coach/engine/runtime/onnx_phoneme_recognizer.dart';
 
 import '../../contracts/phoneme_recognizer_contract.dart';
 import 'helpers/fakes.dart';

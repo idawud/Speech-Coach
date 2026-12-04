@@ -11,9 +11,9 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:uk_pronunciation_coach/core/providers.dart';
-import 'package:uk_pronunciation_coach/engine/audio/audio.dart';
-import 'package:uk_pronunciation_coach/ui/read/read_screen.dart';
+import 'package:speech_coach/core/providers.dart';
+import 'package:speech_coach/engine/audio/audio.dart';
+import 'package:speech_coach/ui/read/read_screen.dart';
 
 /// Fixture clips the journey reads (16 kHz mono WAV bytes), by role.
 class JourneyClips {

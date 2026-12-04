@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:uk_pronunciation_coach/engine/runtime/ctc_session.dart';
+import 'package:speech_coach/engine/runtime/ctc_session.dart';
 
 import 'helpers/fakes.dart';
 import 'helpers/host_ort.dart';

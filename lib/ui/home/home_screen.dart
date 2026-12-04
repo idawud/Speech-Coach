@@ -27,7 +27,7 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final data = ref.watch(homeDataProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('UK Pronunciation Coach')),
+      appBar: AppBar(title: const Text('Speech Coach')),
       body: switch (data) {
         AsyncValue(:final HomeData value) => _HomeBody(data: value),
         AsyncValue(error: != null) => MessageView.error(

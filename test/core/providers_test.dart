@@ -1,15 +1,15 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:uk_pronunciation_coach/core/fakes/fakes.dart';
-import 'package:uk_pronunciation_coach/core/models/models.dart';
-import 'package:uk_pronunciation_coach/core/providers.dart';
-import 'package:uk_pronunciation_coach/data/content/bundled_content_repository.dart';
-import 'package:uk_pronunciation_coach/data/progress/drift_progress_repository.dart';
-import 'package:uk_pronunciation_coach/engine/audio/coach_audio_recorder.dart';
-import 'package:uk_pronunciation_coach/engine/scoring/scoring.dart';
-import 'package:uk_pronunciation_coach/practice/coach_practice_engine.dart';
-import 'package:uk_pronunciation_coach/voice/system_voice_service.dart';
+import 'package:speech_coach/core/fakes/fakes.dart';
+import 'package:speech_coach/core/models/models.dart';
+import 'package:speech_coach/core/providers.dart';
+import 'package:speech_coach/data/content/bundled_content_repository.dart';
+import 'package:speech_coach/data/progress/drift_progress_repository.dart';
+import 'package:speech_coach/engine/audio/coach_audio_recorder.dart';
+import 'package:speech_coach/engine/scoring/scoring.dart';
+import 'package:speech_coach/practice/coach_practice_engine.dart';
+import 'package:speech_coach/voice/system_voice_service.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

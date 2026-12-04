@@ -1,8 +1,8 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:uk_pronunciation_coach/core/models/segment.dart';
-import 'package:uk_pronunciation_coach/engine/audio/vad.dart';
+import 'package:speech_coach/core/models/segment.dart';
+import 'package:speech_coach/engine/audio/vad.dart';
 
 import 'helpers/host.dart';
 

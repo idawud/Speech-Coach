@@ -34,7 +34,7 @@ constructors are unchanged (`ProgressScreen()`, `SettingsScreen()`, `LicencesScr
   override to Auto).
 - British voice: voice name and "Play a sample", or install guidance for Android /
   iPhone with "Check again"; loading and error states.
-- Your data: export (dated `uk-coach-progress-YYYY-MM-DD.json`), import (confirm,
+- Your data: export (dated `speech-coach-progress-YYYY-MM-DD.json`), import (confirm,
   pick, `importJson`, reschedule reminder; a bad file shows "That file isn't a progress
   backup"), delete all data (confirm; cancels the reminder).
 - Licences link (go_router push to `AppRoutes.licences`, Navigator fallback).

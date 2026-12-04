@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:uk_pronunciation_coach/core/models/segment.dart';
-import 'package:uk_pronunciation_coach/ui/coach/record/pace_stats.dart';
+import 'package:speech_coach/core/models/segment.dart';
+import 'package:speech_coach/ui/coach/record/pace_stats.dart';
 
 /// A raw VAD region for real speech from [startMs] to [endMs], padded the way
 /// `AudioRecorder.speechSegments` pads it (150 ms each side).

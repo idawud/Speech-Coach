@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:uk_pronunciation_coach/ui/coach/words/lost_word.dart';
+import 'package:speech_coach/ui/coach/words/lost_word.dart';
 
 void main() {
   final added = DateTime(2026, 10, 19, 9, 30, 15, 250);

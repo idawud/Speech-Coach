@@ -2,10 +2,10 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/misc.dart';
-import 'package:uk_pronunciation_coach/core/contracts/contracts.dart';
-import 'package:uk_pronunciation_coach/core/fakes/fakes.dart';
-import 'package:uk_pronunciation_coach/core/models/models.dart';
-import 'package:uk_pronunciation_coach/core/providers.dart';
+import 'package:speech_coach/core/contracts/contracts.dart';
+import 'package:speech_coach/core/fakes/fakes.dart';
+import 'package:speech_coach/core/models/models.dart';
+import 'package:speech_coach/core/providers.dart';
 
 /// [FakePhonemeRecognizer] with switchable light availability, a load log, an
 /// optional gate that holds `recognise` until released, and an optional failure.

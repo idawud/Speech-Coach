@@ -4,8 +4,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:uk_pronunciation_coach/core/models/models.dart';
-import 'package:uk_pronunciation_coach/engine/scoring/data/phoneme_map.dart';
+import 'package:speech_coach/core/models/models.dart';
+import 'package:speech_coach/engine/scoring/data/phoneme_map.dart';
 
 final _word = RegExp(r"[A-Za-z]+(?:['’][A-Za-z]+)*");
 

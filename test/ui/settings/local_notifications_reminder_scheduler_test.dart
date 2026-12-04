@@ -7,11 +7,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
-import 'package:uk_pronunciation_coach/core/fakes/fakes.dart';
-import 'package:uk_pronunciation_coach/core/models/models.dart';
-import 'package:uk_pronunciation_coach/core/providers.dart';
-import 'package:uk_pronunciation_coach/ui/settings/local_notifications_reminder_scheduler.dart';
-import 'package:uk_pronunciation_coach/ui/settings/reminder_scheduler.dart';
+import 'package:speech_coach/core/fakes/fakes.dart';
+import 'package:speech_coach/core/models/models.dart';
+import 'package:speech_coach/core/providers.dart';
+import 'package:speech_coach/ui/settings/local_notifications_reminder_scheduler.dart';
+import 'package:speech_coach/ui/settings/reminder_scheduler.dart';
 
 import '../progress/u4_harness.dart';
 

@@ -1,4 +1,4 @@
-# UK Pronunciation Coach
+# Speech Coach
 
 A mobile-first Flutter app for improving Standard Southern British pronunciation through short, daily reading practice.
 
@@ -18,7 +18,7 @@ you said correctly that came out red.
 
 ## Why this app exists
 
-UK Pronunciation Coach is designed for adult English speakers, often non-native, who want a clearer, more British accent for work, study, interviews and everyday life.
+Speech Coach is designed for adult English speakers, often non-native, who want a clearer, more British accent for work, study, interviews and everyday life.
 
 The app focuses on a simple habit loop:
 
@@ -209,7 +209,7 @@ integration_test/
 
 Wave 0 defines:
 
-- Flutter app named `uk_pronunciation_coach`
+- Flutter app named `speech_coach`
 - iOS 16+ and Android minSdk 29 support
 - Riverpod state management
 - go_router for routing
@@ -248,8 +248,8 @@ The build rules explicitly require all CI checks to pass before merge and requir
 
 This workspace includes the product specification and build prompt documents in `.docs/` for reference:
 
-- `.docs/UK Pronunciation Coach – Product Spec.md`
-- `.docs/UK Pronunciation Coach – Agent Build Prompts.md`
+- `.docs/Speech Coach – Product Spec.md`
+- `.docs/Speech Coach – Agent Build Prompts.md`
 
 They form the product baseline and the engineering execution plan for the app.
 
@@ -259,4 +259,4 @@ This product intentionally avoids proprietary or cloud-first dependencies. The b
 
 ## Summary
 
-UK Pronunciation Coach is a privacy-first, on-device pronunciation trainer that helps users read British English more clearly by combining practical feedback, adaptive difficulty and focused sound-level correction. It is built to be small, fast, offline and habit-forming for daily practice.
+Speech Coach is a privacy-first, on-device pronunciation trainer that helps users read British English more clearly by combining practical feedback, adaptive difficulty and focused sound-level correction. It is built to be small, fast, offline and habit-forming for daily practice.

@@ -1,4 +1,4 @@
-name: uk_pronunciation_coach
+name: speech_coach
 description: "Offline coach that scores read-aloud passages against Standard Southern British English."
 publish_to: 'none'
 version: 1.0.0+1

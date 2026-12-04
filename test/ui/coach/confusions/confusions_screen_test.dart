@@ -3,10 +3,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:uk_pronunciation_coach/data/coach/coach_store.dart';
-import 'package:uk_pronunciation_coach/ui/coach/confusions/confusions_providers.dart';
-import 'package:uk_pronunciation_coach/ui/coach/confusions/confusions_screen.dart';
-import 'package:uk_pronunciation_coach/ui/shell/state_views.dart';
+import 'package:speech_coach/data/coach/coach_store.dart';
+import 'package:speech_coach/ui/coach/confusions/confusions_providers.dart';
+import 'package:speech_coach/ui/coach/confusions/confusions_screen.dart';
+import 'package:speech_coach/ui/shell/state_views.dart';
 
 import '../../shell/harness.dart';
 import 'confusion_fixtures.dart';

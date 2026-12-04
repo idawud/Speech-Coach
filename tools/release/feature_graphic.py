@@ -20,7 +20,7 @@ from tools.release.icons import NAVY, WHITE, png_bytes, render
 
 SIZE = (1024, 500)
 OUTPUT = "store/play/feature-graphic.png"
-TITLE = "UK Pronunciation Coach"
+TITLE = "Speech Coach"
 TAGLINE = "Read aloud. See which words to fix."
 SUBLINE = "British English practice that works offline."
 TEXT_X = 380

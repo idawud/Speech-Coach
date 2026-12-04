@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:uk_pronunciation_coach/core/contracts/contracts.dart';
-import 'package:uk_pronunciation_coach/core/models/models.dart';
-import 'package:uk_pronunciation_coach/ui/results/speech_segments.dart';
+import 'package:speech_coach/core/contracts/contracts.dart';
+import 'package:speech_coach/core/models/models.dart';
+import 'package:speech_coach/ui/results/speech_segments.dart';
 
 WordResult _w(int index, String text, WordStatus status) => WordResult(
   index: index,

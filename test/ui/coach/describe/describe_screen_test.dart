@@ -3,14 +3,14 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:uk_pronunciation_coach/core/contracts/voice_service.dart';
-import 'package:uk_pronunciation_coach/core/fakes/fakes.dart';
-import 'package:uk_pronunciation_coach/core/providers.dart';
-import 'package:uk_pronunciation_coach/data/coach/coach_store.dart';
-import 'package:uk_pronunciation_coach/ui/coach/describe/describe_content.dart';
-import 'package:uk_pronunciation_coach/ui/coach/describe/describe_providers.dart';
-import 'package:uk_pronunciation_coach/ui/coach/describe/describe_screen.dart';
-import 'package:uk_pronunciation_coach/ui/shell/state_views.dart';
+import 'package:speech_coach/core/contracts/voice_service.dart';
+import 'package:speech_coach/core/fakes/fakes.dart';
+import 'package:speech_coach/core/providers.dart';
+import 'package:speech_coach/data/coach/coach_store.dart';
+import 'package:speech_coach/ui/coach/describe/describe_content.dart';
+import 'package:speech_coach/ui/coach/describe/describe_providers.dart';
+import 'package:speech_coach/ui/coach/describe/describe_screen.dart';
+import 'package:speech_coach/ui/shell/state_views.dart';
 
 /// A timer the test fires by hand. [fire] runs the callback once, as a real periodic
 /// timer would after one interval.

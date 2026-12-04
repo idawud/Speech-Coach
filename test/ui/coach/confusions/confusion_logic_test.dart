@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:uk_pronunciation_coach/ui/coach/confusions/confusion_logic.dart';
+import 'package:speech_coach/ui/coach/confusions/confusion_logic.dart';
 
 import 'confusion_fixtures.dart';
 

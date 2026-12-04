@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  One-off setup for building UK Pronunciation Coach on Windows and running it on a
+  One-off setup for building Speech Coach on Windows and running it on a
   connected Android phone.
 
 .DESCRIPTION

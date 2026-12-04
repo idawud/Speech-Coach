@@ -4,10 +4,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:permission_handler/permission_handler.dart' as ph;
 import 'package:record/record.dart' as rec;
-import 'package:uk_pronunciation_coach/core/models/enums.dart';
-import 'package:uk_pronunciation_coach/engine/audio/fixture_mic.dart';
-import 'package:uk_pronunciation_coach/engine/audio/mic.dart';
-import 'package:uk_pronunciation_coach/engine/audio/wav.dart';
+import 'package:speech_coach/core/models/enums.dart';
+import 'package:speech_coach/engine/audio/fixture_mic.dart';
+import 'package:speech_coach/engine/audio/mic.dart';
+import 'package:speech_coach/engine/audio/wav.dart';
 
 class _MockRecord extends Mock implements rec.AudioRecorder {}
 

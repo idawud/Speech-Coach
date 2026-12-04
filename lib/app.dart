@@ -22,7 +22,7 @@ class CoachApp extends ConsumerWidget {
     final startup = ref.watch(appStartupProvider);
     if (!startup.hasValue) {
       return MaterialApp(
-        title: 'UK Pronunciation Coach',
+        title: 'Speech Coach',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light(),
         darkTheme: AppTheme.dark(),
@@ -58,7 +58,7 @@ class _ReadyApp extends ConsumerWidget {
     // Re-schedule the saved daily reminder once per launch (no rebuild on finish).
     ref.listen(reminderRestoreProvider, (_, _) {});
     return MaterialApp.router(
-      title: 'UK Pronunciation Coach',
+      title: 'Speech Coach',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),

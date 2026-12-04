@@ -1,8 +1,8 @@
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:uk_pronunciation_coach/ui/coach/ipa/ipa_content.dart';
-import 'package:uk_pronunciation_coach/ui/coach/ipa/ipa_quiz.dart';
+import 'package:speech_coach/ui/coach/ipa/ipa_content.dart';
+import 'package:speech_coach/ui/coach/ipa/ipa_quiz.dart';
 
 void main() {
   final vowels = ipaSoundsIn(IpaGroup.vowels);

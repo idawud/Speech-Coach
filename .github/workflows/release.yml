@@ -105,10 +105,10 @@ jobs:
       - name: Collect files
         run: |
           mkdir -p dist
-          cp build/app/outputs/bundle/release/app-release.aab "dist/uk-pronunciation-coach-${GITHUB_REF_NAME}.aab"
-          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk "dist/uk-pronunciation-coach-${GITHUB_REF_NAME}-arm64-v8a.apk"
-          cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk "dist/uk-pronunciation-coach-${GITHUB_REF_NAME}-armeabi-v7a.apk" || true
-          cp build/app/outputs/flutter-apk/app-x86_64-release.apk "dist/uk-pronunciation-coach-${GITHUB_REF_NAME}-x86_64.apk" || true
+          cp build/app/outputs/bundle/release/app-release.aab "dist/speech-coach-${GITHUB_REF_NAME}.aab"
+          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk "dist/speech-coach-${GITHUB_REF_NAME}-arm64-v8a.apk"
+          cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk "dist/speech-coach-${GITHUB_REF_NAME}-armeabi-v7a.apk" || true
+          cp build/app/outputs/flutter-apk/app-x86_64-release.apk "dist/speech-coach-${GITHUB_REF_NAME}-x86_64.apk" || true
       - uses: actions/upload-artifact@v7
         with:
           name: android-release
@@ -178,7 +178,7 @@ jobs:
       - name: Collect files
         run: |
           mkdir -p dist
-          cp build/ios/ipa/*.ipa "dist/uk-pronunciation-coach-${GITHUB_REF_NAME}.ipa"
+          cp build/ios/ipa/*.ipa "dist/speech-coach-${GITHUB_REF_NAME}.ipa"
       - name: Remove signing material
         if: always()
         run: |
@@ -213,7 +213,7 @@ jobs:
           prerelease=()
           case "$GITHUB_REF_NAME" in *-*) prerelease=(--prerelease);; esac
           gh release create "$GITHUB_REF_NAME" dist/* --draft "${prerelease[@]}" \
-            --title "UK Pronunciation Coach $GITHUB_REF_NAME" --generate-notes
+            --title "Speech Coach $GITHUB_REF_NAME" --generate-notes
 
   # Off by default: set the repository variable UPLOAD_TO_STORES to "true" (and add the
   # store secrets in docs/release.md). Uploads go to Play internal testing and TestFlight only.
@@ -239,7 +239,7 @@ jobs:
           test -n "$PLAY_JSON_KEY" || { echo "::error::PLAY_SERVICE_ACCOUNT_JSON is not set"; exit 1; }
           printf '%s' "$PLAY_JSON_KEY" > "$RUNNER_TEMP/play.json"
           fastlane supply --aab dist/*.aab --track internal --release_status draft \
-            --package_name uk.pronunciationcoach.uk_pronunciation_coach \
+            --package_name uk.speechcoach.speech_coach \
             --json_key "$RUNNER_TEMP/play.json" --skip_upload_metadata --skip_upload_images \
             --skip_upload_screenshots
           rm -f "$RUNNER_TEMP/play.json"

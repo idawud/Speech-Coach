@@ -2,7 +2,7 @@
 // Update on Linux only: flutter test --update-goldens --tags golden
 import 'package:alchemist/alchemist.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:uk_pronunciation_coach/ui/home/home_screen.dart';
+import 'package:speech_coach/ui/home/home_screen.dart';
 
 import '../../helpers/golden.dart';
 import '../shell/harness.dart';

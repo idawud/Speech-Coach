@@ -6,7 +6,7 @@
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:uk_pronunciation_coach/engine/runtime/network.dart';
+import 'package:speech_coach/engine/runtime/network.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();

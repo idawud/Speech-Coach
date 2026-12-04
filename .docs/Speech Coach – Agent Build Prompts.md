@@ -1,4 +1,4 @@
-# UK Pronunciation Coach – Agent Build Prompts
+# Speech Coach – Agent Build Prompts
 
 Oct 18, 2026 · @Dawud Ismail
 
@@ -19,7 +19,7 @@ git worktree add ../coach-a2-runtime -b feat/a2-runtime main
 **Paste this preamble at the top of every Wave 1 and Wave 2 prompt:**
 
 ```text
-You are one of several agents building "UK Pronunciation Coach", an offline Flutter app
+You are one of several agents building "Speech Coach", an offline Flutter app
 (iOS + Android) that scores how closely a user's reading matches Standard Southern British
 English. The full spec is in docs/SPEC.md. Shared types and interfaces are in
 lib/core/contracts/ and lib/core/models/ - treat them as frozen.
@@ -96,7 +96,7 @@ ID: W0-scaffold
 Goal: create the Flutter project skeleton and the frozen contracts every other agent codes against.
 
 Do this:
-1. Create a Flutter app "uk_pronunciation_coach" (iOS 16+, Android minSdk 29; phones and tablets, portrait and landscape), Dart null-safe,
+1. Create a Flutter app "speech_coach" (iOS 16+, Android minSdk 29; phones and tablets, portrait and landscape), Dart null-safe,
    state management with Riverpod, routing with go_router. Add flutter_lints.
 2. Copy the product spec into docs/SPEC.md.
 3. Create this folder layout, each with a README naming its owner ID:

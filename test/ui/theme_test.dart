@@ -1,9 +1,9 @@
 // Seeded by W0-scaffold for U1-home (theme tokens); extend when the theme changes.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:uk_pronunciation_coach/core/models/enums.dart';
-import 'package:uk_pronunciation_coach/ui/theme/app_theme.dart';
-import 'package:uk_pronunciation_coach/ui/theme/score_colors.dart';
+import 'package:speech_coach/core/models/enums.dart';
+import 'package:speech_coach/ui/theme/app_theme.dart';
+import 'package:speech_coach/ui/theme/score_colors.dart';
 
 void main() {
   test('both themes carry ScoreColors', () {

@@ -12,7 +12,7 @@
          Inexact alarms only: no SCHEDULE_EXACT_ALARM / USE_EXACT_ALARM. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <application
-        android:label="UK Pronunciation Coach"
+        android:label="Speech Coach"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

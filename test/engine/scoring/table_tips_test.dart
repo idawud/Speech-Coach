@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:uk_pronunciation_coach/engine/scoring/data/tips_table.dart';
-import 'package:uk_pronunciation_coach/engine/scoring/scoring.dart';
+import 'package:speech_coach/engine/scoring/data/tips_table.dart';
+import 'package:speech_coach/engine/scoring/scoring.dart';
 
 void main() {
   const tips = TableTips();

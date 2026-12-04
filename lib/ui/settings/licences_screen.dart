@@ -59,7 +59,7 @@ class LicencesScreen extends StatelessWidget {
                   registerBundledLicences();
                   showLicensePage(
                     context: context,
-                    applicationName: 'UK Pronunciation Coach',
+                    applicationName: 'Speech Coach',
                   );
                 },
               ),

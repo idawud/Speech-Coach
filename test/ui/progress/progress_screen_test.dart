@@ -3,13 +3,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:uk_pronunciation_coach/core/contracts/navigation.dart';
-import 'package:uk_pronunciation_coach/core/fakes/fakes.dart';
-import 'package:uk_pronunciation_coach/core/models/models.dart';
-import 'package:uk_pronunciation_coach/ui/progress/progress_data.dart';
-import 'package:uk_pronunciation_coach/ui/progress/progress_screen.dart';
-import 'package:uk_pronunciation_coach/ui/progress/sound_accuracy_list.dart';
-import 'package:uk_pronunciation_coach/ui/progress/streak_calendar.dart';
+import 'package:speech_coach/core/contracts/navigation.dart';
+import 'package:speech_coach/core/fakes/fakes.dart';
+import 'package:speech_coach/core/models/models.dart';
+import 'package:speech_coach/ui/progress/progress_data.dart';
+import 'package:speech_coach/ui/progress/progress_screen.dart';
+import 'package:speech_coach/ui/progress/sound_accuracy_list.dart';
+import 'package:speech_coach/ui/progress/streak_calendar.dart';
 
 import 'u4_harness.dart';
 

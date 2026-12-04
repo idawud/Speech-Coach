@@ -1,7 +1,7 @@
 // Runs every shared contract suite against the fakes in lib/core/fakes/.
 import 'package:flutter_test/flutter_test.dart';
-import 'package:uk_pronunciation_coach/core/fakes/fakes.dart';
-import 'package:uk_pronunciation_coach/core/models/models.dart';
+import 'package:speech_coach/core/fakes/fakes.dart';
+import 'package:speech_coach/core/models/models.dart';
 
 import 'audio_recorder_contract.dart';
 import 'content_repository_contract.dart';

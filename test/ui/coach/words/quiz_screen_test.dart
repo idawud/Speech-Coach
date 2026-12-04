@@ -1,11 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:uk_pronunciation_coach/core/fakes/fakes.dart';
-import 'package:uk_pronunciation_coach/core/providers.dart';
-import 'package:uk_pronunciation_coach/data/coach/coach_store.dart';
-import 'package:uk_pronunciation_coach/ui/coach/words/lost_word.dart';
-import 'package:uk_pronunciation_coach/ui/coach/words/lost_word_repository.dart';
-import 'package:uk_pronunciation_coach/ui/coach/words/quiz_screen.dart';
-import 'package:uk_pronunciation_coach/ui/shell/state_views.dart';
+import 'package:speech_coach/core/fakes/fakes.dart';
+import 'package:speech_coach/core/providers.dart';
+import 'package:speech_coach/data/coach/coach_store.dart';
+import 'package:speech_coach/ui/coach/words/lost_word.dart';
+import 'package:speech_coach/ui/coach/words/lost_word_repository.dart';
+import 'package:speech_coach/ui/coach/words/quiz_screen.dart';
+import 'package:speech_coach/ui/shell/state_views.dart';
 
 import '../../shell/harness.dart';
 
