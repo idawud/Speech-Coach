@@ -612,6 +612,14 @@ void main() {
     );
   });
 
+  testWidgets('a past conversation opens its summary', (tester) async {
+    final fakes = ChatFakes();
+    final id = await fakes.history.saveSession(sampleSession(), sampleTurns);
+    await pump(tester, fakes);
+    await tap(tester, find.text('Rewrite or refactor'));
+    expect(find.text('summary stub $id'), findsOneWidget);
+  });
+
   test('figures for silent and untimed conversations', () {
     String figures(List<String> texts) => chatFigures(
       jsonEncode(analyseSession([turn(texts, speech: [])]).session.toJson()),

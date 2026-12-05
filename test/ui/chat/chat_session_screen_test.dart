@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:speech_coach/core/models/enums.dart';
 import 'package:speech_coach/core/providers.dart';
 import 'package:speech_coach/data/chat/chat_content.dart';
@@ -34,12 +35,25 @@ class _FlakyContent implements ChatContentRepository {
   }
 }
 
+class _FailingOnce extends InMemoryChatRepository {
+  bool _failed = false;
+
+  @override
+  Future<int> saveSession(record, turns) async {
+    if (!_failed) {
+      _failed = true;
+      throw StateError('disk full');
+    }
+    return super.saveSession(record, turns);
+  }
+}
+
 class _Rig {
   final recorder = LiveRecorder();
   final voice = GatedVoice();
   final speech = ListTranscriber();
   final partner = StubPartner();
-  final history = InMemoryChatRepository();
+  InMemoryChatRepository history = InMemoryChatRepository();
   final awake = <Object?>[];
   ChatContentRepository content = InMemoryChatContentRepository(chatContent);
 
@@ -74,14 +88,16 @@ class _Rig {
           chatRepositoryProvider.overrideWithValue(history),
           chatStoreProvider.overrideWithValue(InMemoryCoachStore()),
         ],
-        child: MaterialApp(
+        child: MaterialApp.router(
           theme: AppTheme.light(),
-          home: Builder(
-            builder: (context) => TextButton(
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => ChatSessionScreen(
-                    args: ChatSessionArgs(
+          routerConfig: GoRouter(
+            routes: [
+              GoRoute(
+                path: '/',
+                builder: (context, state) => TextButton(
+                  onPressed: () => context.push(
+                    chatSessionPath,
+                    extra: ChatSessionArgs(
                       topicId: topicId,
                       topicTitle: title,
                       persona: Persona.boardMember,
@@ -89,10 +105,20 @@ class _Rig {
                       mode: mode,
                     ),
                   ),
+                  child: const Text('go'),
                 ),
               ),
-              child: const Text('go'),
-            ),
+              GoRoute(
+                path: chatSessionPath,
+                builder: (context, state) =>
+                    ChatSessionScreen(args: state.extra! as ChatSessionArgs),
+              ),
+              GoRoute(
+                path: chatSummaryRoute,
+                builder: (context, state) =>
+                    Text('summary ${state.pathParameters['id']}'),
+              ),
+            ],
           ),
         ),
       ),
@@ -159,7 +185,7 @@ void main() {
     },
   );
 
-  testWidgets('a whole conversation ends on the finished state', (
+  testWidgets('a whole conversation is saved and opens its summary', (
     tester,
   ) async {
     final rig = _Rig();
@@ -168,12 +194,29 @@ void main() {
     for (var i = 0; i < 3; i++) {
       await rig.answer(tester);
     }
-    expect(find.text('Conversation finished'), findsOneWidget);
-    expect(find.text('End'), findsNothing);
-    await rig.tap(tester, 'Done');
+    expect(find.text('summary 1'), findsOneWidget);
     expect(find.byType(ChatSessionScreen), findsNothing);
     expect(rig.awake, [true, false]);
     expect(rig.speech.unloads, 1);
+    final saved = (await rig.history.sessions()).single;
+    expect(saved.topicTitle, 'Rust');
+    expect(saved.mode, ChatMode.scripted);
+    expect(await rig.history.turns(saved.id!), hasLength(7));
+  });
+
+  testWidgets('a conversation that cannot be saved can be tried again', (
+    tester,
+  ) async {
+    final rig = _Rig()..history = _FailingOnce();
+    await rig.open(tester, questions: 1);
+    await rig.answer(tester);
+    expect(find.text("The conversation couldn't be saved"), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await rig.settle(tester);
+    expect(find.text('Leave without a summary?'), findsOneWidget);
+    await rig.tap(tester, 'Keep going');
+    await rig.tap(tester, 'Try again');
+    expect(find.text('summary 1'), findsOneWidget);
   });
 
   testWidgets('the partner speaking can be skipped', (tester) async {
@@ -264,7 +307,9 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'End'));
     await rig.settle(tester);
     expect(rig.recorder.isRecording, isFalse);
-    expect(find.text('Listening'), findsNothing);
+    expect(find.text('summary 1'), findsOneWidget);
+    final saved = (await rig.history.sessions()).single;
+    expect(await rig.history.turns(saved.id!), hasLength(2));
   });
 
   testWidgets('an open question closes if the conversation ends by itself', (
@@ -278,7 +323,7 @@ void main() {
     rig.recorder.hear(3500, speech: false);
     await rig.settle(tester);
     expect(find.text('Leave without a summary?'), findsNothing);
-    expect(find.byType(ChatSessionScreen), findsOneWidget);
+    expect(find.text('summary 1'), findsOneWidget);
   });
 
   testWidgets('speech recognition failing offers Back only', (tester) async {

@@ -18,6 +18,10 @@ import 'region_segmenter.dart';
 import 'sherpa_engine.dart';
 import 'speech_transcriber.dart';
 
+/// Id of the speech model, saved with each conversation (the `asr` model of
+/// `assets/models/chat_manifest.json`).
+const String asrModelId = 'moonshine-base-en-int8';
+
 /// The samples of [region] in [samples] (a copy), clamped to the recording.
 Float32List _slice(Float32List samples, int length, Segment region) {
   int at(Duration d) => min(

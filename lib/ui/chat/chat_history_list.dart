@@ -2,10 +2,12 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../data/chat/chat_providers.dart';
 import '../../data/chat/chat_records.dart';
 import '../../engine/chat/analysis/metrics.dart';
+import 'chat_routes.dart';
 
 /// "1 Dec 2026".
 String chatDate(DateTime date) {
@@ -31,8 +33,7 @@ String chatFigures(String metricsJson) {
   }
 }
 
-/// The past conversations, newest first. The summary screen they will open comes
-/// with task T9.
+/// The past conversations, newest first; each opens its summary.
 class ChatHistoryList extends ConsumerWidget {
   /// Creates the list.
   const ChatHistoryList({super.key});
@@ -55,6 +56,8 @@ class ChatHistoryList extends ConsumerWidget {
                         '${chatDate(s.startedAt)}\n${chatFigures(s.metricsJson)}',
                       ),
                       isThreeLine: true,
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => context.push(chatSummaryPath(s.id!)),
                     ),
                 ],
               ),

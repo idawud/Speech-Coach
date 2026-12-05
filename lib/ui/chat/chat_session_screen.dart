@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/providers.dart';
 import '../../data/chat/chat_content.dart';
@@ -15,6 +16,7 @@ import 'chat_routes.dart';
 import 'chat_ui_providers.dart';
 import 'session/chat_session_controller.dart';
 import 'session/keep_screen_on.dart';
+import 'summary/session_record.dart';
 
 /// Asked instead of a follow-up list when the user typed their own topic.
 const List<String> _ownTopicFollowUps = ['What first made this matter to you?'];
@@ -39,6 +41,9 @@ class _ChatSessionScreenState extends ConsumerState<ChatSessionScreen> {
   /// ends by itself meanwhile.
   BuildContext? _dialog;
 
+  bool _saving = false;
+  bool _saveFailed = false;
+
   @override
   void initState() {
     super.initState();
@@ -61,8 +66,48 @@ class _ChatSessionScreenState extends ConsumerState<ChatSessionScreen> {
 
   void _changed() {
     if (!mounted) return;
-    if (_controller!.state.phase == ChatPhase.finished) _closeDialog();
+    final controller = _controller!;
+    if (controller.state.phase == ChatPhase.finished) {
+      _closeDialog();
+      if (controller.answers > 0 && !_saving && !_saveFailed) {
+        unawaited(_save());
+      }
+    }
     setState(() {});
+  }
+
+  /// Measures and saves the conversation, then shows its summary.
+  Future<void> _save() async {
+    final controller = _controller!;
+    setState(() {
+      _saving = true;
+      _saveFailed = false;
+    });
+    try {
+      final (record, turns) = buildSessionRecord(
+        topicId: widget.args.topicId,
+        topicTitle: widget.args.topicTitle,
+        persona: widget.args.persona,
+        mode: controller.mode,
+        llmModelId: controller.partnerModelId,
+        startedAt: controller.startedAt,
+        endedAt: controller.endedAt,
+        turns: controller.turns,
+      );
+      final id = await ref
+          .read(chatRepositoryProvider)
+          .saveSession(record, turns);
+      // Not when the user is already on the way out.
+      if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? false)) return;
+      context.pushReplacement(chatSummaryPath(id));
+    } on Object catch (e) {
+      debugPrint('Chat: saving failed ($e).');
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _saveFailed = true;
+      });
+    }
   }
 
   void _closeDialog() {
@@ -162,7 +207,7 @@ class _ChatSessionScreenState extends ConsumerState<ChatSessionScreen> {
     final controller = _controller;
     if (controller == null) return true;
     return switch (controller.state.phase) {
-      ChatPhase.finished => true,
+      ChatPhase.finished => !_saveFailed,
       ChatPhase.error => controller.answers == 0,
       _ => false,
     };
@@ -200,7 +245,13 @@ class _ChatSessionScreenState extends ConsumerState<ChatSessionScreen> {
           ],
         ),
         body: SafeArea(
-          child: controller != null
+          child: _saveFailed
+              ? MessageView.error(
+                  title: "The conversation couldn't be saved",
+                  message: 'Check that the phone has free space.',
+                  onRetry: _save,
+                )
+              : controller != null
               ? _SessionBody(
                   controller: controller,
                   questions: widget.args.questions,
@@ -271,9 +322,13 @@ class _SessionBody extends StatelessWidget {
           onAction: back,
         ),
       },
+      ChatPhase.finished when controller.answers > 0 => const LoadingView(
+        message: 'Saving your summary',
+      ),
       ChatPhase.finished => MessageView(
         icon: Icons.check_circle_outline,
         title: 'Conversation finished',
+        message: 'There were no answers to summarise.',
         actionLabel: 'Done',
         onAction: back,
       ),

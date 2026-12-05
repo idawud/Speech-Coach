@@ -63,7 +63,7 @@ class ChatFakes {
   final PartnerSupport support;
   FakeAudioRecorder recorder = FakeAudioRecorder();
   final voice = FakeVoiceService();
-  final history = InMemoryChatRepository();
+  InMemoryChatRepository history = InMemoryChatRepository();
   CoachStore store = InMemoryCoachStore();
 
   List<Override> get overrides => [
@@ -96,6 +96,11 @@ Widget chatApp({
     initialLocation: chatPath,
     routes: [
       GoRoute(path: chatPath, builder: (c, s) => const ChatScreen()),
+      GoRoute(
+        path: chatSummaryRoute,
+        builder: (c, s) =>
+            Scaffold(body: Text('summary stub ${s.pathParameters['id']}')),
+      ),
       GoRoute(
         path: chatSessionPath,
         builder: (c, s) {
