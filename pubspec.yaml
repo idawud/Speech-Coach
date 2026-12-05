@@ -60,6 +60,8 @@ flutter:
   # listed separately).
   assets:
     - assets/content/
+    # Chat topics, tips and resources (original writing).
+    - assets/content/chat/
     - assets/models/
     # Noto Sans licence text, shown on the Licences page (R1-release).
     - assets/fonts/NotoSans-OFL.txt

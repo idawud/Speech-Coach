@@ -1,0 +1,668 @@
+{
+  "version": 1,
+  "categories": [
+    {
+      "id": "software",
+      "title": "Software engineering"
+    },
+    {
+      "id": "ai",
+      "title": "AI"
+    },
+    {
+      "id": "stem",
+      "title": "Engineering & STEM"
+    }
+  ],
+  "topics": [
+    {
+      "id": "sw-rewrite-or-refactor",
+      "category": "software",
+      "title": "Rewrite or refactor",
+      "opener": "Your team wants to rewrite a seven-year-old service from scratch. Would you back it?",
+      "brief": "A core service is slow to change, poorly tested and still earning money. A rewrite would take most of a year.",
+      "followUps": [
+        "What would you do instead of a full rewrite, and what would you give up?",
+        "How would you show progress to leadership after three months?",
+        "What has to stay working while the change is under way?",
+        "Which risk is most likely to sink the plan?",
+        "At what point would you stop and change course?"
+      ]
+    },
+    {
+      "id": "sw-monolith-split",
+      "category": "software",
+      "title": "Splitting a monolith",
+      "opener": "We keep hearing that we should break our monolith into services. What is your recommendation?",
+      "brief": "One deployable application, forty engineers, and releases that queue behind each other.",
+      "followUps": [
+        "What problem would splitting it actually solve for us?",
+        "Which part would you carve out first, and why that one?",
+        "What new costs would we take on to run it?",
+        "How would you know a year from now that it had worked?",
+        "What would make you advise against splitting at all?"
+      ]
+    },
+    {
+      "id": "sw-tech-debt-case",
+      "category": "software",
+      "title": "Funding technical debt",
+      "opener": "You want a fifth of next quarter spent on technical debt. Why should I agree?",
+      "brief": "Product has a full roadmap and sees maintenance work as invisible.",
+      "followUps": [
+        "What happens to delivery if we say no?",
+        "Which single piece of debt would you pay off first?",
+        "How would you measure the return on that time?",
+        "What would you cut from the roadmap to make room?"
+      ]
+    },
+    {
+      "id": "sw-major-incident",
+      "category": "software",
+      "title": "After a major outage",
+      "opener": "Our checkout was down for three hours last night. Brief me on what happens next.",
+      "brief": "Customers were affected, the cause is only partly understood, and the board meets tomorrow.",
+      "followUps": [
+        "What can you say with confidence today, and what can you not?",
+        "How would you stop the same failure from happening twice?",
+        "What would you tell customers?",
+        "Where did our detection or response let us down?",
+        "What would you ask the board to fund?"
+      ]
+    },
+    {
+      "id": "sw-release-cadence",
+      "category": "software",
+      "title": "Shipping more often",
+      "opener": "We release once a month. Would releasing every day make us better or just busier?",
+      "brief": "Releases are manual, take a weekend and often need a fix on Monday.",
+      "followUps": [
+        "What would have to be true before daily releases are safe?",
+        "How would you win over a team that is nervous about it?",
+        "Which measure would you watch to see if quality drops?",
+        "What is the first change you would make next week?"
+      ]
+    },
+    {
+      "id": "sw-build-or-buy",
+      "category": "software",
+      "title": "Build or buy",
+      "opener": "We could build our own billing system or buy one. Which way would you go?",
+      "brief": "Billing rules are unusual, the finance team is stretched and engineering is confident it can build anything.",
+      "followUps": [
+        "What would the choice cost over five years, not just the first one?",
+        "How hard would it be to leave the supplier later?",
+        "Which of our requirements is really unusual, and which only feels that way?",
+        "What would change your answer?",
+        "Who would own it once it was live?"
+      ]
+    },
+    {
+      "id": "sw-testing-strategy",
+      "category": "software",
+      "title": "Where to put testing effort",
+      "opener": "We have thousands of tests and still ship bugs. What would you change?",
+      "brief": "The test suite is slow and flaky, and engineers rerun it until it passes.",
+      "followUps": [
+        "Which tests would you delete, and what makes you comfortable doing that?",
+        "What kind of bug is getting through, and why do the tests miss it?",
+        "How would you deal with flaky tests this month?",
+        "What would you tell a manager who asks for more coverage?"
+      ]
+    },
+    {
+      "id": "sw-code-review",
+      "category": "software",
+      "title": "Making code review work",
+      "opener": "Changes sit waiting for review for two days. How would you fix that?",
+      "brief": "Reviews are thorough but slow, and large changes get a quick approval.",
+      "followUps": [
+        "What is code review for, in one sentence?",
+        "What would you change about the size of changes?",
+        "How would you handle a reviewer who blocks work over style?",
+        "How would you tell whether the fix had made reviews worse?"
+      ]
+    },
+    {
+      "id": "sw-api-versioning",
+      "category": "software",
+      "title": "Breaking an interface",
+      "opener": "You need to make a breaking change to an interface that partners depend on. How do you handle it?",
+      "brief": "Thirty outside integrations use it, some written by teams that no longer exist.",
+      "followUps": [
+        "How much notice would you give, and why that long?",
+        "What would you do about the partner who will not move?",
+        "Is there a way to avoid breaking anything, and what would it cost?",
+        "Who in the business needs to agree before you start?",
+        "What would you do differently when designing the next version?"
+      ]
+    },
+    {
+      "id": "sw-on-call",
+      "category": "software",
+      "title": "A sustainable on-call rota",
+      "opener": "Two good engineers have said the on-call rota is why they might leave. What will you do?",
+      "brief": "Alerts wake people several nights a week, and many need no action.",
+      "followUps": [
+        "What would you change in the first fortnight?",
+        "How would you decide which alerts to keep?",
+        "What would you ask of the product team?",
+        "How should being on call be recognised or paid, and what is the trade-off?"
+      ]
+    },
+    {
+      "id": "sw-database-migration",
+      "category": "software",
+      "title": "Moving the database",
+      "opener": "We have to move to a new database with no downtime. Talk me through your approach.",
+      "brief": "The current one is near its limits and holds every customer record.",
+      "followUps": [
+        "How would you prove the new copy is correct?",
+        "At what moment can you no longer go back, and how do you prepare for it?",
+        "What is the biggest risk you would flag to the business?",
+        "What would you do if the deadline were halved?"
+      ]
+    },
+    {
+      "id": "sw-hiring-seniority",
+      "category": "software",
+      "title": "One senior or two juniors",
+      "opener": "You have budget for one senior engineer or two junior ones. Which do you choose?",
+      "brief": "A small team with a heavy delivery load and no spare time for mentoring.",
+      "followUps": [
+        "What would the team look like in two years under your choice?",
+        "Who would absorb the cost of getting them up to speed?",
+        "What would have to change for you to choose the other way?",
+        "How would you judge a candidate's judgement, not just their code?",
+        "What is the strongest argument against your choice?"
+      ]
+    },
+    {
+      "id": "sw-estimates",
+      "category": "software",
+      "title": "Giving dates you can keep",
+      "opener": "The last three projects were late. Why should I trust your next date?",
+      "brief": "Estimates were given early, treated as promises and never revisited.",
+      "followUps": [
+        "What was the real cause of the slips, in your view?",
+        "How would you express uncertainty to a customer who wants one date?",
+        "What would you do the first week a plan starts to slip?",
+        "What would you fix in how the work is scoped?"
+      ]
+    },
+    {
+      "id": "sw-platform-team",
+      "category": "software",
+      "title": "Starting a platform team",
+      "opener": "You propose a platform team. What would it deliver that product teams cannot do themselves?",
+      "brief": "Five product teams each run their own pipelines and monitoring in different ways.",
+      "followUps": [
+        "How would you stop it becoming a bottleneck?",
+        "What would its first useful release be?",
+        "How would you know the other teams actually want it?",
+        "What would you do if adoption stayed low after six months?",
+        "Who decides what it builds?"
+      ]
+    },
+    {
+      "id": "sw-security-vs-speed",
+      "category": "software",
+      "title": "A security finding before launch",
+      "opener": "A security flaw turns up two days before launch. Do we ship?",
+      "brief": "The flaw is hard to exploit, a fix would take a week and marketing has already announced the date.",
+      "followUps": [
+        "What would you need to know in the next two hours?",
+        "What could reduce the risk without moving the date?",
+        "Who should make the final call, and what do they need from you?",
+        "How would you explain a delay in two sentences?"
+      ]
+    },
+    {
+      "id": "sw-dependency-risk",
+      "category": "software",
+      "title": "A library nobody maintains",
+      "opener": "A library at the heart of our product has lost its only maintainer. What now?",
+      "brief": "It works today, but it has open security reports and no obvious replacement.",
+      "followUps": [
+        "What are your three options, and which would you pick?",
+        "How urgent is this, honestly?",
+        "What would you put in place so this does not surprise us again?",
+        "What would it cost to maintain it ourselves?"
+      ]
+    },
+    {
+      "id": "ai-first-use-case",
+      "category": "ai",
+      "title": "The first AI project",
+      "opener": "The board wants to see us using AI this year. Where would you start, and why there?",
+      "brief": "A mid-sized company with plenty of documents and support tickets and no machine learning team.",
+      "followUps": [
+        "How would you know within three months whether to carry on?",
+        "What would you refuse to automate?",
+        "What does it cost to run, roughly, if it succeeds?",
+        "Who would be accountable when it gets something wrong?",
+        "What is the case for waiting a year?"
+      ]
+    },
+    {
+      "id": "ai-wrong-answers",
+      "category": "ai",
+      "title": "When the model is wrong",
+      "opener": "Our assistant sometimes states things that are simply untrue. Can we still ship it?",
+      "brief": "It answers customer questions about contracts and is right most of the time.",
+      "followUps": [
+        "How would you measure how often it is wrong?",
+        "What would you change in the product so errors do less harm?",
+        "What error rate would you accept, and how did you choose it?",
+        "What would you tell a customer who relied on a wrong answer?"
+      ]
+    },
+    {
+      "id": "ai-evaluation",
+      "category": "ai",
+      "title": "Proving it is better",
+      "opener": "The team says the new model is better. How would you check before we switch?",
+      "brief": "Demos look good, but there is no agreed set of test cases.",
+      "followUps": [
+        "What would your test set contain?",
+        "Who decides what a good answer looks like?",
+        "What could improve on average and still get worse for some users?",
+        "How would you keep checking after the switch?",
+        "How long would this take, and what would you skip if you had a week?"
+      ]
+    },
+    {
+      "id": "ai-hosted-or-self",
+      "category": "ai",
+      "title": "Hosted model or our own",
+      "opener": "Should we call a hosted model or run one ourselves?",
+      "brief": "The data is sensitive, volumes are uncertain and the team has little experience of running models.",
+      "followUps": [
+        "Which factor weighs most for you, and why?",
+        "At what scale would your answer flip?",
+        "How would you avoid being tied to one supplier?",
+        "What would you need from legal and security first?"
+      ]
+    },
+    {
+      "id": "ai-coding-assistants",
+      "category": "ai",
+      "title": "Coding assistants for the team",
+      "opener": "Engineers want AI coding assistants. What rules would you set?",
+      "brief": "Some already use them quietly. Managers worry about quality, licensing and leaked code.",
+      "followUps": [
+        "What would you allow on day one, and what would you hold back?",
+        "How would review change when more code is generated?",
+        "How would you judge whether it saves time or only feels faster?",
+        "What is the effect on how junior engineers learn?",
+        "What would make you withdraw the tool?"
+      ]
+    },
+    {
+      "id": "ai-bias-hiring",
+      "category": "ai",
+      "title": "Screening job applications",
+      "opener": "Someone proposes using a model to shortlist job applicants. What is your view?",
+      "brief": "Thousands of applications arrive and recruiters spend seconds on each.",
+      "followUps": [
+        "How would you test for unfair treatment between groups?",
+        "What should an applicant be told?",
+        "Where would a person have to stay in the loop, and doing what?",
+        "Is there a simpler way to solve the real problem?"
+      ]
+    },
+    {
+      "id": "ai-data-readiness",
+      "category": "ai",
+      "title": "Is our data ready",
+      "opener": "We want predictions from our sales data. What would you check before promising anything?",
+      "brief": "Records sit in three systems, with gaps and different definitions of a customer.",
+      "followUps": [
+        "What is the smallest useful thing you could deliver with it as it is?",
+        "What would you fix first, and who has to own that?",
+        "How would you explain a data problem to someone who thinks it is a technical one?",
+        "What result would tell you to stop?",
+        "How would you stop the data degrading again?"
+      ]
+    },
+    {
+      "id": "ai-cost-control",
+      "category": "ai",
+      "title": "The model bill",
+      "opener": "Our model costs doubled last month. What do you do?",
+      "brief": "Usage grew a little, but the bill grew far faster and nobody can say which feature caused it.",
+      "followUps": [
+        "What would you find out first?",
+        "Which saving would you try that users would not notice?",
+        "How would you set a budget for a feature like this?",
+        "When is a more expensive model the cheaper choice?"
+      ]
+    },
+    {
+      "id": "ai-agents",
+      "category": "ai",
+      "title": "Letting software act on its own",
+      "opener": "Would you let an AI agent make changes to production systems?",
+      "brief": "It could close routine operational tickets overnight, using the same tools as an engineer.",
+      "followUps": [
+        "What is the worst thing it could do, and what stops that?",
+        "Which actions would still need a person to approve them?",
+        "How would you audit what it did last night?",
+        "How would you extend its permissions over time?",
+        "What would you say to the team whose work it changes?"
+      ]
+    },
+    {
+      "id": "ai-drift",
+      "category": "ai",
+      "title": "A model that slowly worsens",
+      "opener": "Our fraud model was excellent a year ago and now misses cases. What is your plan?",
+      "brief": "Fraud patterns have changed and the model has not been retrained since launch.",
+      "followUps": [
+        "Why did nobody notice sooner?",
+        "What would you monitor from now on?",
+        "How often would you retrain, and what is the risk in doing it automatically?",
+        "What do you do in the weeks before the new model is ready?"
+      ]
+    },
+    {
+      "id": "ai-explainability",
+      "category": "ai",
+      "title": "Explaining a decision",
+      "opener": "A customer was refused credit by a model and asks why. How should we answer?",
+      "brief": "The most accurate model is hard to interpret, and a simpler one is slightly worse.",
+      "followUps": [
+        "Would you give up accuracy for a model you can explain?",
+        "What explanation would actually help the customer?",
+        "What would a regulator expect to see?",
+        "How would you handle a decision that turns out to be wrong?",
+        "How would you put this trade-off to the board in a minute?"
+      ]
+    },
+    {
+      "id": "ai-staff-impact",
+      "category": "ai",
+      "title": "AI and people's jobs",
+      "opener": "Staff are worried that this AI project will cost them their jobs. What do you tell them?",
+      "brief": "A support team of twenty, and a tool that drafts most routine replies.",
+      "followUps": [
+        "What can you promise, and what can you not?",
+        "How would you involve the team in the design?",
+        "What new work would you want them to take on?",
+        "How would you handle it if the savings case needs fewer people?"
+      ]
+    },
+    {
+      "id": "ai-retrieval",
+      "category": "ai",
+      "title": "Answers from company documents",
+      "opener": "We want people to ask questions of our internal documents. What could go wrong?",
+      "brief": "Years of policies and notes, much of it out of date, with mixed access rights.",
+      "followUps": [
+        "How would you stop someone seeing something they should not?",
+        "What do you do about contradictory documents?",
+        "How would a user check an answer?",
+        "What would success look like after six months?",
+        "Would better search without a model be enough?"
+      ]
+    },
+    {
+      "id": "ai-pilot-to-production",
+      "category": "ai",
+      "title": "Stuck in pilot",
+      "opener": "We have six AI pilots and nothing in production. Why, and what would you change?",
+      "brief": "Each team demonstrated something promising, then moved on.",
+      "followUps": [
+        "Which pilot would you keep, and how would you choose?",
+        "What do you need before a pilot may start?",
+        "Who pays to run it once it is live?",
+        "How would you close the others without discouraging people?"
+      ]
+    },
+    {
+      "id": "ai-privacy",
+      "category": "ai",
+      "title": "Personal data and training",
+      "opener": "May we use customer conversations to improve our model?",
+      "brief": "Transcripts would make it much better, and they contain names, health details and complaints.",
+      "followUps": [
+        "What would you ask customers for, and how plainly?",
+        "What would you remove or never collect?",
+        "How would you honour a request to be deleted?",
+        "If you could not use this data, what would you do instead?"
+      ]
+    },
+    {
+      "id": "ai-safety-launch",
+      "category": "ai",
+      "title": "Misuse of a public feature",
+      "opener": "How would you prepare for people trying to make our public chatbot misbehave?",
+      "brief": "It will carry our brand and be open to anyone from launch day.",
+      "followUps": [
+        "What kinds of misuse worry you most?",
+        "What would you test before launch, and who would do the testing?",
+        "What can you switch off quickly if it goes wrong?",
+        "What would you say publicly after an embarrassing answer?",
+        "How safe is safe enough to launch?"
+      ]
+    },
+    {
+      "id": "stem-safety-margin",
+      "category": "stem",
+      "title": "Cutting the safety margin",
+      "opener": "A supplier says we can use less material and still meet the standard. Do you approve it?",
+      "brief": "The saving is significant across thousands of units, and the part carries a load.",
+      "followUps": [
+        "What evidence would you want before saying yes?",
+        "What does the standard not cover?",
+        "How would a failure show itself, and how fast?",
+        "How would you explain a refusal to the finance director?",
+        "Who signs for this, and what are they signing?"
+      ]
+    },
+    {
+      "id": "stem-grid-storage",
+      "category": "stem",
+      "title": "Storing renewable energy",
+      "opener": "Where would you put money for storing surplus wind and solar power?",
+      "brief": "A regional network that often switches off generation on windy nights.",
+      "followUps": [
+        "Which option would you choose for hours, and which for weeks?",
+        "What assumption in your answer is least certain?",
+        "Could demand be moved instead of power stored?",
+        "What would a five-minute case to a minister contain?"
+      ]
+    },
+    {
+      "id": "stem-prototype",
+      "category": "stem",
+      "title": "Prototype or simulate",
+      "opener": "Would you build a physical prototype now or spend another month in simulation?",
+      "brief": "The model has not been validated for this operating range and tooling lead times are long.",
+      "followUps": [
+        "What question would the prototype answer that the model cannot?",
+        "What does a month of delay cost?",
+        "How much would you trust the simulation, in numbers?",
+        "What is the cheapest experiment that would reduce the risk?",
+        "What would you do if the two disagreed?"
+      ]
+    },
+    {
+      "id": "stem-field-failure",
+      "category": "stem",
+      "title": "A fault in the field",
+      "opener": "A product is failing in a few customers' homes. How do you lead the investigation?",
+      "brief": "The failure rate is low, nobody can reproduce it and one case involved overheating.",
+      "followUps": [
+        "What do you do today about safety?",
+        "How would you narrow down the cause?",
+        "At what point would you recommend a recall?",
+        "What do you tell customers while you do not yet know?"
+      ]
+    },
+    {
+      "id": "stem-carbon",
+      "category": "stem",
+      "title": "Reducing carbon",
+      "opener": "If you had to cut our operation's emissions by a third, where would you start?",
+      "brief": "A manufacturing site with old heating, a vehicle fleet and a long supply chain.",
+      "followUps": [
+        "How would you rank the options?",
+        "Which saving is real, and which only moves emissions elsewhere?",
+        "What would pay for itself, and what would not?",
+        "How would you measure progress honestly?",
+        "What would you tell staff to expect?"
+      ]
+    },
+    {
+      "id": "stem-automation",
+      "category": "stem",
+      "title": "Automating a production line",
+      "opener": "Should we automate the final assembly line?",
+      "brief": "Output varies, defects come mostly from manual steps and product variants change often.",
+      "followUps": [
+        "What would you fix before buying any equipment?",
+        "What payback period would you accept?",
+        "What happens when the product design changes?",
+        "How would you bring the operators with you?"
+      ]
+    },
+    {
+      "id": "stem-measurement",
+      "category": "stem",
+      "title": "Trusting a measurement",
+      "opener": "Two instruments disagree and a shipment is waiting. What do you do?",
+      "brief": "One says the batch is within tolerance, the other says it is just outside.",
+      "followUps": [
+        "How would you find out which one to believe?",
+        "What does the uncertainty of each measurement tell you?",
+        "Would you release the batch? Say yes or no, then why.",
+        "How would you stop this happening again?",
+        "What would you record for the audit?"
+      ]
+    },
+    {
+      "id": "stem-space-debris",
+      "category": "stem",
+      "title": "Clearing orbital debris",
+      "opener": "Who should pay to clean up debris in orbit?",
+      "brief": "Collision risk is rising, many dead satellites have no active owner and removal is expensive.",
+      "followUps": [
+        "What incentive would change behaviour?",
+        "Which objects would you remove first, and why?",
+        "What could an engineering rule require of new satellites?",
+        "How would you make this matter to someone who thinks it is far away?"
+      ]
+    },
+    {
+      "id": "stem-water",
+      "category": "stem",
+      "title": "Leaking water pipes",
+      "opener": "A city loses a quarter of its water through leaks. What is your plan?",
+      "brief": "Old pipes, patchy records and a budget that cannot replace them all.",
+      "followUps": [
+        "Where would you spend the first year's money?",
+        "How would you find the worst leaks?",
+        "What would you tell residents about disruption?",
+        "How would you show the council it is working?",
+        "What is the risk of doing only what is cheap?"
+      ]
+    },
+    {
+      "id": "stem-medical-device",
+      "category": "stem",
+      "title": "Releasing a medical device",
+      "opener": "Your device passed testing, but one nurse says it is confusing to use. Does that matter?",
+      "brief": "Launch is next month and the issue never appeared in formal trials.",
+      "followUps": [
+        "What would you do to find out if she is right?",
+        "Is training an acceptable fix, in your view?",
+        "How do you weigh a delay against patients waiting for the device?",
+        "What should have caught this earlier?"
+      ]
+    },
+    {
+      "id": "stem-research-funding",
+      "category": "stem",
+      "title": "Choosing research bets",
+      "opener": "You can fund one safe improvement or one risky idea. Which would you back?",
+      "brief": "The safe one gains a few per cent next year. The risky one might change the market in five.",
+      "followUps": [
+        "How would you split the money if you were allowed to?",
+        "What early sign would tell you to stop the risky one?",
+        "How would you explain a failed bet afterwards?",
+        "What would you need to believe for your choice to be right?",
+        "How would you protect the people working on it?"
+      ]
+    },
+    {
+      "id": "stem-standards",
+      "category": "stem",
+      "title": "A standard that blocks progress",
+      "opener": "A design rule is out of date and slowing us down. What do you do about it?",
+      "brief": "Newer materials perform better, but the rule was written before they existed.",
+      "followUps": [
+        "How would you show the rule is wrong rather than inconvenient?",
+        "What do you do on the current project meanwhile?",
+        "Who would you need on your side?",
+        "What did the rule protect against, and is that still covered?"
+      ]
+    },
+    {
+      "id": "stem-supply-chain",
+      "category": "stem",
+      "title": "A single source part",
+      "opener": "One factory makes a part we cannot ship without. How worried should we be?",
+      "brief": "A second supplier would take a year to qualify and cost more per unit.",
+      "followUps": [
+        "How would you put a number on the risk?",
+        "What would you do this month at low cost?",
+        "Would you redesign around the part?",
+        "How would you ask for the money without a crisis to point to?",
+        "What would trigger your fallback plan?"
+      ]
+    },
+    {
+      "id": "stem-explain-concept",
+      "category": "stem",
+      "title": "Explaining a hard idea",
+      "opener": "Explain one idea from your own field to me as if I run the finance team.",
+      "brief": "A listener who is sharp, busy and has no technical background.",
+      "followUps": [
+        "Why should I care about it?",
+        "Can you give an everyday comparison, and say where it breaks down?",
+        "What decision does it affect for us?",
+        "What is the most common misunderstanding about it?",
+        "Say the whole thing again in two sentences."
+      ]
+    },
+    {
+      "id": "stem-project-overrun",
+      "category": "stem",
+      "title": "An overrunning project",
+      "opener": "Your project is thirty per cent over budget. Should we cancel it?",
+      "brief": "Much of the money is spent, the remaining work is uncertain and the original benefit has shrunk.",
+      "followUps": [
+        "What is the case from today, ignoring what has been spent?",
+        "What would finishing it really cost?",
+        "Is there a smaller version worth delivering?",
+        "What would you have done differently, in one sentence?",
+        "What decision do you want from me now?"
+      ]
+    },
+    {
+      "id": "stem-autonomy",
+      "category": "stem",
+      "title": "Self-driving on site",
+      "opener": "Would you put self-driving vehicles on a busy industrial site?",
+      "brief": "Forklifts and people share the same floor and there were two near misses last year.",
+      "followUps": [
+        "How safe must they be compared with human drivers?",
+        "What would you change about the site itself?",
+        "Where would you trial them first?",
+        "Who is responsible after a collision?",
+        "What would make you pull them out?"
+      ]
+    }
+  ]
+}
