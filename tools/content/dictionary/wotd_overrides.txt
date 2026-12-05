@@ -1,0 +1,158 @@
+# Hand review of the words of the day: the meaning shown first must be the one a learner
+# expects. Applies to the whole entry, so the word page, card and notification agree.
+#
+#   word | pos | start of the WordNet definition | new definition (optional)
+#       puts that sense first, with its own examples. A new definition replaces
+#       WordNet's wording; it is written for Speech Coach in British spelling and is
+#       not copied from any dictionary.
+#   word | drop | reason
+#       never a word of the day (it stays in the dictionary).
+#
+# pos is n, v, a or r. The build fails if a word or sense named here is gone, or if
+# the start matches more than one sense.
+
+# first meaning chosen or reworded
+aback | r | by surprise
+abysmal | a | very great | very great or very bad; appalling
+accordance | n | concurrence of opinion | agreement with or obedience to something, as in ‘in accordance with the law’
+adamant | a | impervious to pleas
+adept | a | having or showing knowledge
+aesthetic | a | concerning or characterized by an appreciation | concerned with beauty or the appreciation of beauty
+afoot | a | currently in progress
+alchemy | n | a pseudoscientific forerunner | a medieval forerunner of chemistry that tried to turn ordinary metals into gold
+aloft | r | upward | up in the air; high up
+ambient | a | completely enveloping | surrounding; present all around
+ambiguous | a | having more than one possible meaning
+anathema | n | a detested person | someone or something that is strongly detested
+ancestral | a | of or belonging to or inherited from an ancestor
+articulate | a | expressing yourself easily
+assimilate | v | take up mentally | take in information and understand it fully
+avid | a | marked by active interest
+awry | r | away from the correct
+balk | v | refuse to comply | hesitate or refuse to accept or do something
+barter | v | exchange goods without involving money
+blight | v | cause to suffer a blight | spoil or damage something badly
+boon | n | a desirable state | something very helpful or beneficial
+botch | v | make a mess of
+bourgeois | a | conforming to the standards
+cavern | n | a large cave
+concatenate | v | add by linking | link things together in a chain or series
+concession | n | a point conceded or yielded
+concord | n | agreement of opinions | agreement and harmony between people or groups
+confer | v | present
+constituent | n | a member of a constituency
+contemplate | v | consider as a possibility
+counsel | n | something that provides direction | advice or guidance
+deficit | n | an excess of liabilities | a shortfall, such as the amount by which spending is greater than income
+denial | n | the act of asserting that something alleged
+derivative | n | (linguistics) a word that is derived | something, such as a word, that is formed or developed from another
+deterrent | n | something immaterial that interferes | something that discourages people from doing something
+dour | a | harshly uninviting | stern, gloomy and unfriendly
+dwell | v | be an inhabitant of | live in a particular place
+embody | v | represent or express something abstract
+ensconce | v | fix firmly | settle someone or something comfortably and securely
+ethos | n | (anthropology) the distinctive spirit | the characteristic spirit and values of a group, culture or era
+flourish | v | grow vigorously
+foray | n | an initial attempt
+forfeit | v | lose (something)
+forge | v | make a copy of with the intent to deceive
+fraught | a | filled with or attended with | filled with something, often something difficult or unwelcome
+gall | n | the trait of being rude | bold and shameless rudeness; cheek
+glut | n | the quality of being so overabundant | a supply so large that it cannot all be used or sold
+governance | n | the act of governing
+grit | n | fortitude and determination
+hale | a | exhibiting or restored to vigorous good
+hamper | v | prevent the progress
+heed | v | pay close attention
+hefty | a | of considerable weight and size
+hind | a | located at or near the back
+hone | v | sharpen with a hone | sharpen a blade, or improve a skill by practice
+impose | v | compel to behave in a certain way | force something, often unwelcome, on someone
+impulsive | a | without forethought
+incarnate | a | invested with a bodily form | in human form, as in ‘a god incarnate’
+incumbent | a | currently holding an office
+inept | a | generally incompetent
+invoke | v | cite as an authority
+lapse | n | a mistake resulting from inattention
+latitude | n | the angular distance between an imaginary line | distance north or south of the equator, measured in degrees
+lenient | a | not strict
+leverage | n | strategic advantage
+lieu | n | the post or function | place or stead, as in ‘in lieu of’, meaning instead of
+livid | a | furiously angry
+loath | a | unwillingness to do something | unwilling to do something
+loll | v | be lazy or idle | sit, lie or stand in a lazy, relaxed way
+mesh | n | an open fabric
+metropolitan | a | relating to or characteristic of a metropolis
+minuscule | a | extremely small
+monumental | a | of outstanding significance
+moot | a | open to argument or debate
+paradox | n | (logic) a statement that contradicts itself | a statement or situation that seems to contradict itself
+pleat | v | fold into pleats
+plod | v | walk heavily and firmly
+ply | v | apply oneself diligently | work steadily at something
+posit | v | take as a given | put something forward as a fact on which to base an argument
+prim | a | exaggeratedly proper
+propagate | v | cause to become widely known | spread ideas or information widely
+prospectus | n | a catalog listing the courses | a booklet describing the courses of a school or university, or a share offer
+proprietary | a | protected by trademark
+rebate | n | a refund of some fraction
+reciprocal | a | concerning each of two or more
+redundancy | n | the attribute of being superfluous | the state of being no longer needed, which in Britain can mean losing a job
+reek | v | smell badly | have a strong, unpleasant smell
+reluctance | n | a certain degree of unwillingness
+remit | n | the topic that a person
+romp | v | play boisterously
+snub | n | a refusal to recognize
+soppy | a | effusively or insincerely emotional | sentimental in a silly way
+stochastic | a | being or having a random variable | involving chance or random variation
+stomp | v | walk heavily
+stow | v | fill by packing tightly | pack or store things away neatly
+transpire | v | come to light
+visceral | a | obtained through intuition | felt deeply and instinctively rather than reasoned out
+wilt | v | become limp
+zilch | n | a quantity of no importance | nothing at all (informal)
+arbitrary | a | based on or subject to individual discretion | based on chance or personal choice rather than reason
+cull | v | remove something that has been rejected | pick out and remove unwanted items or animals from a group
+enact | v | order by virtue of superior authority | make a proposal into law
+indulge | v | give free rein to | allow yourself or someone to enjoy something that is wanted
+jeer | v | laugh at with contempt
+mantle | n | the cloak as a symbol of authority | a role or responsibility that passes from one person to another
+mire | v | entrap | trap someone or something in a difficult situation
+proclaim | v | declare formally | announce something officially or publicly
+remuneration | n | the act of paying | payment for work or services
+
+# violent or martial examples
+brunt | drop | example about an attack
+clout | drop | example about striking an attacker
+decree | drop | example about killing children
+ghastly | drop | example about wounds
+gouge | drop | example about eyes
+horrendous | drop | example about explosions
+induction | drop | example about the army
+lance | drop | a weapon
+lull | drop | example about fighting
+lurid | drop | example about crimes
+manic | drop | example about violence
+pelt | drop | example about attacking
+perish | drop | example about children dying
+precipitate | drop | example about a revolution
+quash | drop | example about an uprising
+rout | drop | example about fighters
+shirk | drop | example about a soldier
+sift | drop | example about soldiers
+smite | drop | a blow
+strew | drop | example about dead bodies
+throes | drop | death throes
+verbiage | drop | example about the military
+wield | drop | example about a burglar with an axe
+
+# unsuitable for other reasons
+bilge | drop | only nautical senses
+foil | drop | example comparing girls' looks
+polyphonic | drop | only specialist senses
+ream | drop | only specialist and coarse senses
+shunt | drop | only specialist senses with examples
+skive | drop | the everyday British sense is missing
+smut | drop | sexual and specialist senses
+stave | drop | only specialist senses
+stereotype | drop | example insulting a nationality

@@ -7,7 +7,9 @@ from Princeton WordNet (Princeton University).
 Source: https://github.com/globalwordnet/english-wordnet (release 2025-edition)
 
 Modified by Speech Coach: filtered to single and hyphenated words, limited to a
-few senses per word, shortened, and converted to a line-based text format.
+few senses per word, shortened, and converted to a line-based text format. For
+some words of the day another sense is shown first or the definition has been
+reworded by Speech Coach.
  Neither Princeton University nor the Open
 English WordNet Team endorses this app.
 

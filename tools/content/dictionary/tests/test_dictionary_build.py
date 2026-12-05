@@ -29,6 +29,7 @@ def root(tmp_path):
         "# comment\nquietly abandon mouse bright lantern\nmurder nitwit vehicle London zzz\n",
     )
     write(b.COMMON_WORDS, "# everyday words\nhave code\n")
+    write(b.OVERRIDES, "# none\n")
     write(b.EASY_PASSAGES[0], "# comment\n=== l1-001 | Tea\nCould I have a cup of tea?\n")
     write(b.EASY_PASSAGES[1], "=== l2-001 | Home\nI go home.\n")
     write(b.NOTICE, "Princeton WordNet. CC BY 4.0.\n")
@@ -249,6 +250,68 @@ def test_the_committed_lists_keep_everyday_words_out():
     name, shipped = lines[2].split("\t")
     assert name == "#wotd" and len(shipped.split()) > 365
     assert not set(shipped.split()) & everyday
+
+
+def test_an_override_puts_its_sense_first_with_its_example(root):
+    (root / b.OVERRIDES).write_text(
+        "abandon | n | lack of | wild freedom\nmouse | drop | a reason\n", encoding="utf-8"
+    )
+    asset, out = built(root)
+    senses = asset["entries"]["abandon"]
+    assert senses[0] == {"p": "n", "d": "wild freedom", "x": ["she danced with abandon"]}
+    assert [s["d"] for s in senses[1:]] == ["leave behind", "give up"]
+    assert senses[1]["x"] == ["We abandoned the old car"]
+    assert asset["wordOfDay"] == ["abandon", "lantern"]
+    assert "mouse" in asset["entries"]
+    report = out.files[root / b.REPORT]
+    assert "1 words with a chosen first meaning (1 of them reworded), 1 dropped" in report
+
+
+def test_a_chosen_sense_beyond_the_caps_is_shown_first():
+    senses = [SenseRaw("v", f"verb {i}", (f"I lamp {i}",)) for i in range(5)]
+    senses += [SenseRaw("n", f"noun {i}") for i in range(2)]
+    got = b.build_entry("lamp", senses, set(), b.Override("v", "verb 4"))
+    assert got[0] == {"p": "v", "d": "verb 4", "x": ["I lamp 4"]}
+    assert [s["d"] for s in got] == ["verb 4", "verb 0", "noun 0", "noun 1"]
+
+
+@pytest.mark.parametrize(
+    ("line", "message"),
+    [
+        ("gone | n | a thing", "stale override: no headword"),
+        ("gone | drop | reason", "stale override: no headword"),
+        ("abandon | n | no such sense", "stale override: 0 senses"),
+        ("abandon | a | leave behind", "stale override: 0 senses"),
+        ("abandon | v | ", "bad line"),
+        ("abandon | v", "bad line"),
+        ("abandon | x | leave", "bad part of speech"),
+        ("abandon | drop | a\nabandon | v | leave", "listed twice"),
+        ("abandon | v | leave | " + "long " * 50, "too long"),
+    ],
+)
+def test_a_stale_or_bad_override_fails_the_build(root, line, message):
+    (root / b.OVERRIDES).write_text(line + "\n", encoding="utf-8")
+    with pytest.raises(b.BuildError, match=message):
+        b.build(root, WORDNET)
+
+
+def test_an_override_matching_two_senses_is_stale():
+    senses = [SenseRaw("n", "a lamp"), SenseRaw("n", "a lantern")]
+    with pytest.raises(b.BuildError, match="2 senses"):
+        b.first_sense("lamp", senses, b.Override("n", "a la"))
+
+
+def test_the_committed_overrides_agree_with_the_committed_asset():
+    firsts, drops = b.load_overrides((b.ROOT / b.OVERRIDES).read_text(encoding="utf-8"))
+    lines = (b.ROOT / b.ASSET).read_text(encoding="utf-8").split("\n")
+    candidates = set(lines[2].split("\t")[1].split())
+    rows = {line.split("\t", 1)[0]: line.split("\t") for line in lines[4:] if line}
+    assert not drops & candidates
+    assert set(firsts) <= candidates
+    for word, override in firsts.items():
+        first = rows[word][2].split(b.EXAMPLE_MARK)[0]
+        assert first[0] == override.pos, word
+        assert first[1:].startswith(override.definition or override.start), word
 
 
 def test_the_committed_word_list_is_british_and_lower_case():

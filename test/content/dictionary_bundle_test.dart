@@ -178,6 +178,24 @@ void main() {
     }
   });
 
+  test('daily words show the meaning a learner expects', () {
+    String first(String word) =>
+        dictionary.lookup(word)!.senses.first.definition;
+    expect(first('adamant'), startsWith('impervious to pleas'));
+    expect(dictionary.lookup('adamant')!.senses.first.partOfSpeech, 'a');
+    expect(first('gall'), 'bold and shameless rudeness; cheek');
+    expect(
+      first('alchemy'),
+      'a medieval forerunner of chemistry that tried to turn ordinary metals '
+      'into gold',
+    );
+    final candidates = dictionary.wordOfDayCandidates.toSet();
+    expect(candidates, containsAll(['adamant', 'gall', 'alchemy']));
+    for (final word in ['decree', 'perish', 'wield']) {
+      expect(candidates, isNot(contains(word)), reason: word);
+    }
+  });
+
   test('the licence text travels with the data', () {
     final text = File('assets/content/DICTIONARY_LICENSE.txt')
         .readAsStringSync();
