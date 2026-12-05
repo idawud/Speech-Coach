@@ -35,6 +35,9 @@ dependencies:
   path_provider: ^2.1.6
   permission_handler: ^13.0.2
   record: ^7.1.2
+  # Chat speech recognition (Apache-2.0). Pinned: it ships its own ONNX Runtime,
+  # see docs/chat-spike.md.
+  sherpa_onnx: 2.0.3
   timezone: ^0.11.2
   url_launcher: ^6.3.3
 

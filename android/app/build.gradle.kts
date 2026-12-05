@@ -108,6 +108,15 @@ kotlin {
     }
 }
 
+// One ONNX Runtime library in the APK (docs/chat-spike.md). sherpa_onnx (Chat speech
+// recognition) ships libonnxruntime.so 1.28.2 and its own libraries are linked to
+// exactly that version; onnxruntime_v2 (accent model, voice detector) would add
+// Microsoft's 1.23.2 under the same file name. Leave the latter out: the app calls
+// only the C API through Dart FFI, which newer ONNX Runtime versions keep.
+configurations.configureEach {
+    exclude(group = "com.microsoft.onnxruntime", module = "onnxruntime-android")
+}
+
 flutter {
     source = "../.."
 }
