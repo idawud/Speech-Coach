@@ -14,7 +14,7 @@ The download goes to `data/` (gitignored) and is checked against the SHA-256 pin
 in `fetch.py`. Outputs, all committed: `assets/content/dictionary.v2.txt`,
 `assets/content/DICTIONARY_LICENSE.txt` and `report.md`. Not part of the CI
 `content` job, which has no download: rerun it after changing Britfone, the
-passages, the word lists or the notice.
+the word lists or the notice. It takes under a minute.
 
 Rules:
 
@@ -24,11 +24,23 @@ Rules:
   differently ("Polish") are listed in `NO_IPA` in `build.py`.
 - Up to 4 senses, 2 per part of speech; the part of speech with the most senses
   first. Definitions and examples of at most 200 characters.
-- Examples must use the word or a form of it (WordNet examples may use a synonym).
-  A word without one gets the shortest passage sentence (3 to 25 words) that has it.
+- Examples come only from the WordNet sense they are shown under, and must use the
+  word or a form of it (WordNet examples may use a synonym). Nothing fills the gap:
+  sentences from elsewhere cannot be matched to a sense reliably.
+- Inflected forms are resolved at build time (`form_map`): irregular forms written
+  out in `build.py`, WordNet's listed forms and regular -s, -ed and -ing spellings.
+  Lemmas Britfone has win over ones it lacks ("lens", not "lense"), then the lemma
+  with more senses. At most two per form. The app adds one rule (drop a final "s"
+  from a noun or verb), so forms it gets right are not stored.
 - Words of the day: the words of `wotd_words.txt` (hand-written, British spelling,
   no everyday words) that have IPA and an example and are not offensive; neither the
   word nor its definitions and examples may use a word of `wotd_blocklist.txt`.
+- Everyday words are never a word of the day: the build drops every word of
+  `common_words.txt` (hand-written: function words and ordinary verbs, nouns and
+  adjectives) and of the level 1 and 2 passages, with their regular and irregular
+  inflections ("have", "had", "codes"). To retire a daily word that turns out to be
+  ordinary, add it to `common_words.txt` and remove it from `wotd_words.txt`; a test
+  checks that the two do not overlap. The words stay in the dictionary.
   Ordered by a SHA-256 of the word, so every build gives the same order. Changing the
   list changes which words fall on which day.
 - Size guard: 10 MB.

@@ -2,9 +2,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../data/dictionary/dictionary.dart';
-import '../../../data/dictionary/dictionary_repository.dart';
 import '../../../data/dictionary/word_of_day_settings.dart';
 import 'local_notifications_word_of_day_scheduler.dart';
+import 'word_of_day_controller.dart';
 
 /// Schedules the word-of-the-day notifications. Everything stays on the device.
 abstract interface class WordOfDayScheduler {
@@ -48,21 +48,17 @@ final wordOfDaySchedulerProvider = Provider<WordOfDayScheduler>(
   (ref) => platformWordOfDayScheduler(),
 );
 
-/// Tops up the coming notifications once at start-up. Never asks for permission and
-/// never throws: a failure only means no new words until the next launch.
+/// Brings the notifications into line with the saved setting once at start-up: tops
+/// up the coming days, or cancels what is pending when off. Never asks for permission
+/// and never throws: a failure is tried again at the next launch.
 final wordOfDayRestoreProvider = FutureProvider<void>((ref) async {
-  final scheduler = ref.read(wordOfDaySchedulerProvider);
-  if (!scheduler.isSupported) return;
+  if (!ref.read(wordOfDaySchedulerProvider).isSupported) return;
   var disposed = false;
   ref.onDispose(() => disposed = true);
   try {
-    final repository = ref.read(dictionarySettingsRepositoryProvider);
-    final dictionaries = ref.read(dictionaryRepositoryProvider);
-    final settings = await repository.load();
-    if (disposed || !settings.enabled) return;
-    final dictionary = await dictionaries.load();
-    if (disposed) return;
-    await scheduler.schedule(settings, dictionary);
+    await ref
+        .read(wordOfDayControllerProvider)
+        .restore(stopped: () => disposed);
   } on Object catch (e) {
     if (disposed) return;
     debugPrint('Word of the day: could not schedule ($e).');

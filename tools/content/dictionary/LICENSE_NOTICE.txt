@@ -8,8 +8,7 @@ Source: https://github.com/globalwordnet/english-wordnet (release 2025-edition)
 
 Modified by Speech Coach: filtered to single and hyphenated words, limited to a
 few senses per word, shortened, and converted to a line-based text format.
-Example sentences that follow the U+001E character in the data come from the
-app's own reading passages and are not part of WordNet. Neither Princeton University nor the Open
+ Neither Princeton University nor the Open
 English WordNet Team endorses this app.
 
 Open English WordNet licence: CC BY 4.0

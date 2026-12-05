@@ -104,11 +104,11 @@ class Dictionary {
         if (item.isNotEmpty) item,
     ];
     final candidates = list('#wotd');
-    final forms = <String, String>{};
+    final forms = <String, List<String>>{};
     for (final pair in list('#forms')) {
       final at = pair.indexOf('=');
       if (at < 1) throw FormatException('Bad form: $pair');
-      forms[pair.substring(0, at)] = pair.substring(at + 1);
+      forms[pair.substring(0, at)] = pair.substring(at + 1).split(',');
     }
 
     final words = <String>[], keys = <String>[];
@@ -154,7 +154,7 @@ class Dictionary {
   /// Words that may be a word of the day, in the build's fixed order.
   final List<String> wordOfDayCandidates;
 
-  final Map<String, String> _forms;
+  final Map<String, List<String>> _forms;
   final Uint8List _bytes;
   final List<String> _words;
   final List<String> _keys; // lower case, sorted
@@ -175,23 +175,51 @@ class Dictionary {
   /// The best entry for [input], or null when unknown. See [lookupAll].
   DictionaryEntry? lookup(String input) => lookupAll(input).firstOrNull;
 
-  /// The entries for [input], ignoring case: the word itself, else a listed form of
-  /// it ("ran"), else the base of a regular inflection ("stopped"). Words that differ
-  /// only in capitals ("march", "March") are all returned: the one written like
-  /// [input] first, then the lower-case one.
+  /// The entries for [input], ignoring case, best first. These are the words spelt
+  /// like it ("march", "March": the one written like [input] first, then the
+  /// lower-case one) and the words it is an inflected form of ("stopped" gives
+  /// "stop"; "saw" gives "saw" and "see"). The build lists the forms; the only rule
+  /// here is that a final "s" may be dropped from a noun or verb.
   List<DictionaryEntry> lookupAll(String input) {
     final typed = _clean(input);
     final k = typed.toLowerCase();
-    var found = _entries(k, typed);
-    if (found.isNotEmpty) return found;
-    final lemma = _forms[k];
-    if (lemma != null) return _entries(lemma.toLowerCase(), lemma);
-    for (final base in _bases(k)) {
-      if (base.length < 2) continue;
-      found = _entries(base, base);
-      if (found.isNotEmpty) return found;
-    }
-    return const [];
+    final spelt = _entries(k, typed);
+    final plain = spelt.any((e) => e.word == typed || e.word == k);
+    final listed = _forms[k];
+    final bases = [
+      if (listed != null)
+        for (final lemma in listed) ..._exactly(lemma)
+      else if (!plain)
+        ?_singular(k),
+    ];
+    final found = plain ? [...spelt, ...bases] : [...bases, ...spelt];
+    return found.isNotEmpty ? found : _possessive(k);
+  }
+
+  /// The entry written exactly [word].
+  Iterable<DictionaryEntry> _exactly(String word) =>
+      _entries(word.toLowerCase(), word).where((e) => e.word == word);
+
+  DictionaryEntry? _singular(String k) {
+    if (k.length < 3 || !k.endsWith('s')) return null;
+    final entry = _exactly(k.substring(0, k.length - 1)).firstOrNull;
+    final countable = entry?.senses.any(
+      (s) => s.partOfSpeech == 'n' || s.partOfSpeech == 'v',
+    );
+    return countable ?? false ? entry : null;
+  }
+
+  // "it's" is "it is", not the possessive of a word spelt "it" ("IT").
+  static const _contractions = {
+    'he', 'here', 'how', 'it', 'let', 'she', 'that', 'there', 'what', //
+    'when', 'where', 'who', 'why',
+  };
+
+  List<DictionaryEntry> _possessive(String k) {
+    if (!k.endsWith("'s") && !k.endsWith("s'")) return const [];
+    final owner = k.substring(0, k.length - (k.endsWith("'s") ? 2 : 1));
+    if (owner.isEmpty || _contractions.contains(owner)) return const [];
+    return lookupAll(owner);
   }
 
   /// Index of the first key not before [k].
@@ -240,29 +268,6 @@ class Dictionary {
       examples: List.unmodifiable(parts.skip(1)),
       examplesFromPassages: field.contains('\x1E'),
     );
-  }
-
-  /// Possible base words of [k]; mirrors the suffix rules of `BritfoneLexicon`.
-  static List<String> _bases(String k) {
-    String cut(int n) => k.substring(0, k.length - n);
-    List<String> stems(int n) {
-      final stem = cut(n);
-      return [
-        stem,
-        '${stem}e',
-        if (stem.length > 2 && stem[stem.length - 1] == stem[stem.length - 2])
-          stem.substring(0, stem.length - 1),
-      ];
-    }
-
-    if (k.endsWith("'s")) return [cut(2)];
-    if (k.endsWith('ies')) return ['${cut(3)}y', cut(1)];
-    if (k.endsWith('es')) return [cut(1), cut(2)];
-    if (k.endsWith('s') && !k.endsWith('ss')) return [cut(1)];
-    if (k.endsWith('ied')) return ['${cut(3)}y', cut(1)];
-    if (k.endsWith('ed') && k.length > 3) return stems(2);
-    if (k.endsWith('ing') && k.length > 4) return stems(3);
-    return const [];
   }
 
   /// Up to [limit] headwords starting with [prefix], ignoring case, in

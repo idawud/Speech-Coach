@@ -21,7 +21,7 @@ void main() {
     expect(d.lookup('child')!.hasExample, isFalse);
   });
 
-  test('looks up forms and regular inflections', () {
+  test('looks up listed forms, plurals and possessives', () {
     for (final (input, word) in [
       (' Bath ', 'bath'),
       ('ran', 'run'),
@@ -35,10 +35,12 @@ void main() {
       ('stopped', 'stop'),
       ('stopping', 'stop'),
       ('castled', 'castle'),
+      ('bath’s', 'bath'),
     ]) {
       expect(d.lookup(input)?.word, word, reason: input);
     }
-    for (final input in ['', 'blorft', 'ing', 'ss', 'red', 'as']) {
+    // Nothing is guessed from an ending: "bathed" is not in the table.
+    for (final input in ['', 'blorft', 'ing', 'ss', 'red', 'as', 'bathed']) {
       expect(d.lookup(input), isNull, reason: input);
     }
   });
@@ -79,7 +81,7 @@ void main() {
           {'p': 'n', 'd': 'a contented state'},
         ],
       },
-      'forms': {'aprilses': 'April'},
+      'forms': {'aprils': 'April', 'aprilses': 'April', 'marched': 'march'},
       'noIpa': ['well-being'],
     });
     List<String> all(String input) => [
@@ -100,6 +102,40 @@ void main() {
     expect(d.suggestions('mar'), ['March', 'march']);
     expect(d.nearMatches('marsh'), ['march']);
     expect(d.nearMatches('Aprol'), ['April']);
+  });
+
+  test('shows the base of a form beside the word spelt like it', () {
+    Map<String, Object?> sense(String d, [String p = 'n']) => {'p': p, 'd': d};
+    final d = dictionaryFrom({
+      ...sampleDictionaryJson(),
+      'entries': {
+        'AIDS': [sense('a disease')],
+        'IT': [sense('computing')],
+        'aid': [sense('help')],
+        'be': [sense('exist', 'v')],
+        'see': [sense('perceive', 'v')],
+        'saw': [sense('a cutting tool')],
+        'life': [sense('living')],
+        'live': [sense('be alive', 'v')],
+        'quick': [sense('fast', 'a')],
+        'it': [sense('the thing')],
+      }..remove('it'),
+      'forms': {'saw': 'see', 'is': 'be', 'lives': 'live,life'},
+    });
+    List<String> all(String input) => [
+      for (final e in d.lookupAll(input)) e.word,
+    ];
+    expect(all('saw'), ['saw', 'see']);
+    expect(all('is'), ['be']);
+    expect(all('lives'), ['live', 'life']);
+    // Only capitals are spelt like this, so the plural comes first.
+    expect(all('aids'), ['aid', 'AIDS']);
+    expect(all('AIDS'), ['AIDS']);
+    expect(all("aid's"), ['aid']);
+    expect(all("aids'"), ['aid', 'AIDS']);
+    // "it is", not the possessive of "IT"; no plural of an adjective.
+    expect(all("it's"), isEmpty);
+    expect(all('quicks'), isEmpty);
   });
 
   test('puts near matches the app can pronounce first', () {

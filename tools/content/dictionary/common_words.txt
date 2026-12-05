@@ -1,0 +1,550 @@
+# Everyday words: never a word of the day (they stay in the dictionary). Their regular
+# and irregular inflections are excluded too. Hand-written for Speech Coach from
+# ordinary knowledge of English; not taken from any frequency list or word list.
+# Words separated by spaces or lines; order does not matter. Where a word seems
+# ordinary, add it here and take it out of wotd_words.txt (a test checks that the two
+# do not overlap).
+
+# function words
+a about above across after against all almost alone along already also although always
+am among an and another any anyone anything anyway are around as ask at away back be
+because been before behind being below beside besides best better between beyond both
+but by can cannot could did do does doing done down during each either else enough even
+ever every everyone everything except far few for from further get gets got had has have
+having he her here hers herself him himself his how however i if in indeed inside
+instead into is it its itself just least less let like likely many may maybe me might
+mine more moreover most mostly much must my myself near nearly neither never
+nevertheless next no nobody none nor not nothing now nowhere of off often on once one
+only onto or other others otherwise ought our ours ourselves out outside over own
+perhaps please quite rather really same shall she should since so some somebody someone
+something sometimes somewhat somewhere soon still such than that the their theirs them
+themselves then there therefore these they thing things this those though through
+throughout thus till to together too toward towards under unless until unto up upon us
+very via was we well were what whatever when whenever where whereas whether which while
+whilst who whoever whole whom whose why will with within without would yes yet you your
+yours yourself yourselves
+
+# numbers, time, calendar
+zero two three four five six seven eight nine ten eleven twelve thirteen fourteen
+fifteen sixteen seventeen eighteen nineteen twenty thirty forty fifty sixty seventy
+eighty ninety hundred thousand million billion first second third fourth fifth last half
+quarter double triple single pair dozen time times day week month year decade century
+morning afternoon evening night today tonight tomorrow yesterday hour minute moment date
+dates calendar season spring summer autumn winter weekend holiday birthday early late
+later latest earlier ago past present future recent recently current currently daily
+weekly monthly yearly annual period
+
+# everyday verbs
+accept act add admit agree aim allow answer appear apply argue arrange arrive attack
+attend avoid bake bear beat become begin believe belong bend bet bind bite blow boil
+borrow bother break breathe bring brush build burn burst bury buy call care carry catch
+cause change charge chase cheat check cheer chew choose claim clean clear climb close
+code collect colour comb come compare compete complain complete concern confirm connect
+consider contain continue control cook copy correct cost cough count cover crack crash
+crawl create cross crush cry cure curl cut cycle damage dance dare deal decide declare
+decrease defend delay deliver demand deny depend describe deserve design desire destroy
+detect develop die dig disagree disappear discover discuss dislike divide doubt drag
+draw dream dress drink drive drop drown dry earn eat employ empty encourage end enjoy
+enter escape examine excite excuse exist expand expect explain explode express extend
+face fade fail fall fancy fasten fear feed feel fetch fight fill film find fire fit fix
+flap flash float flood flow fly fold follow force forget forgive form freeze frighten
+fry gather gaze give glow glue go grab greet grin grip groan grow guard guess guide
+hammer hand handle hang happen harm hate head heal heap hear heat help hide hit hold
+hope hover hug hum hunt hurry hurt identify ignore imagine improve include increase
+influence inform inject injure instruct intend interest interfere interrupt introduce
+invent invite irritate itch jail jam jog join joke judge juggle jump keep kick kill kiss
+kneel knit knock knot know label land laugh launch lay lead lean leap learn leave lend
+level license lick lie lift light limit list listen live load lock long look lose love
+make manage march mark marry match mate matter measure meddle meet melt mend mention
+milk mind miss mix moan moor mourn move mow multiply murder nail name need nest nod note
+notice number obey object observe obtain occur offend offer open operate order overflow
+owe pack paddle paint park part pass paste pat pause pay peck pedal peel peep perform
+permit phone pick pinch pine place plan plant play plead pledge plug point poke polish
+pop possess post pour practise pray preach precede prefer prepare preserve press pretend
+prevent prick print produce program promise protect prove provide pull pump punch
+puncture punish push put question queue quit race radiate rain raise reach read realise
+receive recognise record reduce refer reflect refuse regret reign reject rejoice relate
+relax release rely remain remember remind remove repair repeat replace reply report
+represent request rescue respond rest result retire return review rhyme ride ring rinse
+rise risk rob rock roll rot rub ruin rule run rush sack sail satisfy save saw say scare
+scatter scold scorch scrape scratch scream screw scrub seal search see seek seem sell
+send separate serve set settle sew shade shake shape share shave shelter shine shiver
+shock shoot shop shout show shrug shut sigh sign signal sin sing sink sip sit ski skip
+slap sleep slide slip slow smash smell smile smoke snatch sneeze sniff snore snow soak
+sob solve sort sound spare spark sparkle speak spell spend spill spin spit spoil spot
+spray spread sprout squash squeak squeal squeeze stain stamp stand stare start stay
+steal steer step stick stir stitch stop store strap strengthen stretch strip stroke
+study stuff subtract succeed suck suffer suggest suit supply support suppose surprise
+surround suspect suspend swallow swear sweat sweep swell swim swing switch take talk
+tame tap taste teach tear tease telephone tell tempt tend terrify test thank thaw think
+thread threaten throw tick tickle tie tip tire touch tour tow trace trade train
+transport trap travel treat tremble trick trip trot trouble trust try tug tumble turn
+twist type understand undress unfasten unite unlock unpack untidy use vanish visit wail
+wait wake walk wander want warm warn wash waste watch water wave wear weave weigh
+welcome wet whine whip whirl whisper whistle win wind wink wipe wish wonder work worry
+wrap wreck wrestle wriggle write yawn yell zip zoom mean means
+
+# everyday nouns
+ability accident account address adult advance advantage adventure advert advice affair
+age agency agent air airport alarm album alcohol amount anger angle animal ankle ant
+apartment apology appearance apple appointment area argument arm army arrival arrow art
+article artist assistant atmosphere attempt attention attitude audience aunt author
+average award baby bag baggage bakery balance balcony ball balloon banana band bank bar
+barrier base basin basket bat bath battery battle beach bead beam bean beard beast
+beauty bed bedroom bee beef beer beginning behaviour belief bell belly belt bench
+benefit berry bicycle bike bill bin bird birth biscuit bit blade blame blanket blood
+blouse board boat body bomb bond bone bonus book boot border boss bottle bottom bowl box
+boy brain brake branch brand brass bread breakfast breath breeze brick bride bridge
+briefcase brother bubble bucket budget bug building bulb bull bullet bunch bundle burger
+bus bush business butcher butter butterfly button buyer cab cabbage cabin cable cafe
+cage cake calculator calf camel camera camp canal candle candy cap capital captain car
+card career carpenter carpet carriage carrot cart case cash castle cat cattle cave
+ceiling celebration cell cellar cement centre cereal ceremony chain chair chalk
+challenge champion chance channel chapter character charity chart chat cheek cheese chef
+chemical chemist cheque cherry chess chest chicken chief child chimney chin chip
+chocolate choice choir church cigarette cinema circle circus citizen city class
+classroom claw clay cleaner clerk client cliff climate clinic clock cloth clothes cloud
+club clue coach coal coast coat cocoa coconut coffee coin collar colleague collection
+college column comedy comfort command comment committee community company comparison
+compass competition complaint computer concert conclusion concrete condition conference
+confidence confusion connection contact content contest context contract conversation
+cookie copper cord core cork corn corner corridor costume cottage cotton couch council
+counter country county couple courage course court cousin cow crab craft crane crate
+crayon cream creature credit crew cricket crime criminal crisis crop crowd crown cruise
+crumb crust cube cuckoo cucumber cup cupboard curb currency curtain curve cushion custom
+customer dad dairy daisy damp danger dark data daughter dawn dealer dear death debate
+debt decay decision deck decoration deed deep deer defeat defence degree delight
+delivery dentist department departure deposit depth deputy desert desk dessert detail
+device diagram dial diamond diary dictionary diet difference difficulty dinner direction
+director dirt disaster disc discount discovery disease dish distance district ditch dive
+division divorce doctor document dog doll dollar dolphin donkey door dose dot dough dove
+draft dragon drain drama drawer drawing drill driver drug drum duck dust duty eagle ear
+earth ease east echo edge editor education effect effort egg elbow election electricity
+elephant emergency emotion empire employee employer enemy energy engine engineer enquiry
+entertainment entrance entry envelope environment equal equipment error essay estate
+event evidence evil exam example exchange excitement exercise exhibition exit expense
+experience expert explanation explosion export expression extent extra eye fact factor
+factory failure faith fame family fan fantasy fare farm farmer fashion fat fate father
+fault favour feast feather feature fee feeling fellow female fence ferry festival fever
+fibre field fig figure file filter fin finance finding fine finger finish firm fish fist
+flag flame flat flavour flesh flight flint flock floor flour flower flu fluid flute foam
+fog folk food fool foot football forecast forehead forest forgery fork fort fortune
+fountain fox frame freedom freezer freight friend fright frog front frost fruit fuel fun
+function fund funeral fur furnace furniture gain gale gallery gallon game gang gap
+garage garbage garden garlic gas gate gear gem gender general generation gentleman
+geography germ ghost giant gift ginger girl glance gland glass globe glory glove goal
+goat god gold golf goose government gown grade grain gram grand grandfather grandmother
+grape graph grass gravel gravity grease green greeting grid grief grill grocer ground
+group growth guest guilt guitar gulf gum gun gutter gym habit hail hair hall halt ham
+handbag harbour hardship harvest haste hat hatch hawk hay hazard headache heading health
+heart heaven hedge heel height heir helmet hen herb herd hero highway hike hill hint hip
+hire history hive hobby hockey hole hollow home honey hood hoof hook hoop horizon horn
+horror horse hose hospital host hostel hotel hound house human humour hump hunger
+hurricane husband hut ice idea identity idiom idle idol ignorance illness image
+imagination impact import importance impression improvement inch incident income index
+industry infant infection information ink inn inquiry insect instance instinct
+instruction instrument insult insurance intention interior internet interval interview
+introduction invention invitation iron island issue item ivory ivy jacket jade jar jaw
+jazz jealousy jeans jelly jersey jet jewel job jockey joint journal journey joy jug
+juice jumper jungle junior jury justice kettle key keyboard kid kidney kind king kingdom
+kit kitchen kite kitten knee knife knight knob knowledge labour lace lack ladder lady
+lake lamb lamp landlord lane language lap lard larder large laser lash latch lather
+laundry lava lavatory law lawn lawyer layer leader leaf league leak lease leash leather
+lecture ledge leg legend leisure lemon lemonade length lens lesson letter lettuce
+liberty library licence lid life lightning limb lime line linen link lion lip liquid
+litre litter liver lizard loaf loan lobby lobster location locker lodge loft log logic
+loop lord lorry loss lot lotion lottery lounge lover luck luggage lump lunch lung
+machine magazine magic magnet maid mail main maize majesty major majority male mallet
+mammal man manager mane manner mansion manual map marble mare margin marine market
+marriage marsh mask mason mass mast master mat material mathematics mattress maximum
+mayor maze meadow meal meaning meat mechanic medal medicine medium meeting melody melon
+member memory menace menu merchant mercy merit message mess metal meter method metre
+middle midnight mile mill mineral minimum minister minor minority mint minus miracle
+mirror mischief miser misery misfortune missile mission mist mistake mixture mob model
+mole monarch money monk monkey monster monument mood moon mop moral mortgage mosque
+mosquito moss moth mother motion motive motor mould mound mount mountain mouse moustache
+mouth movement movie mud mug mule multitude mum muscle museum mushroom music musician
+mussel mustard mutton muzzle mystery myth napkin narrow nation native nature navy neck
+necklace needle neighbour nephew nerve net network news newspaper niece noble noise
+nonsense noodle noon noose norm north nose nostril notion novel novelist nuisance nun
+nurse nursery nut nylon oak oar oath oats obedience objection oblong observation
+obstacle occasion occupation ocean octopus odds odour offence office officer oil
+ointment olive omelette omen onion opening opera operation opinion opponent opportunity
+opposite option orange orbit orchard orchestra ordinary ore organ organisation origin
+ornament orphan ostrich ounce outbreak outcome outfit outing outline outlook output
+outrage outset oval oven overall owl owner ox oxygen oyster pace package packet pad page
+pail pain painting pal palace palm pan pancake panel panic pantry paper parachute parade
+paradise paragraph parallel parcel pardon parent parish parliament parlour parrot
+parsley partner party passage passenger passion passport pasture patch path patience
+patient patrol pattern pavement paw payment pea peace peach peacock peak peanut pear
+pearl pebble peer peg pen pence pencil pendulum penguin penny pension people pepper
+percentage perch perfume peril permission person pest pet petal petrol pharmacy phase
+philosophy photo photograph phrase physician piano pickle picnic picture pie piece pier
+pig pigeon pile pilgrim pill pillar pillow pilot pin pineapple pink pint pioneer pipe
+pirate pistol pit pitch pity pizza plague plain plane planet plank plaster plastic plate
+platform player plea pleasure plenty pliers plot plough plum plumber plume plunge plural
+plus pocket pod poem poet poetry poison pole police policy politics poll pond pony pool
+poor pope poplar poppy population porch pore pork porridge port portion portrait
+position possession possibility postcard poster pot potato potential pottery pouch
+poultry pound poverty powder power practice prairie praise prawn prayer preacher
+precaution preference prefix prejudice premier preparation presence president pressure
+pretence prevention prey price pride priest prime prince princess principal principle
+priority prison prisoner privacy privilege prize probe problem procedure process
+procession product profession professor profile profit progress project promotion prompt
+proof prop propeller property prophet proportion proposal prose prospect protection
+protein protest proud proverb province provision prune psalm pub public publicity
+pudding puddle puff pulley pulp pulpit pulse puma pumpkin punishment pupil puppet puppy
+purchase purple purpose purse pursuit puzzle pyramid quality quantity quarrel quarry
+quart queen query quest quilt quiz quota quotation rabbit rack racket radar radiator
+radio radish radius raffle raft rag rage raid rail railway rainbow raisin rake rally ram
+ramp ranch range rank ransom rap rapid rash rasp raspberry rat rate ratio ration rattle
+raven ravine ray razor reaction reader reality realm reap rear reason rebel rebound
+receipt receiver reception recess recipe recital reckoning recognition recollection
+recovery recreation recruit rectangle red reed reef reel referee reference reflection
+reform refreshment refrigerator refuge refund refusal regard regime region register
+regulation rehearsal rein reindeer relation relationship relative relay relic relief
+religion remainder remark remedy reminder remnant removal rent replacement reporter
+representative reptile republic reputation requirement research resemblance reservation
+reserve residence resident resignation resin resistance resolution resort resource
+respect response responsibility restaurant restraint restriction retail retreat reunion
+revenge revenue reverse revolt revolution revolver reward rheumatism rhinoceros rhubarb
+rhythm rib ribbon rice riches riddle ridge rifle rift rig right rim rind rink riot rip
+ripple ritual rival river road roar roast robber robbery robe robin robot rocket rod
+rodent rogue role roller romance roof rook room roost root rope rose rosemary rotation
+rotor rouge round route routine row royalty rubber rubbish ruby rudder rug rugby ruler
+rum rumble rumour rump rung runner runway rust rut rye sacrament sacrifice saddle safari
+safe safety saga sage sailor saint sake salad salary sale saliva salmon salon saloon
+salt salute salvage salvation sample sanction sanctuary sand sandal sandwich sap
+sapphire sarcasm sardine sash satchel satellite satin satire satisfaction sauce saucepan
+saucer sausage saving saviour saxophone saying scab scaffold scald scale scallop scalp
+scalpel scamp scan scandal scanner scar scarcity scarf scarlet scene scenery scent
+sceptre schedule scheme scholar scholarship school schooner science scientist scissors
+scoop scooter scope score scorn scorpion scoundrel scout scowl scrap screech screen
+scribble script scripture scroll scrutiny scuffle sculptor sculpture scum scythe sea
+seam seat seaweed secret secretary section sector security sediment seed seeker segment
+seizure selection self seller semicircle seminar senate senator sender senior sensation
+sense sentence sentiment sentry separation sequel sequence serenade sergeant serial
+series sermon serpent servant server service session setback settee setting settlement
+severity sewage sewer sex shabby shack shackle shadow shaft shallow sham shambles shame
+shampoo shamrock shareholder shark sharp shawl sheaf shears sheath shed sheen sheep
+sheet shelf shell shepherd sheriff sherry shield shift shilling shin ship shipment
+shipping shipwreck shipyard shire shirt shoal shoe shoelace shopper shopping shore short
+shortage shortcoming shorthand shot shoulder shove shovel shower shrapnel shred shrew
+shriek shrill shrimp shrine shrink shroud shrub shudder shuffle shutter shuttle shyness
+sibling side siege sieve sight signature significance silence silicon silk sill silt
+silver similarity simile simplicity sincerity sinew singer sir siren sirloin sister
+sitting situation size skate skeleton sketch skewer skid skill skim skin skipper
+skirmish skirt skit skittle skull skunk sky skylark skyline skyscraper slab slack slam
+slander slang slant slash slat slate slaughter slave slavery sled sledge sleek sleet
+sleeve sleigh slice slick slight slime sling slink slipper slit sliver slogan sloop slop
+slope slot sloth slouch slough slug sluice slum slumber slump slur slush smack small
+smallpox smear smirk smith smock smog smudge smuggler snack snag snail snake snap snare
+snarl sneak sneer snigger snip sniper snippet snob snooker snooze snorkel snort snout
+snuff soap sobriety soccer society sock socket sod soda sofa softness soil sojourn
+solace soldier sole solicitor solidarity solitude solo solstice solution solvent son
+sonata song sonnet soot soothe sophistication soprano sorcerer sorcery sore sorrow soul
+soup source south souvenir sovereign sow soya space spade span spaniel spanner spar
+sparrow spasm spate spatula spawn speaker spear special specialist speciality species
+specimen speck speckle spectacle spectator spectre spectrum speculation speech speed
+spelling sperm sphere sphinx spice spider spike spinach spindle spine spinster spiral
+spire spirit spite splash spleen splendour splice splint splinter split spoke sponge
+sponsor spool spoon sport spouse spout sprain sprat sprawl spree sprig sprinkle sprint
+sprite spruce spur spurt spy squabble squad squadron squall squalor square squat squaw
+squawk squid squint squire squirrel squirt stab stability stable stack stadium staff
+stag stage stagecoach stair staircase stake stalk stall stallion stamina stammer
+stampede stance standard standing stanza staple star starch starling starvation state
+statement statesman station stationery statistics statue stature status statute stead
+steak steam steed steel steep steeple stem stench stencil stepladder stereo sterling
+stern stethoscope stew steward sticker stiff stigma stile stimulus sting stink stint
+stirrup stoat stock stockade stocking stocks stoke stole stomach stone stool stoop
+stopper storage storey stork storm story stout stove stowaway strain strait strand
+stranger stratagem strategy stratum straw strawberry stray streak stream streamer street
+strength strenuous stress stretcher stride strife strike string stripe stroll stronghold
+structure struggle strum strut stub stubble stud student studio stumble stump stunt
+stupor sturgeon stutter sty style stylus subject submarine submission subscriber
+subscription subsidence substance substitute subtitle subtlety suburb subway success
+successor suction suds suede suet sufferer suffix suffrage sugar suggestion suicide
+suitcase suite suitor sulphur sultan sultana sum summary summit summons sun sunbeam
+sunburn sundae sunday sunflower sunlight sunrise sunset sunshine supermarket
+superstition supervision supper supplement supporter supposition suppression supremacy
+surf surface surfeit surge surgeon surgery surname surrender surrounding surroundings
+surveillance survey surveyor survival survivor suspension suspicion swagger swamp swan
+swap swarm swastika swat swathe sweater swede sweet sweetheart swerve swift swig swill
+swindle swine swipe swirl swivel swoon swoop sword sycamore syllable syllabus symbol
+symmetry sympathy symphony symposium symptom synagogue syndicate synonym synopsis syntax
+synthesis syringe syrup system tab table tablet taboo tack tackle tact tactic tadpole
+tag tail tailor taint tale talent tally talon tambourine tan tandem tang tangent
+tangerine tangle tank tankard tanker tannery tantrum tape taper tapestry tar target
+tariff tarmac tarnish tart tartan task tassel tatters tattoo taunt tavern tax taxi tea
+teacher teak team teapot teaspoon technique technology tedium teenager teens teeth
+telegram telegraph telescope television teller temper temperament temperature tempest
+temple tempo temptation tenant tendency tender tendon tendril tenement tenet tennis
+tenor tense tension tent tentacle tenure tepee term terminal terminus termite terrace
+terrapin terrier territory terror terrorist testament text textile texture thanks thatch
+theatre theft theme theology theorem theory therapy thermometer thermos thermostat
+thesis thick thicket thief thigh thimble thinker thirst thistle thong thorn thoroughfare
+thought thrash threat threshold thrift thrill throat throb throne throng throttle thrush
+thrust thud thug thumb thump thunder thwart thyme tiara ticket tide tidings tier tiger
+tile tiller tilt timber timid tin tinder tinge tingle tinker tinsel tint tiptoe tissue
+tit title toad toadstool toast tobacco toboggan toddler toe toffee toga toil toilet
+token tolerance toll tomahawk tomato tomb tomboy tombstone tomcat ton tone tongs tongue
+tonic tonne tonsil tool toot tooth toothache top topaz topic torch torment tornado
+torpedo torrent torso tortoise torture toss total totem toucan tourist tournament tout
+towel tower town toxin toy track tract tractor trader tradition traffic tragedy trail
+trailer trainer trait traitor tram tramp trample trampoline trance tranquillity
+transaction transcript transfer transform transistor transit transition translation
+translator transmission transmitter transom transparency transplant trapdoor trapeze
+trapper trash traveller trawler tray treacle tread treason treasure treasurer treasury
+treatise treatment treaty treble tree trek trellis tremor trench trend trespass tress
+trestle trial triangle tribe tribunal tributary tribute trickle tricycle trident trifle
+trigger trill trim trimming trinity trinket trio tripe triplet tripod triumph trivia
+troll trolley trombone troop trophy tropics trough troupe trousers trout trowel truant
+truce truck trudge truffle truism trumpet truncheon trunk truss trustee truth tub tuba
+tube tuber tuberculosis tuck tuft tulip tumbler tummy tumour tumult tuna tundra tune
+tunic tunnel turban turbine turf turkey turmoil turnip turnover turnstile turntable
+turpentine turquoise turret turtle tusk tussle tutor twang tweed tweezers twig twilight
+twin twine twinge twinkle twirl twitch twitter tycoon typewriter typhoid typhoon typist
+tyrant tyre udder ugliness ulcer umbrella umpire uncle underdog undergraduate
+underground undergrowth underwear unicorn uniform union unit unity universe university
+upbringing upheaval uphill upholstery upkeep upland uplift uproar upset upshot upstairs
+upstart upsurge urchin urge urgency urine urn usage usher usurper utensil utility utmost
+utopia vacancy vacation vaccine vacuum vagabond vagrant valentine valet valley valour
+valuable value valve vampire van vandal vane vanguard vanilla vanquish vapour variable
+variance variant variation variety varnish vase vassal vat vault veal veer vegetable
+vegetarian vegetation vehemence vehicle veil vein velocity velvet vendetta vendor veneer
+vengeance venison venom vent ventilation ventriloquist venture venue veranda verb
+verdict verge verger verification vermin vermouth verse version vertebra vertex vertigo
+verve vessel vest vestibule vestige vestry vet veteran veto viaduct vial vibration vicar
+vicarage vice viceroy vicinity victim victor victory video view viewpoint vigil
+vigilance vigour viking villa village villain vine vinegar vineyard vintage vinyl viola
+violation violence violet violin viper virgin virtue virus visa viscount visibility
+vision visitor visor vista vitality vitamin vocabulary vocal vocation vodka vogue voice
+void volcano vole volley volleyball volt voltage volume volunteer vomit vote voter
+voucher vow vowel voyage vulture wad waddle wade wafer waffle wag wage wager wagon waif
+waist waistcoat waiter waitress walker wall wallet wallflower wallop wallpaper walnut
+walrus waltz wand wanderer wane war warble ward warden warder wardrobe ware warehouse
+warfare warlock warmth warning warp warrant warranty warren warrior wart washer washing
+wasp waterfall wattle wax way weakness wealth weapon weariness weasel weather web
+wedding wedge wedlock weed weevil weight weir welfare welt wench werewolf west wetness
+whack whale wharf wheat wheel wheelbarrow wheeze whelk whelp whereabouts whey whiff whim
+whimper whinny whippet whirlpool whirlwind whisk whisker whisky whist white whitewash
+whittle whiz wholesale whoop whopper wick wicket widow width wife wig wiggle wigwam wild
+wilderness wile willow wimple wince winch windfall windmill window wine wing winner wire
+wireless wisdom wisp wisteria wit witch witchcraft withdrawal witness wizard woad wobble
+woe wolf woman womb wombat wont wood woodland woodpecker wool word worker workshop world
+worm worship worth wound wraith wrangle wrapper wrath wreath wreckage wren wrench
+wrestler wretch wringer wrinkle wrist writ writer writing wrong yacht yak yam yank yard
+yardstick yarn yearling yearning yeast yelp yeoman yew yield yodel yoga yoghurt yoke
+yokel yolk youngster youth zeal zebra zenith zephyr zest zigzag zinc zither zodiac zone
+zoo zoology
+
+# everyday adjectives and adverbs
+able absent actual afraid alive amazing angry anxious ashamed asleep awake aware awful
+awkward bad bare basic beautiful big bitter black blank blind blonde blue blunt bold
+boring born brave brief bright brilliant broad broken brown busy calm careful careless
+certain cheap cheerful childish civil classic clever cloudy clumsy coarse cold colourful
+comfortable common complex concerned confident confused constant convenient cool costly
+cosy crazy creative crisp critical crooked crowded crucial crude cruel curious curly
+cute dangerous daring dead deaf definite delicate delicious delighted dense dependent
+desperate determined different difficult dim direct dirty distant distinct dizzy
+doubtful dramatic dreadful drunk due dull dumb dusty eager easy economic eerie effective
+efficient elderly electric elegant elementary eligible enormous entire essential
+eventual exact excellent excess exciting exclusive exotic expensive explicit external
+extraordinary extreme faint fair faithful false familiar famous fantastic fast fatal
+favourite feeble fierce filthy final financial flexible foolish foreign formal former
+fortunate forward foul frail frank frantic free frequent fresh friendly frightened
+frozen full funny furious fussy gallant generous gentle genuine giddy gifted gigantic
+glad gloomy glorious glossy golden good gorgeous graceful gracious gradual grateful
+grave great greedy grey grim gross grown grubby gruesome grumpy guilty handsome handy
+happy hard hardy harmful harmless harsh hasty hateful healthy hearty heavy helpful
+helpless hesitant hidden high hilarious hoarse holy honest honourable hopeful hopeless
+horizontal horrible horrid hostile hot huge humble humid humorous hungry icy ideal
+identical ignorant ill illegal imaginary immediate immense immune impatient imperfect
+important impossible impressive improper inadequate incomplete incorrect incredible
+indirect individual indoor industrial inevitable infamous inferior infinite informal
+initial inner innocent insane instant insufficient intact intelligent intense intent
+interesting internal international intimate invalid invisible irrelevant irritable
+jagged jealous jolly joyful juicy keen kindly lame latter lavish lawful lazy leading
+learned left legal legitimate lengthy liable liberal limited linear literal literary
+little lively loaded local lofty lone lonely loose loud lovely low loyal lucky ludicrous
+lunar lush luxurious mad magnetic mammoth manageable marked married marvellous massive
+mature meagre meaningful mechanical medical medieval meek mellow melodious memorable
+menial mental mere merry messy metallic mighty mild military milky miniature miraculous
+mischievous miserable misty mixed mobile mock moderate modern modest moist monetary
+monstrous moody morbid mortal motionless mountainous mournful muddy multiple municipal
+murky muscular musical mute mutual mysterious mystic naive naked nasty national natural
+naughty nautical naval neat necessary needless needy negative neglected negligent
+neighbouring nervous neutral new nice nimble noisy nominal normal northern nosy noted
+noticeable notorious nourishing noxious nuclear nude numb numerous nutritious obedient
+obese objective obliged oblique oblivious obnoxious obscene obscure observant obsolete
+obstinate obtuse obvious occasional occupied odd offensive official old ominous onerous
+ongoing opaque operational optimistic optional opulent oral orderly organic original
+ornamental ornate orthodox outdated outdoor outer outgoing outlandish outrageous
+outright outspoken outstanding overcast overdue overjoyed overt overwhelming painful
+pale paltry papal parched parental parliamentary partial particular passionate passive
+pastoral patchy paternal pathetic patriotic peaceful peculiar pedestrian peevish pending
+penetrating penitent penniless pensive perfect perilous periodic peripheral perishable
+perky permanent permissible perpetual perplexed persistent personal persuasive pert
+pertinent perverse petite petty phantom physical pious piquant pitiful pitiless placid
+plaintive plausible playful pleasant pleased pliable plucky plump plush poetic poignant
+pointed pointless poised poisonous polar polite political polluted pompous popular
+populous porous portable portly posh positive possessive possible potent powerful
+practical precarious precious precise predictable predominant preferable pregnant
+prehistoric preliminary premature presidential pressing prestigious presumptuous pretty
+prevalent previous priceless prickly priestly primary primitive princely prior pristine
+private privileged probable problematic prodigious productive profane professional
+proficient profitable profound profuse progressive prohibitive prolific prominent
+promising prone proper prophetic proportional prosaic prospective prosperous protective
+proven provincial provisional provocative prudent puffy pugnacious puny pure purposeful
+pushy puzzled quaint qualified quarrelsome queasy queer questionable quick quiet quirky
+quizzical rabid racial radiant radical ragged rainy rampant ramshackle rancid random
+rapt rare rational raucous raw ready real realistic reasonable rebellious receptive
+reckless recurrent redundant refined reflective refreshing regal regional regrettable
+regular relaxed relentless relevant reliable reliant religious reluctant remaining
+remarkable remedial remorseful remote removable renowned repetitive reproachful
+repugnant repulsive reputable required residential residual resigned resolute
+resourceful respectable respectful respective responsible responsive restful restless
+restrained restrictive resultant retired reverent revolting revolutionary rich rickety
+ridiculous righteous rightful rigid rigorous riotous ripe risky roaring robust rocky
+roguish romantic roomy rosy rotten rough rousing rowdy royal rubbery ruddy rude rueful
+ruinous ruling rumbling runny rural rusty ruthless sacred sad saintly salient salty
+sandy sane sarcastic sardonic satisfactory satisfied saucy savage savoury scalding scaly
+scandalous scant scanty scarce scared scary scathing scattered scenic sceptical
+scheduled scholarly scientific scornful scraggy scrawny scruffy scrupulous seamless
+seasonal secluded secondary secretive secular secure sedate sedentary seductive seedy
+seemly segregated seismic select selective selfish selfless senile sensational senseless
+sensible sensitive sensory sensual sentimental serene serious servile severe shady
+shaggy shaky shameful shameless shapely sheer sheltered shifty shiny shivering shocking
+shoddy showy shrewd shy sick sickly sightless significant silent silken silky silly
+similar simple simultaneous sincere sinful singular sinister sizeable skeletal sketchy
+skilful skilled skinny slanted slapdash sleepy slender slim slimy slippery slobbery
+sloppy slothful slovenly sluggish sly smart smelly smoky smooth smug snappy sneaky snide
+snobbish snug sober sociable social soft soggy solar solemn solid solitary soluble sonic
+soothing sophisticated sordid sorrowful sorry soulful sour southern spacious sparkling
+sparse spartan spatial specific spectacular speechless speedy spicy spiky spirited
+spiritual spiteful splendid spoilt spooky sporadic sporting sporty spotless spotted
+spritely spry spurious squalid squeaky squeamish stagnant staid stained stale stalwart
+starchy stark starry startled starving stately static stationary statistical statuesque
+statutory staunch steadfast steady stealthy steamy stellar sticky stifling stilted
+stimulating stingy stinking stirring stocky stodgy stoical stolid stony stormy straight
+straightforward strained strange strategic streaky stressful strict strident striking
+stringent striped strong structural stubborn stubby studious stuffy stumpy stunning
+stunted stupendous stupid stylish suave subconscious subdued subjective sublime
+submissive subordinate subsequent subsidiary substantial subtle suburban successful
+successive succinct succulent sudden suffering sufficient sugary suggestive suitable
+sulky sullen sultry summery sumptuous sunny superb supercilious superficial superfluous
+superhuman superior superlative supernatural superstitious supple supplementary
+supportive supreme sure surgical surly surprised surprising surreal susceptible
+suspicious sustainable svelte swarthy sweaty swollen symbolic symmetrical sympathetic
+symptomatic synthetic systematic tacit taciturn tactful tactical tactile tacky tainted
+talented talkative tall tangible tangled tangy tantalising tardy tarnished tasteful
+tasteless tasty tattered taut tawdry tawny teasing technical tedious teeming telling
+temperamental temperate temporal temporary tempting tenacious tenfold tentative tenuous
+tepid terrestrial terrible terrific territorial terse testy textual thankful thankless
+theatrical thematic theological theoretical therapeutic thermal thievish thin thirsty
+thorny thorough thoughtful thoughtless threadbare threefold thrifty thrilled thrilling
+thriving throaty thunderous ticklish tidal tidy tight timeless timely timorous tiny
+tipsy tired tireless tiresome tiring titanic toilsome tolerable tolerant tonal toneless
+toothless topical topmost torrential torrid tortuous touching touchy tough towering
+toxic traditional tragic trained tranquil transatlantic transcendent transient
+transitional transitory translucent transparent transverse treacherous treasonable
+tremendous tremulous trenchant trendy triangular tribal tricky trifling triumphant
+trivial tropical troubled troublesome truculent true trusting trusty truthful trying
+tubular tumultuous tuneful turbulent turgid twofold typical tyrannical ubiquitous ugly
+ulterior ultimate unable unacceptable unanimous unaware unbearable unbelievable uncanny
+uncertain uncomfortable uncommon unconscious uncouth underhand underlying understanding
+undue unduly uneasy unemployed unequal uneven unexpected unfair unfaithful unfamiliar
+unfit unforgettable unfortunate unfriendly ungainly ungrateful unhappy unhealthy
+unimportant uninterested unique united universal unjust unkempt unkind unknown unlawful
+unlike unlikely unlimited unlucky unnatural unnecessary unpleasant unpopular
+unprecedented unready unreal unreasonable unreliable unrest unruly unsafe unseemly
+unseen unselfish unsightly unskilled unsound unstable unsteady unsuitable untimely
+untold untoward untrue unused unusual unwanted unwary unwelcome unwell unwieldy
+unwilling unwise unworthy upbeat upper upright upstanding uptight upward urban urbane
+urgent usable useful useless usual utter vacant vacuous vague vain valiant valid vapid
+varied various vast vehement velvety venal venerable vengeful venomous venturesome
+verbal verbose verdant verifiable versatile vertical vested viable vicarious vicious
+victorious vigilant vigorous vile villainous vindictive violent virile virtual virtuous
+virulent viscous visible visionary vital vitriolic vivacious vivid vociferous volatile
+volcanic voluble voluminous voluntary voracious vulgar vulnerable wacky wakeful wan
+wanton warlike wary washable waspish wasteful watchful watery wavy waxen waxy wayward
+weak wealthy wearisome weary weedy weighty weird western wheezy whimsical whiny
+wholehearted wholesome wicked wide widespread wieldy wilful willing willowy wily wintry
+wiry wise wishful wistful withered witless witty wobbly woeful wolfish womanly wonderful
+wondrous wooden woolly wordy workable worldly worn worried worse worst worthless
+worthwhile worthy wounded wrathful wretched wrinkled written wrought wry yellow young
+youthful yummy zany zealous zesty zonal
+
+# further ordinary words met while reviewing the words of the day
+abbreviate abdominal abnormal abstract absurd abundant accessory accord acoustic adhere
+adjourn advantageous advent advocate aerial affection affiliate affiliation aggravate
+aggregate alias alibi allege allocate alloy altitude ambassador ambition amend amuse
+analogy annex apparel aquatic artistic assertive assurance attendance attribute auburn
+audition authentic awash awesome bale ballot bang banquet barb bargain barge bask
+beforehand behalf belle beneficial bias biodiversity bizarre bland blare blaze bleak
+blip bloat bloom bluff blurb bondage boost brace brag brew brim brisk buckle bulge buoy
+burden bureaucratic camouflage canopy caravan carnivore catalyst catholic cautionary
+cerebral chant chime chisel chore chorus chromosome chronic chronological chunky cite
+civilization clarity clasp cliche cling clog clutch cognitive coherent coincide
+coincidence collective colony combustion compact comparative compatible compensate
+competent compile complement compliment compound comprise compulsion compulsory conceal
+conceivable conceive concurrent condemnation conditional confess configuration configure
+confiscate conformity conquer consent consequent considerable consistency consolation
+constitution consultancy contagion contempt contrary convention conventional converge
+convey convict conviction convince convoy cooperative corporal corrugated cosmetic
+cosmic counterfeit courier cradle cramp craze crook cuddle curry custody deceased
+decorative dedicate default defective defiant deforestation deject delete deliberate
+deliberation delude demolish dent deploy depravity derive derogatory despair despise
+destiny destructive detention detest dialect dictate dietary differential digest
+diminish din diplomatic disastrous discharge disciple discrete discriminate dismiss
+dispirited displace disprove disregard disrupt dissent dissolve distinctive distress
+disturbance diverse diversity divine doctrine domain domestic dominance dominant donor
+doodle doom downcast downward doze drab drape drastic dread drizzle drone drought drowsy
+dual duel dynamic ecological ecstasy elaborate elevation eligibility eliminate elite
+ellipse embark embed ember embers emblem embrace emerald emigrate emphasis enclose
+endorse endure engagement engrave enlarge enrage enslave ensure enterprise entertain
+enthusiastic entitle enviable epic epidemic equate equator equip equivalent erupt
+eruption etcetera etch eternal ethical evangelist evict evident evolve exaggerate
+excellency excerpt excessive exclaim excrete exempt exhale exhaust expedition expel
+exploit exploitation exponential exterior extrovert fabric factorial farewell fascinate
+fatigue fearful feat feminine feral fertile fetish feud fiasco fibrous fiddle fidget
+fiery fixture flagellate flagship flail flammable flank flare flaw flee fleet flimsy
+flop fluorescent focal fondle footage foregone formation formulate forth fortnight
+fossil foundation founder fracture fragile fragment framework freak freckle frequency
+fringe frock frontier froth frown frustrate fudge fume functionary fundamental fungus
+funnel furry furthermore fury fuse gape garment generic genius genome genus gesture
+gizmo glaze glimpse glum gore gothic gradient graduate granite grasp grate graze groom
+groove grumble grunt guarantee gulp guru gush habitat hack halo handmade harassment harp
+haul haunt headquarters hearth heave helm hence herbal heritage heroic hesitation
+hierarchy highlight hinge honorary hoot hostility howl huff hull hunk husk husky hustle
+hybrid hydraulic hygienic hymn hypothetical illusion imaginative immigrate imperial
+implement implication imprisonment impulse inbound inclusion inclusive inconsistent
+incorporate indicate inequality infectious inflation influential ingredient initiate
+initiation initiative innovative inspection instrumental insulation intellectual
+intensive interact intermediate intern interpret intervene intervention introductory
+invasion inverse invert invoice ironic irony irregular isolate jest judicial kernel
+laden legendary legion legislative lexical liberation likewise limp linger linguistic
+lobe loot lyric magnificent mainstream mandatory manipulation marginal marital marshal
+marvel meditation mentor merchandise merge mesa metadata midst migrate mime mince
+ministerial modification modular molecular motivation mulch mural murmur narrative nasal
+navel neglect negotiate neural nominate notch nowadays null obligation occurrence offset
+omega optics optimal orient outreach overlap overlook oversight overview pacific patent
+pave pawn payable penetrate perception perspiration persuade phonetic pierce pipeline
+plaza poach portfolio portray postpone pout premises prescribe presidency proposition
+prosecute prototype purge quack quake quark rave reassure recall reconstruct referral
+refine regain reinforce rejection reliance renewable repel replicate reprint reside
+respiratory restore retain retrieval retrofit revise revival revive revolve rewrite rick
+ripen rite rotary ruffle scenario scour semantic sensitivity showcase simulate slew
+slurp sociological sonar spinal spontaneous spook statewide stimulate stun subscribe
+summon suppress suspense sustain swab swish syndication terminate terminology testify
+thereby therein thereof tighten tolerate transcribe tsunami tuition tutorial uncertainty
+underneath undo unfold unify vary vegan verify wavelength weaken weld withdraw withstand
+wonky worsen
+
+# more ordinary words
+accumulate acute adventurous ample analytical apparatus concise consensus courteous
+decisive dignity dispense durable emergence endurance escort exile foster fraudulent
+furnish gauge gloom gratitude harass humanitarian hypothesis inherit inquire insertion
+integrity lethal loom lure magnitude mandate manipulate mimic momentum notable nudge
+originate phenomenal pluck precision prestige provoke sturdy surplus terrain testimony
+vibrant withhold

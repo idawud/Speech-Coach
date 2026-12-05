@@ -9,6 +9,7 @@ import 'package:speech_coach/data/dictionary/dictionary_repository.dart';
 import 'package:speech_coach/data/dictionary/word_of_day.dart';
 import 'package:speech_coach/data/dictionary/word_of_day_settings.dart';
 import 'package:speech_coach/ui/dictionary/word_of_day/local_notifications_word_of_day_scheduler.dart';
+import 'package:speech_coach/ui/dictionary/word_of_day/word_of_day_controller.dart';
 import 'package:speech_coach/ui/dictionary/word_of_day/word_of_day_scheduler.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
@@ -371,6 +372,41 @@ void main() {
       );
       expect((await restore(saved: _on, supported: false)).scheduled, isEmpty);
     });
+
+    test('cancels what is pending when switched off', () async {
+      for (final saved in [null, WordOfDaySettings.defaults]) {
+        final scheduler = await restore(saved: saved);
+        expect(scheduler.cancelCount, 1);
+        expect(scheduler.scheduled, isEmpty);
+      }
+      expect((await restore(supported: false)).cancelCount, 0);
+    });
+
+    for (final delete in [false, true]) {
+      test('${delete ? 'Delete all' : 'a switch-off'} during a slow restore '
+          'is not undone by it', () async {
+        final gate = Completer<Dictionary>();
+        final scheduler = RecordingWordOfDayScheduler()..booked = true;
+        final container = await containerWith(
+          scheduler,
+          saved: _on,
+          repository: _GatedRepository(gate.future),
+        );
+        addTearDown(container.dispose);
+        final done = container.read(wordOfDayRestoreProvider.future);
+        await pumpEventQueue();
+        final controller = container.read(wordOfDayControllerProvider);
+        await (delete ? controller.reset() : controller.switchOff(_on));
+        gate.complete(dictionary);
+        await done;
+        expect(scheduler.scheduled, isEmpty);
+        expect(scheduler.booked, isFalse);
+        final stored = await container
+            .read(dictionarySettingsRepositoryProvider)
+            .load();
+        expect(stored.enabled, isFalse);
+      });
+    }
 
     test('logs a failure instead of throwing', () async {
       final logs = <String?>[];
