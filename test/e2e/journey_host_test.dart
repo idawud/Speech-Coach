@@ -6,7 +6,8 @@
 // - A2's OnnxPhonemeRecognizer with the bundled light model on the host ONNX
 //   Runtime (the full model is not downloaded, so Auto uses light);
 // - A3's scorer and tips, C1's bundled content, C2's drift database (a file), C3's
-//   practice engine.
+//   practice engine;
+// - Chat's database and settings store (files), so Delete all data can clear them.
 //
 // Only the platform plug-ins are fakes: the microphone (fixture audio), the
 // permission prompt, the TTS voice and the notification scheduler.
@@ -24,6 +25,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:speech_coach/app.dart';
 import 'package:speech_coach/core/fakes/fakes.dart';
 import 'package:speech_coach/core/providers.dart';
+import 'package:speech_coach/data/chat/chat_providers.dart';
+import 'package:speech_coach/data/chat/drift_chat_repository.dart';
+import 'package:speech_coach/data/coach/coach_store.dart';
 import 'package:speech_coach/data/progress/drift_progress_repository.dart';
 import 'package:speech_coach/engine/audio/audio.dart';
 import 'package:speech_coach/engine/runtime/model_files.dart';
@@ -31,6 +35,7 @@ import 'package:speech_coach/engine/runtime/model_manifest.dart';
 import 'package:speech_coach/engine/runtime/onnx_phoneme_recognizer.dart';
 
 import '../../integration_test/e2e/journey.dart';
+import '../data/chat/chat_samples.dart';
 import '../engine/runtime/helpers/fakes.dart';
 import '../engine/runtime/helpers/host_ort.dart';
 
@@ -73,6 +78,12 @@ void main() {
       late DriftProgressRepository store;
       late OnnxPhonemeRecognizer recognizer;
       late CoachAudioRecorder recorder;
+      // path_provider has no host implementation, so Chat is given its folder.
+      final chat = DriftChatRepository.open(directoryProvider: () async => dir);
+      final chatStore = JsonFileCoachStore(
+        directoryProvider: () async => dir,
+        fileName: 'chat_store.json',
+      );
       await tester.runAsync(() async {
         store = await DriftProgressRepository.open(
           file: File('${dir.path}/progress.sqlite'),
@@ -99,12 +110,14 @@ void main() {
           loadVad: () async => SileroVadBackend(silero, libraryPath: ort),
         );
         expect(await recorder.vadName, 'silero');
+        await chat.saveSession(sampleSession(), sampleTurns);
       });
       addTearDown(() async {
         await tester.runAsync(() async {
           await recorder.dispose();
           await recognizer.dispose();
           await store.close();
+          await chat.close();
         });
         dir.deleteSync(recursive: true);
       });
@@ -115,6 +128,8 @@ void main() {
             progressStoreProvider.overrideWith((ref) async => store),
             recognizerStoreProvider.overrideWith((ref) async => recognizer),
             audioRecorderProvider.overrideWithValue(recorder),
+            chatRepositoryProvider.overrideWithValue(chat),
+            chatStoreProvider.overrideWithValue(chatStore),
             voiceServiceProvider.overrideWithValue(FakeVoiceService()),
           ],
           child: const CoachApp(),
@@ -135,6 +150,7 @@ void main() {
       // Nothing is left in the recordings folder: unsaved clips are discarded and
       // saved ones deleted (keep recordings is off), then Delete all data.
       expect(recordings.listSync(), isEmpty);
+      expect(await tester.runAsync(chat.sessions), isEmpty);
     },
     skip: skip != null,
     timeout: const Timeout(Duration(minutes: 5)),
