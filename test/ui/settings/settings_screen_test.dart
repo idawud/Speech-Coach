@@ -9,10 +9,13 @@ import 'package:speech_coach/core/contracts/navigation.dart';
 import 'package:speech_coach/core/fakes/fakes.dart';
 import 'package:speech_coach/core/models/models.dart';
 import 'package:speech_coach/core/providers.dart';
+import 'package:speech_coach/data/coach/coach_store.dart';
+import 'package:speech_coach/data/dictionary/word_of_day_settings.dart';
 import 'package:speech_coach/ui/settings/licences_screen.dart';
 import 'package:speech_coach/ui/settings/settings_providers.dart';
 import 'package:speech_coach/ui/settings/settings_screen.dart';
 
+import '../dictionary/word_of_day/recording_word_of_day_scheduler.dart';
 import '../progress/u4_harness.dart';
 
 Future<void> tall(WidgetTester tester) async {
@@ -127,7 +130,14 @@ void main() {
       () => repo.saveProfile(const UserProfile(reminderMinutes: 480)),
     );
     await pump(tester);
-    expect(find.text('8:00 AM'), findsOneWidget);
+    // The word of the day shows its own time, so look in the reminder's row.
+    expect(
+      find.descendant(
+        of: find.widgetWithText(ListTile, 'Reminder time'),
+        matching: find.text('8:00 AM'),
+      ),
+      findsOneWidget,
+    );
     await tester.tap(find.text('Reminder time'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Cancel'));
@@ -511,6 +521,52 @@ void main() {
       expect((await profile(tester)).level, 1);
       expect(find.text('All your data was deleted.'), findsOneWidget);
     });
+  });
+
+  group('word of the day', () {
+    Future<void> deleteAll(WidgetTester tester) async {
+      await tester.tap(find.text('Delete all data'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete everything'));
+      await tester.pumpAndSettle();
+    }
+
+    for (final fail in [false, true]) {
+      testWidgets('delete all data cancels the words and clears the '
+          'dictionary settings (cancel ${fail ? 'fails' : 'works'})', (
+        tester,
+      ) async {
+        final words = RecordingWordOfDayScheduler(fail: fail);
+        final store = InMemoryCoachStore();
+        await DictionarySettingsRepository(
+          store,
+        ).save(const WordOfDaySettings(enabled: true, minutes: 480, count: 2));
+        await tall(tester);
+        await tester.pumpWidget(
+          testApp(
+            const SettingsScreen(),
+            overrides: overridesFor(
+              repo: repo,
+              wordOfDay: words,
+              dictionaryStore: store,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        Finder toggle() =>
+            find.widgetWithText(SwitchListTile, 'Word of the day');
+        expect(tester.widget<SwitchListTile>(toggle()).value, isTrue);
+
+        await deleteAll(tester);
+        expect(words.cancelCount, 1);
+        expect(
+          await DictionarySettingsRepository(store).load(),
+          WordOfDaySettings.defaults,
+        );
+        expect(tester.widget<SwitchListTile>(toggle()).value, isFalse);
+        expect(find.text('All your data was deleted.'), findsOneWidget);
+      });
+    }
   });
 
   group('licences link', () {

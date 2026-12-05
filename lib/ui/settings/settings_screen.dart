@@ -5,6 +5,10 @@ import 'package:go_router/go_router.dart';
 import '../../core/contracts/navigation.dart';
 import '../../core/models/models.dart';
 import '../../core/providers.dart';
+import '../../data/dictionary/word_of_day_settings.dart';
+import '../dictionary/dictionary_providers.dart';
+import '../dictionary/word_of_day/word_of_day_scheduler.dart';
+import '../dictionary/word_of_day/word_of_day_settings_section.dart';
 import 'backup_files.dart';
 import 'feedback.dart';
 import 'licences_screen.dart';
@@ -21,7 +25,7 @@ const int defaultReminderMinutes = 19 * 60;
 /// Text size range (multiplier of the 20 sp passage text).
 const double minTextScale = 0.8, maxTextScale = 1.6;
 
-/// Settings: practice (goal, reminder, text size), privacy (keep recordings), scoring
+/// Settings: practice (goal, reminder, text size), word of the day, privacy (keep recordings), scoring
 /// model, British voice, your data (export, import, delete), feedback and licences.
 class SettingsScreen extends ConsumerWidget {
   /// Creates the screen.
@@ -262,6 +266,18 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
       } on Exception {
         // Deleting the data matters more than a stale reminder.
       }
+      try {
+        await ref.read(wordOfDaySchedulerProvider).cancelAll();
+      } on Exception {
+        // As above: stale words matter less than deleting the data.
+      }
+      try {
+        await ref.read(dictionaryStoreProvider).clear();
+        ref.invalidate(wordOfDaySettingsProvider);
+        ref.invalidate(recentWordsProvider);
+      } on Exception catch (e) {
+        debugPrint('Delete all: dictionary settings not cleared ($e).');
+      }
       await ref.read(progressRepositoryProvider).deleteAll();
       _say('All your data was deleted.');
     });
@@ -370,6 +386,8 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
                 ],
               ),
             ),
+            const _Header('Word of the day'),
+            const WordOfDaySettingsSection(),
             const _Header('Privacy'),
             SwitchListTile(
               secondary: const Icon(Icons.mic_none),

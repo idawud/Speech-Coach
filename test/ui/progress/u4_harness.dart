@@ -7,10 +7,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:speech_coach/core/fakes/fakes.dart';
 import 'package:speech_coach/core/models/models.dart';
+import 'package:speech_coach/data/coach/coach_store.dart';
 import 'package:speech_coach/core/providers.dart';
+import 'package:speech_coach/ui/dictionary/word_of_day/word_of_day_scheduler.dart';
 import 'package:speech_coach/ui/settings/backup_files.dart';
 import 'package:speech_coach/ui/settings/reminder_scheduler.dart';
 import 'package:speech_coach/ui/theme/app_theme.dart';
+
+import '../dictionary/dictionary_harness.dart';
+import '../dictionary/word_of_day/recording_word_of_day_scheduler.dart';
 
 /// Fixed "now" for every U4 test: Monday 19 October 2026, noon.
 final DateTime testNow = DateTime(2026, 10, 19, 12);
@@ -133,6 +138,8 @@ List<Override> overridesFor({
   FakeVoiceService? voice,
   ReminderScheduler? reminders,
   BackupFiles? files,
+  WordOfDayScheduler? wordOfDay,
+  CoachStore? dictionaryStore,
 }) => [
   clockProvider.overrideWithValue(testClock),
   progressRepositoryProvider.overrideWithValue(repo),
@@ -144,6 +151,10 @@ List<Override> overridesFor({
     reminders ?? RecordingReminderScheduler(),
   ),
   backupFilesProvider.overrideWithValue(files ?? MemoryBackupFiles()),
+  wordOfDaySchedulerProvider.overrideWithValue(
+    wordOfDay ?? RecordingWordOfDayScheduler(),
+  ),
+  ...dictionaryOverrides(store: dictionaryStore),
 ];
 
 /// [child] in a [ProviderScope] with [overrides] and the app theme.

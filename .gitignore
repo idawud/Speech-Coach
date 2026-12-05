@@ -66,3 +66,6 @@ store/screenshots/
 
 # Claude Code local files (agent worktrees, settings)
 .claude/
+
+# Open English WordNet download used by tools/content/dictionary (never committed)
+tools/content/dictionary/data/

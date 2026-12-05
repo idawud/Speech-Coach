@@ -8,6 +8,9 @@ import '../../core/providers.dart';
 import '../coach/coach_hub_screen.dart';
 import '../coach/coach_routes.dart';
 import '../coach/coach_sections.dart';
+import '../dictionary/dictionary_routes.dart';
+import '../dictionary/dictionary_screen.dart';
+import '../dictionary/word_entry_screen.dart';
 import '../fix/fix_screen.dart';
 import '../home/home_screen.dart';
 import '../onboarding/onboarding_screen.dart';
@@ -25,6 +28,7 @@ const _gatedPaths = {
   AppRoutes.practise,
   AppRoutes.progress,
   coachPath,
+  dictionaryPath,
   AppRoutes.settings,
   AppRoutes.licences,
 };
@@ -38,7 +42,9 @@ Future<String?> onboardingRedirect(
   String location,
 ) async {
   final gated =
-      _gatedPaths.contains(location) || location.startsWith('$coachPath/');
+      _gatedPaths.contains(location) ||
+      location.startsWith('$coachPath/') ||
+      location.startsWith('$dictionaryPath/');
   if (!gated) return null;
   try {
     final profile = await progress.profile();
@@ -49,12 +55,14 @@ Future<String?> onboardingRedirect(
 }
 
 /// The app router (seeded by W0 with every route in `AppRoutes`; U1 owns it).
-/// Tabs use a stateful shell, in this order: Home, Practise, Progress, Coach, Settings
-/// (branch index = tab index). Read, Results, Fix and Onboarding are full-screen.
+/// Tabs use a stateful shell, in this order: Home, Practise, Progress, Coach,
+/// Dictionary, Settings (branch index = tab index). Read, Results, Fix and Onboarding are full-screen.
 /// Until onboarding is done the tab routes redirect to [AppRoutes.onboarding].
 /// The Practise tab takes an optional `?tab=library|sounds|review` query.
 /// The Coach tab's path is [coachPath] until `AppRoutes.coach` is added to the
-/// contracts (see docs/contract-requests/u1-coach.md).
+/// contracts (see docs/contract-requests/u1-coach.md). The Dictionary tab's path is
+/// [dictionaryPath] (docs/contract-requests/dictionary.md); it takes an optional
+/// `?day=YYYY-MM-DD` query.
 final appRouterProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
     initialLocation: AppRoutes.home,
@@ -112,6 +120,23 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(
             routes: [
               GoRoute(
+                path: dictionaryPath,
+                builder: (context, state) => DictionaryScreen(
+                  day: parseDay(state.uri.queryParameters['day']),
+                ),
+                routes: [
+                  GoRoute(
+                    path: 'word/:word',
+                    builder: (context, state) =>
+                        WordEntryScreen(word: state.pathParameters['word']!),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
                 path: AppRoutes.settings,
                 builder: (context, state) => const SettingsScreen(),
                 routes: [
@@ -156,9 +181,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   return router;
 });
 
-/// Navigation shell: Home, Practise, Progress, Coach, Settings. A bottom navigation bar
-/// on phones and portrait tablets; a navigation rail from [Breakpoints.rail] wide.
-/// `_tabs` order must match the branch order in the router (Coach is index 3).
+/// Navigation shell: Home, Practise, Progress, Coach, Dictionary, Settings. A bottom
+/// navigation bar on phones and portrait tablets; a navigation rail from
+/// [Breakpoints.rail] wide. `_tabs` order must match the branch order in the router
+/// (Coach is index 3, Dictionary 4, Settings 5).
 class AppShell extends StatelessWidget {
   /// Creates the shell around [shell].
   const AppShell({super.key, required this.shell});
@@ -171,8 +197,23 @@ class AppShell extends StatelessWidget {
     (Icons.menu_book_outlined, Icons.menu_book, 'Practise'),
     (Icons.insights_outlined, Icons.insights, 'Progress'),
     (Icons.record_voice_over_outlined, Icons.record_voice_over, 'Coach'),
+    (Icons.local_library_outlined, Icons.local_library, 'Dictionary'),
     (Icons.settings_outlined, Icons.settings, 'Settings'),
   ];
+
+  /// Used on the bottom bar when "Dictionary" would break in the middle of the word:
+  /// phones narrower than 360 dp, or large text on narrow phones.
+  static const _shortDictionaryLabel = 'Define';
+
+  static String _barLabel(BuildContext context, String label) {
+    if (label != 'Dictionary') return label;
+    // The label needs about 5 times its (scaled, capped by Material) font size.
+    final scale = MediaQuery.textScalerOf(context)
+        .scale(12)
+        .clamp(12, 12 * 1.3);
+    final slot = MediaQuery.sizeOf(context).width / _tabs.length;
+    return slot < scale * 5 ? _shortDictionaryLabel : label;
+  }
 
   void _select(int i) =>
       shell.goBranch(i, initialLocation: i == shell.currentIndex);
@@ -214,7 +255,7 @@ class AppShell extends StatelessWidget {
             NavigationDestination(
               icon: Icon(icon),
               selectedIcon: Icon(selected),
-              label: label,
+              label: _barLabel(context, label),
             ),
         ],
       ),

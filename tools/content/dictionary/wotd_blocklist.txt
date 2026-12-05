@@ -1,0 +1,35 @@
+# Words never chosen as a word of the day (they stay in the dictionary): offensive or
+# sensitive terms, slurs, the body and sex, violence, drugs, illness and death. Their
+# regular inflections are blocked too. Words separated by spaces or lines.
+
+# sex and the body
+abortion adultery aroused arousal bosom breast brothel buttock castrate climax condom
+copulate copulation ejaculate erection erotic fetish fornicate genital genitals
+genitalia incest intercourse lesbian libido masturbate menstruate molest naked nipple
+nudity orgasm orifice orgy penis phallus pornography pregnant prostitute puberty rectum
+scrotum seduce semen sexual sexuality sperm testicle urinate urine uterus vagina
+virgin vulva whore defecate excrement faeces feces flatulence
+
+# violence and death
+abduct assassin assassinate assault atrocity behead bludgeon bomber butcher carnage
+corpse cadaver decapitate execution genocide hostage kidnap lynch maim massacre
+massacred murder murderer mutilate paedophile pedophile rapist slaughter slavery
+strangle suicide suicidal terrorism terrorist torture homicide infanticide stabbing
+shooting killer killing holocaust
+
+# slurs, hate and sensitive identity terms
+bastard bigot bitch cripple dwarf gypsy harlot heathen heretic idiot imbecile lunatic
+midget moron mongrel negro oriental pervert psycho redneck retard retarded savage slave
+slut spastic cretin tramp wench hussy yankee half-breed apartheid fascist nazi racist
+
+# drugs and illness
+addict cannabis cocaine heroin marijuana morphine narcotic opium overdose cancer
+tumour tumor leprosy syphilis gonorrhea diarrhoea diarrhea vomit
+
+# further sensitive or unpleasant words for a notification
+venereal satanic lunacy ignoramus slattern trollop strumpet virago harridan poltroon
+flaccid virility virile prurient lewd salacious libertine licentious wanton voluptuary
+promiscuous procreate paramour philander infidelity parturition parricide patricide satyr
+ravish seraglio suppurate pustule retch spew scum malaria palsy tetanus typhus typhoid
+pleurisy psychosis neurosis neurotic thrombosis sclerosis tubercular deranged infanticide
+nymph pudgy gormless sozzled tipsy sot sottish toper tipple prudery moron immolate
