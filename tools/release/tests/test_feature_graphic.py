@@ -35,3 +35,14 @@ def test_check_fails_when_stale_and_write_fixes_it(tmp_path):
     assert fg.main(["--root", str(tmp_path), "--check"]) == 1
     assert fg.main(["--root", str(tmp_path)]) == 0
     assert fg.main(["--root", str(tmp_path), "--check"]) == 0
+
+
+def test_check_ignores_png_compression_but_not_pixels(tmp_path):
+    path = tmp_path / fg.OUTPUT
+    path.parent.mkdir(parents=True)
+    img = fg.render_graphic()
+    img.save(path, compress_level=0)  # same pixels, very different bytes
+    assert fg.main(["--root", str(tmp_path), "--check"]) == 0
+    img.putpixel((0, 0), (0, 0, 0))
+    img.save(path)
+    assert fg.main(["--root", str(tmp_path), "--check"]) == 1

@@ -6,6 +6,8 @@ app cannot support. Regenerate (the PNG is committed):
 
     python -m tools.release.feature_graphic            # from the repo root
     python -m tools.release.feature_graphic --check    # fail if the PNG is stale
+
+Staleness is judged on pixels, not file bytes: PNG compression differs between platforms.
 """
 
 from __future__ import annotations
@@ -28,7 +30,7 @@ MARGIN = 60
 
 
 def _font(size: int) -> ImageFont.ImageFont | ImageFont.FreeTypeFont:
-    """Pillow's bundled font, so the PNG is the same on every machine (no system fonts)."""
+    """Pillow's bundled font, so the pixels don't depend on system fonts."""
     return ImageFont.load_default(size)
 
 
@@ -45,21 +47,26 @@ def render_graphic() -> Image.Image:
     return img
 
 
+def _same_pixels(path: Path, img: Image.Image) -> bool:
+    with Image.open(path) as old:
+        return (old.mode, old.size, old.tobytes()) == (img.mode, img.size, img.tobytes())
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--root", type=Path, default=Path("."))
     parser.add_argument("--check", action="store_true", help="fail if the PNG is stale")
     args = parser.parse_args(argv)
     path = args.root / OUTPUT
-    data = png_bytes(render_graphic())
-    if path.exists() and path.read_bytes() == data:
+    img = render_graphic()
+    if path.exists() and _same_pixels(path, img):
         print("0 file(s) written")
         return 0
     if args.check:
         print(f"Stale: {path} (run python -m tools.release.feature_graphic)", file=sys.stderr)
         return 1
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(data)
+    path.write_bytes(png_bytes(img))
     print("1 file(s) written")
     return 0
 
