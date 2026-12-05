@@ -78,10 +78,9 @@ release on first use). Nothing in the app uses the network.
   4. Reboot: the next day's notification is still pending.
   5. Switch off: none arrive.
   6. Deny permission: a message appears and the switch stays off.
-- Readable `goldens/linux/` images (Linux only). On Linux or WSL run
-  `flutter test --update-goldens --tags golden` and commit the `dictionary*` and
-  `settings*` images in `goldens/linux/` and `goldens/ci/`. The `goldens/ci/` ones
-  here were made on Windows; until they are redone the CI `golden` job may fail.
+
+The Home, Settings and Dictionary goldens were regenerated on a Linux CI runner on
+2026-12-05, after the checks below were run.
 
 ## Checks run (Windows host, 2026-12-05)
 
