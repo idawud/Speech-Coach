@@ -1,0 +1,28 @@
+# One-off: regenerates goldens on Linux. Lives only on the tmp/goldens branch.
+name: tmp-goldens
+on:
+  push:
+    branches: [tmp/goldens]
+permissions:
+  contents: write
+jobs:
+  regenerate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.47.7"
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter test --update-goldens --tags golden
+      - run: flutter test --tags golden
+      - name: Commit changed images
+        run: |
+          git config user.name golden-bot
+          git config user.email golden-bot@users.noreply.github.com
+          git add test/ui/goldens/goldens
+          git commit -m "Regenerate goldens on Linux"
+          git push origin HEAD:tmp/goldens
