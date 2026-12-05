@@ -44,3 +44,26 @@ Branch `feat/chat`. Plan: `docs/chat-plan.md`. Only Phase 1 (T1-T5) is built her
 - Chat data is **not** yet part of "Delete all data" (T10) or of export/import. In
   Phase 1 the app can only save the chat settings, and those survive "Delete all
   data" until T10.
+
+## T4: analysis
+
+- `lib/engine/chat/analysis/` (pure Dart): `tokens`, `lexicons`, `bands`, `metrics`
+  (freezed + JSON), `metrics_calculator`, `priorities`.
+- `lib/engine/chat/asr/speech_transcriber.dart` (the plan's interface) and
+  `chat_errors.dart` (`ChatModelException`) were added here, as the calculator takes
+  a `Transcript`.
+- Point-first follows the corrected rule: "well" blocks only as the first word.
+- How to use: `analyseSession(turns, partnerWords:)`, one `TurnInput` per user turn,
+  with `speech` = `speechRegions()` of the segments (padding already removed; the
+  engine does not import UI code), then `priorities(session)`.
+- Choices where the plan is silent:
+  - every token counts as a word, fillers included;
+  - answers with no words are left out of all session figures;
+  - pauses, long pauses and wpm are per summed answer span; overlapping speech
+    regions are counted once; a pause of exactly 400 ms counts;
+  - `talkShare` is the user's share of all words (`partnerWords` is passed in);
+  - repetitions are scanned left to right, shortest first, so "the the the" is 2;
+  - pace, long pauses and answer length are not judged when no speech was timed;
+  - a measure that is "good" is never a priority, so there can be fewer than three.
+- Timing: 200 turns in about 20 ms in the test VM (about 40-45 ms with coverage
+  instrumentation).
