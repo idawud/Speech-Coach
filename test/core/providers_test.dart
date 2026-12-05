@@ -38,17 +38,20 @@ void main() {
       expect(c.read(voiceServiceProvider), isA<FakeVoiceService>());
     });
 
-    test('userProfileProvider refreshes after a write', () async {
+    test('userProfileProvider refreshes after every write', () async {
       final c = ProviderContainer();
       addTearDown(c.dispose);
       final sub = c.listen(userProfileProvider, (_, _) {});
       addTearDown(sub.close);
       expect(await c.read(userProfileProvider.future), const UserProfile());
-      await c
-          .read(progressRepositoryProvider)
-          .saveProfile(const UserProfile(level: 4));
-      await pumpEventQueue();
-      expect((await c.read(userProfileProvider.future)).level, 4);
+      // More than one write: equal change events must not be filtered out.
+      for (final level in [4, 5, 6]) {
+        await c
+            .read(progressRepositoryProvider)
+            .saveProfile(UserProfile(level: level));
+        await pumpEventQueue();
+        expect((await c.read(userProfileProvider.future)).level, level);
+      }
     });
 
     test('providers can be overridden in tests', () {
