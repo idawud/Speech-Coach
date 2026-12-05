@@ -61,6 +61,7 @@ void main() {
       'Noto Sans',
       'SIL Open Font License',
       'ONNX Runtime',
+      'sherpa-onnx',
       'desugar_jdk_libs',
       'Open English WordNet',
     ]) {

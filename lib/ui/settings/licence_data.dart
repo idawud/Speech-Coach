@@ -127,6 +127,13 @@ const List<LicenceEntry> shippedLicences = [
   ),
   LicenceEntry(
     kind: LicenceKind.engine,
+    name: 'sherpa-onnx (speech recognition for Chat)',
+    licence: 'Apache-2.0',
+    source: 'github.com/k2-fsa/sherpa-onnx',
+    note: 'Turns what you say in a conversation into text on your phone.',
+  ),
+  LicenceEntry(
+    kind: LicenceKind.engine,
     name: 'Java core library backports (Android)',
     licence: 'GPL-2.0 with the Classpath Exception',
     source: 'Google desugar_jdk_libs (from OpenJDK)',
