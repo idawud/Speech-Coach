@@ -1,0 +1,368 @@
+// The conversation screen: each state, the two questions on the way out, and what
+// is released when it goes.
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:speech_coach/core/models/enums.dart';
+import 'package:speech_coach/core/providers.dart';
+import 'package:speech_coach/data/chat/chat_content.dart';
+import 'package:speech_coach/data/chat/chat_content_repository.dart';
+import 'package:speech_coach/data/chat/chat_providers.dart';
+import 'package:speech_coach/data/chat/chat_records.dart';
+import 'package:speech_coach/data/chat/chat_repository.dart';
+import 'package:speech_coach/data/coach/coach_store.dart';
+import 'package:speech_coach/engine/chat/llm/conversation_model.dart';
+import 'package:speech_coach/ui/chat/chat_routes.dart';
+import 'package:speech_coach/ui/chat/chat_session_screen.dart';
+import 'package:speech_coach/ui/chat/chat_ui_providers.dart';
+import 'package:speech_coach/ui/chat/session/keep_screen_on.dart';
+import 'package:speech_coach/ui/theme/app_theme.dart';
+
+import 'chat_harness.dart';
+import 'session/session_fakes.dart';
+
+class _FlakyContent implements ChatContentRepository {
+  int calls = 0;
+
+  @override
+  Future<ChatContent> load() async {
+    if (calls++ == 0) throw const FormatException('bad');
+    return chatContent;
+  }
+}
+
+class _Rig {
+  final recorder = LiveRecorder();
+  final voice = GatedVoice();
+  final speech = ListTranscriber();
+  final partner = StubPartner();
+  final history = InMemoryChatRepository();
+  final awake = <Object?>[];
+  ChatContentRepository content = InMemoryChatContentRepository(chatContent);
+
+  Future<void> open(
+    WidgetTester tester, {
+    String? topicId,
+    String title = 'Ship or fix',
+    int questions = 3,
+    ChatMode mode = ChatMode.scripted,
+  }) async {
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      screenChannel,
+      (call) async {
+        awake.add(call.arguments);
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        screenChannel,
+        null,
+      ),
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          chatContentRepositoryProvider.overrideWithValue(content),
+          audioRecorderProvider.overrideWithValue(recorder),
+          voiceServiceProvider.overrideWithValue(voice),
+          speechTranscriberProvider.overrideWithValue(speech),
+          conversationModelProvider.overrideWithValue(partner),
+          chatRepositoryProvider.overrideWithValue(history),
+          chatStoreProvider.overrideWithValue(InMemoryCoachStore()),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => ChatSessionScreen(
+                    args: ChatSessionArgs(
+                      topicId: topicId,
+                      topicTitle: title,
+                      persona: Persona.boardMember,
+                      questions: questions,
+                      mode: mode,
+                    ),
+                  ),
+                ),
+              ),
+              child: const Text('go'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('go'));
+    await settle(tester);
+  }
+
+  /// Frames for transitions and the microphone guard; indicators never settle.
+  Future<void> settle(WidgetTester tester) async {
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
+
+  Future<void> tap(WidgetTester tester, String label) async {
+    await tester.tap(find.text(label));
+    await settle(tester);
+  }
+
+  Future<void> answer(WidgetTester tester) async {
+    recorder.hear(1000);
+    await tester.pump();
+    await tap(tester, "I've finished");
+  }
+}
+
+Future<void> _lifecycle(
+  WidgetTester tester,
+  List<AppLifecycleState> states,
+) async {
+  for (final state in states) {
+    tester.binding.handleAppLifecycleStateChanged(state);
+  }
+  await tester.pump();
+}
+
+void main() {
+  testWidgets(
+    'listening: question, level, text, time left and a way to finish',
+    (tester) async {
+      final rig = _Rig();
+      final topic = chatContent.topics.first;
+      await rig.open(tester, topicId: topic.id, title: topic.title);
+      expect(find.text(topic.title), findsOneWidget);
+      expect(find.text('Question 1 of 3'), findsOneWidget);
+      expect(find.text(topic.opener), findsOneWidget);
+      expect(find.text('Listening'), findsOneWidget);
+      expect(find.text("I've finished"), findsOneWidget);
+      expect(find.byType(LinearProgressIndicator), findsOneWidget);
+      expect(find.textContaining(' left'), findsOneWidget);
+      expect(find.text('End'), findsNothing);
+      rig.recorder.hear(1000);
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('You said'), findsOneWidget);
+      expect(find.text('we should start small'), findsOneWidget);
+      expect(rig.awake, [true]);
+
+      await rig.tap(tester, "I've finished");
+      expect(find.text(topic.followUps.first), findsOneWidget);
+      expect(find.text('Question 2 of 3'), findsOneWidget);
+      expect(find.text('End'), findsOneWidget);
+    },
+  );
+
+  testWidgets('a whole conversation ends on the finished state', (
+    tester,
+  ) async {
+    final rig = _Rig();
+    await rig.open(tester, title: 'Rust');
+    expect(find.textContaining("Let's talk about Rust."), findsOneWidget);
+    for (var i = 0; i < 3; i++) {
+      await rig.answer(tester);
+    }
+    expect(find.text('Conversation finished'), findsOneWidget);
+    expect(find.text('End'), findsNothing);
+    await rig.tap(tester, 'Done');
+    expect(find.byType(ChatSessionScreen), findsNothing);
+    expect(rig.awake, [true, false]);
+    expect(rig.speech.unloads, 1);
+  });
+
+  testWidgets('the partner speaking can be skipped', (tester) async {
+    final rig = _Rig()..voice.hold = true;
+    await rig.open(tester);
+    expect(find.text('Your partner is speaking'), findsOneWidget);
+    expect(find.text("I've finished"), findsNothing);
+    await rig.tap(tester, 'Skip');
+    expect(find.text('Listening'), findsOneWidget);
+  });
+
+  testWidgets('writing down, then thinking', (tester) async {
+    final rig = _Rig();
+    await rig.open(tester, mode: ChatMode.llm);
+    final recognising = rig.speech.gate = Completer<void>();
+    final thinking = rig.partner.gate = Completer<void>();
+    await rig.answer(tester);
+    expect(find.text('Writing down your answer'), findsOneWidget);
+    recognising.complete();
+    await rig.settle(tester);
+    expect(find.text('Thinking'), findsOneWidget);
+    thinking.complete();
+    await rig.settle(tester);
+    expect(find.text('Listening'), findsOneWidget);
+  });
+
+  testWidgets('two misses in a row bring a hint', (tester) async {
+    final rig = _Rig()..speech.texts = [''];
+    await rig.open(tester);
+    const hint = 'Tip: hold the phone 20 to 30 cm from your mouth.';
+    await rig.answer(tester);
+    expect(
+      find.text("Sorry, I didn't catch that. Could you say it again?"),
+      findsOneWidget,
+    );
+    expect(find.text(hint), findsNothing);
+    await rig.answer(tester);
+    expect(find.text(hint), findsOneWidget);
+  });
+
+  testWidgets('leaving the app pauses; Resume asks again', (tester) async {
+    final rig = _Rig();
+    await rig.open(tester);
+    await _lifecycle(tester, [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+    ]);
+    await _lifecycle(tester, [
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]);
+    await rig.settle(tester);
+    expect(find.text('Paused'), findsOneWidget);
+    expect(rig.recorder.isRecording, isFalse);
+    await rig.tap(tester, 'Resume');
+    expect(find.text('Listening'), findsOneWidget);
+    expect(rig.recorder.startCount, 2);
+  });
+
+  testWidgets('Back asks before leaving and saves nothing', (tester) async {
+    final rig = _Rig();
+    await rig.open(tester);
+    await tester.pageBack();
+    await rig.settle(tester);
+    expect(find.text('Leave without a summary?'), findsOneWidget);
+    await rig.tap(tester, 'Keep going');
+    expect(find.byType(ChatSessionScreen), findsOneWidget);
+    expect(find.text('Listening'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await rig.settle(tester);
+    await rig.tap(tester, 'Leave');
+    expect(find.byType(ChatSessionScreen), findsNothing);
+    expect(rig.recorder.isRecording, isFalse);
+    expect(await rig.history.sessions(), isEmpty);
+  });
+
+  testWidgets('End asks, then finishes with the answers given', (tester) async {
+    final rig = _Rig();
+    await rig.open(tester);
+    await rig.answer(tester);
+    await rig.tap(tester, 'End');
+    expect(find.text('End and see your summary?'), findsOneWidget);
+    await rig.tap(tester, 'Keep going');
+    expect(find.text('Listening'), findsOneWidget);
+    await rig.tap(tester, 'End');
+    await tester.tap(find.widgetWithText(FilledButton, 'End'));
+    await rig.settle(tester);
+    expect(rig.recorder.isRecording, isFalse);
+    expect(find.text('Listening'), findsNothing);
+  });
+
+  testWidgets('an open question closes if the conversation ends by itself', (
+    tester,
+  ) async {
+    final rig = _Rig();
+    await rig.open(tester, questions: 1);
+    await tester.pageBack();
+    await rig.settle(tester);
+    rig.recorder.hear(1000);
+    rig.recorder.hear(3500, speech: false);
+    await rig.settle(tester);
+    expect(find.text('Leave without a summary?'), findsNothing);
+    expect(find.byType(ChatSessionScreen), findsOneWidget);
+  });
+
+  testWidgets('speech recognition failing offers Back only', (tester) async {
+    final rig = _Rig()..speech.available = false;
+    await rig.open(tester);
+    expect(find.text("Speech recognition isn't working"), findsOneWidget);
+    expect(find.text('End'), findsNothing);
+    expect(find.text('Use prepared questions'), findsNothing);
+    await rig.tap(tester, 'Back');
+    expect(find.byType(ChatSessionScreen), findsNothing);
+  });
+
+  testWidgets('speech recognition failing after an answer: Back asks first', (
+    tester,
+  ) async {
+    final rig = _Rig();
+    await rig.open(tester);
+    await rig.answer(tester);
+    rig.speech.failing = true;
+    await rig.answer(tester);
+    expect(find.text("Speech recognition isn't working"), findsOneWidget);
+    expect(find.text('End'), findsNothing);
+    await rig.tap(tester, 'Back');
+    expect(find.text('Leave without a summary?'), findsOneWidget);
+  });
+
+  testWidgets('a refused microphone is explained', (tester) async {
+    final rig = _Rig()..recorder.permission = MicPermission.denied;
+    await rig.open(tester);
+    expect(find.text('The microphone is not allowed'), findsOneWidget);
+    expect(find.text('Back'), findsOneWidget);
+  });
+
+  testWidgets('a recorder failure is explained', (tester) async {
+    final rig = _Rig();
+    await rig.recorder.start();
+    await rig.open(tester);
+    expect(find.text('Something went wrong'), findsOneWidget);
+    await rig.recorder.cancel();
+  });
+
+  testWidgets('a failing partner offers the prepared questions', (
+    tester,
+  ) async {
+    final rig = _Rig()..partner.failReply = true;
+    await rig.open(tester, mode: ChatMode.llm);
+    expect(find.text("The conversation partner didn't answer"), findsOneWidget);
+    await rig.tap(tester, 'Use prepared questions');
+    expect(find.text('Listening'), findsOneWidget);
+  });
+
+  testWidgets('content that cannot be read can be tried again', (tester) async {
+    final rig = _Rig()..content = _FlakyContent();
+    await rig.open(tester);
+    expect(find.text("The conversation couldn't be prepared"), findsOneWidget);
+    expect(rig.recorder.startCount, 0);
+    await rig.tap(tester, 'Try again');
+    expect(find.text('Listening'), findsOneWidget);
+  });
+
+  testWidgets('getting ready while the content loads', (tester) async {
+    final rig = _Rig()..content = _NeverContent();
+    await rig.open(tester);
+    expect(find.text('Getting ready'), findsOneWidget);
+    await tester.pageBack();
+    await rig.settle(tester);
+    expect(find.byType(ChatSessionScreen), findsNothing);
+  });
+
+  test('a phone that cannot keep the screen on is not a problem', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    await keepScreenOn(true);
+    TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          screenChannel,
+          (call) async => throw PlatformException(code: 'no'),
+        );
+    await keepScreenOn(false);
+    TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger
+        .setMockMethodCallHandler(screenChannel, null);
+  });
+}
+
+class _NeverContent implements ChatContentRepository {
+  @override
+  Future<ChatContent> load() => Completer<ChatContent>().future;
+}

@@ -1,28 +1,389 @@
-import 'package:flutter/material.dart';
+import 'dart:async';
 
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/providers.dart';
+import '../../data/chat/chat_content.dart';
+import '../../data/chat/chat_content_repository.dart';
+import '../../data/chat/chat_providers.dart';
+import '../../data/chat/chat_records.dart';
+import '../../data/chat/chat_settings.dart';
+import '../../engine/chat/llm/scripted_conversation_model.dart';
 import '../shell/state_views.dart';
 import 'chat_routes.dart';
+import 'chat_ui_providers.dart';
+import 'session/chat_session_controller.dart';
+import 'session/keep_screen_on.dart';
 
-/// Where Start leads until the conversation is built (task T8): it says so, records
-/// nothing and saves nothing.
-class ChatSessionScreen extends StatelessWidget {
-  /// Creates the placeholder for [args].
+/// Asked instead of a follow-up list when the user typed their own topic.
+const List<String> _ownTopicFollowUps = ['What first made this matter to you?'];
+
+/// The conversation, full screen.
+class ChatSessionScreen extends ConsumerStatefulWidget {
+  /// Creates the screen for [args].
   const ChatSessionScreen({super.key, required this.args});
 
   /// What was chosen on the chat home.
   final ChatSessionArgs args;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(args.topicTitle)),
-    body: MessageView(
-      icon: Icons.construction,
-      title: "Conversations aren't built yet",
-      message:
-          'Nothing is being recorded or saved. The conversation itself arrives '
-          'in a later version.',
-      actionLabel: 'Back',
-      onAction: () => Navigator.of(context).maybePop(),
-    ),
-  );
+  ConsumerState<ChatSessionScreen> createState() => _ChatSessionScreenState();
+}
+
+class _ChatSessionScreenState extends ConsumerState<ChatSessionScreen> {
+  late final AppLifecycleListener _lifecycle;
+  ChatSessionController? _controller;
+
+  /// The context of the open confirmation, so it can be closed if the conversation
+  /// ends by itself meanwhile.
+  BuildContext? _dialog;
+
+  @override
+  void initState() {
+    super.initState();
+    // Leaving the screen (home button, a call, screen off) throws the turn away.
+    _lifecycle = AppLifecycleListener(
+      onHide: () => _controller?.pause(),
+      onPause: () => _controller?.pause(),
+    );
+    unawaited(keepScreenOn(true));
+  }
+
+  @override
+  void dispose() {
+    unawaited(keepScreenOn(false));
+    _lifecycle.dispose();
+    _controller?.removeListener(_changed);
+    _controller?.dispose();
+    super.dispose();
+  }
+
+  void _changed() {
+    if (!mounted) return;
+    if (_controller!.state.phase == ChatPhase.finished) _closeDialog();
+    setState(() {});
+  }
+
+  void _closeDialog() {
+    final dialog = _dialog;
+    _dialog = null;
+    if (dialog != null && dialog.mounted) Navigator.of(dialog).pop(false);
+  }
+
+  ChatSessionController _create(ChatContent content, ChatSettings settings) {
+    final args = widget.args;
+    final topic = content.topic(args.topicId);
+    final guided = ScriptedConversationModel(
+      scriptedQuestions(
+        opener: topic?.opener ?? ownTopicOpener(args.topicTitle),
+        followUps: topic?.followUps ?? _ownTopicFollowUps,
+        probes: genericProbes,
+        count: args.questions,
+      ),
+    );
+    final controller = ChatSessionController(
+      recorder: ref.read(audioRecorderProvider),
+      voice: ref.read(voiceServiceProvider),
+      transcriber: ref.read(speechTranscriberProvider),
+      partner: args.mode == ChatMode.llm
+          ? ref.read(conversationModelProvider)
+          : guided,
+      guided: guided,
+      mode: args.mode,
+      topicTitle: args.topicTitle,
+      topicBrief: args.topicBrief,
+      persona: args.persona,
+      questions: args.questions,
+      autoFinishMs: settings.autoFinishMs,
+      clock: ref.read(clockProvider),
+    )..addListener(_changed);
+    // Not during the build that made it: starting notifies listeners.
+    scheduleMicrotask(() {
+      if (mounted) controller.start();
+    });
+    return controller;
+  }
+
+  /// A yes/no question; false when dismissed.
+  Future<bool> _confirm({
+    required String title,
+    required String message,
+    required String yes,
+  }) async {
+    final answer = await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        _dialog = context;
+        return AlertDialog(
+          title: Text(title),
+          content: Text(message),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('Keep going'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: Text(yes),
+            ),
+          ],
+        );
+      },
+    );
+    _dialog = null;
+    return answer ?? false;
+  }
+
+  Future<void> _askEnd() async {
+    final end = await _confirm(
+      title: 'End and see your summary?',
+      message: "An answer you haven't finished is not included.",
+      yes: 'End',
+    );
+    if (end && mounted && _controller!.state.phase != ChatPhase.finished) {
+      await _controller!.end();
+    }
+  }
+
+  Future<void> _askLeave() async {
+    final leave = await _confirm(
+      title: 'Leave without a summary?',
+      message: 'Nothing from this conversation is saved.',
+      yes: 'Leave',
+    );
+    if (!leave || !mounted) return;
+    _controller?.abandon();
+    Navigator.of(context).pop();
+  }
+
+  /// Whether Back can leave at once: nothing would be lost.
+  bool get _nothingToLose {
+    final controller = _controller;
+    if (controller == null) return true;
+    return switch (controller.state.phase) {
+      ChatPhase.finished => true,
+      ChatPhase.error => controller.answers == 0,
+      _ => false,
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final content = ref.watch(chatContentProvider);
+    final settings = ref.watch(chatSettingsProvider);
+    if (_controller == null && content.hasValue && !settings.isLoading) {
+      _controller = _create(
+        content.requireValue,
+        settings.value ?? ChatSettings.defaults,
+      );
+    }
+    final controller = _controller;
+    final state = controller?.state;
+    final canEnd =
+        controller != null &&
+        controller.answers > 0 &&
+        state!.phase != ChatPhase.finished &&
+        // A speech recognition failure offers Back only.
+        state.error != ChatSessionError.speech;
+    return PopScope(
+      canPop: _nothingToLose,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _askLeave();
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(widget.args.topicTitle),
+          actions: [
+            if (canEnd)
+              TextButton(onPressed: _askEnd, child: const Text('End')),
+          ],
+        ),
+        body: SafeArea(
+          child: controller != null
+              ? _SessionBody(
+                  controller: controller,
+                  questions: widget.args.questions,
+                )
+              : content.hasError
+              ? MessageView.error(
+                  title: "The conversation couldn't be prepared",
+                  message: 'Nothing has been recorded.',
+                  onRetry: () => ref.invalidate(chatContentProvider),
+                )
+              : const LoadingView(message: 'Getting ready'),
+        ),
+      ),
+    );
+  }
+}
+
+class _SessionBody extends StatelessWidget {
+  const _SessionBody({required this.controller, required this.questions});
+
+  final ChatSessionController controller;
+  final int questions;
+
+  @override
+  Widget build(BuildContext context) {
+    final state = controller.state;
+    void back() => Navigator.of(context).maybePop();
+    return switch (state.phase) {
+      ChatPhase.preparing => const LoadingView(message: 'Getting ready'),
+      ChatPhase.paused => MessageView(
+        icon: Icons.pause_circle_outline,
+        title: 'Paused',
+        message:
+            'An unfinished answer was not kept. The question will be asked '
+            'again.',
+        actionLabel: 'Resume',
+        onAction: controller.resume,
+      ),
+      ChatPhase.error => switch (state.error!) {
+        ChatSessionError.partner when state.canUseGuided => MessageView(
+          icon: Icons.error_outline,
+          title: "The conversation partner didn't answer",
+          message: 'You can carry on with prepared questions.',
+          actionLabel: 'Use prepared questions',
+          onAction: controller.continueGuided,
+        ),
+        ChatSessionError.speech => MessageView(
+          icon: Icons.error_outline,
+          title: "Speech recognition isn't working",
+          message:
+              'Try again later, or delete the speech model in Settings and '
+              'download it again.',
+          actionLabel: 'Back',
+          onAction: back,
+        ),
+        ChatSessionError.microphone => MessageView(
+          icon: Icons.mic_off,
+          title: 'The microphone is not allowed',
+          message: 'Allow it for Speech Coach in the phone settings.',
+          actionLabel: 'Back',
+          onAction: back,
+        ),
+        _ => MessageView(
+          icon: Icons.error_outline,
+          title: 'Something went wrong',
+          message: 'The conversation cannot continue.',
+          actionLabel: 'Back',
+          onAction: back,
+        ),
+      },
+      ChatPhase.finished => MessageView(
+        icon: Icons.check_circle_outline,
+        title: 'Conversation finished',
+        actionLabel: 'Done',
+        onAction: back,
+      ),
+      ChatPhase.partnerSpeaking ||
+      ChatPhase.listening ||
+      ChatPhase.transcribing ||
+      ChatPhase.thinking => _Conversation(
+        controller: controller,
+        questions: questions,
+      ),
+    };
+  }
+}
+
+String _clock(int seconds) =>
+    '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}';
+
+/// The running conversation: what the partner said above, the turn below.
+class _Conversation extends StatelessWidget {
+  const _Conversation({required this.controller, required this.questions});
+
+  final ChatSessionController controller;
+  final int questions;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final state = controller.state;
+    final status = switch (state.phase) {
+      ChatPhase.partnerSpeaking => 'Your partner is speaking',
+      ChatPhase.listening => 'Listening',
+      ChatPhase.transcribing => 'Writing down your answer',
+      _ => 'Thinking',
+    };
+    return Column(
+      children: [
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.all(24),
+            children: [
+              if (state.question > 0)
+                Text(
+                  'Question ${state.question} of $questions',
+                  style: theme.textTheme.labelLarge,
+                ),
+              const SizedBox(height: 8),
+              Text(state.caption, style: theme.textTheme.headlineSmall),
+              if (state.partial.isNotEmpty) ...[
+                const SizedBox(height: 24),
+                Text('You said', style: theme.textTheme.labelLarge),
+                const SizedBox(height: 8),
+                Text(state.partial, style: theme.textTheme.bodyLarge),
+              ],
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (state.phase == ChatPhase.listening && state.missed >= 2) ...[
+                const Text(
+                  'Tip: hold the phone 20 to 30 cm from your mouth.',
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 12),
+              ],
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  status,
+                  style: theme.textTheme.titleMedium,
+                  textAlign: TextAlign.center,
+                ),
+              ),
+              const SizedBox(height: 12),
+              ...switch (state.phase) {
+                ChatPhase.partnerSpeaking => [
+                  OutlinedButton.icon(
+                    onPressed: controller.skip,
+                    icon: const Icon(Icons.skip_next),
+                    label: const Text('Skip'),
+                  ),
+                ],
+                ChatPhase.listening => [
+                  LinearProgressIndicator(
+                    value: state.level.clamp(0, 1),
+                    minHeight: 8,
+                    semanticsLabel: 'Microphone level',
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    '${_clock(state.secondsLeft)} left',
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 12),
+                  FilledButton.icon(
+                    onPressed: controller.finishAnswer,
+                    icon: const Icon(Icons.check),
+                    label: const Text("I've finished"),
+                  ),
+                ],
+                _ => [const LinearProgressIndicator()],
+              },
+            ],
+          ),
+        ),
+      ],
+    );
+  }
 }

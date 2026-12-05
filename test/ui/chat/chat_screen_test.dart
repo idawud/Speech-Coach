@@ -21,7 +21,6 @@ import 'package:speech_coach/ui/chat/chat_history_list.dart';
 import 'package:speech_coach/ui/chat/chat_model_card.dart';
 import 'package:speech_coach/ui/chat/chat_routes.dart';
 import 'package:speech_coach/ui/chat/chat_screen.dart';
-import 'package:speech_coach/ui/chat/chat_session_screen.dart';
 import 'package:speech_coach/ui/chat/chat_ui_providers.dart';
 
 import '../../data/chat/chat_samples.dart';
@@ -620,40 +619,6 @@ void main() {
     expect(figures(['']), 'No words recognised');
     expect(figures(['hello']), startsWith('Pace not measured'));
     expect(chatFigures('not json'), 'No figures for this conversation');
-  });
-
-  testWidgets('the session placeholder is honest and goes back', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      ProviderScope(
-        child: MaterialApp(
-          home: Builder(
-            builder: (context) => TextButton(
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => const ChatSessionScreen(
-                    args: ChatSessionArgs(
-                      topicTitle: 'Build or buy',
-                      persona: Persona.boardMember,
-                      questions: 3,
-                      mode: ChatMode.scripted,
-                    ),
-                  ),
-                ),
-              ),
-              child: const Text('go'),
-            ),
-          ),
-        ),
-      ),
-    );
-    await tap(tester, find.text('go'));
-    expect(find.text('Build or buy'), findsOneWidget);
-    expect(find.text("Conversations aren't built yet"), findsOneWidget);
-    expect(find.textContaining('Nothing is being recorded'), findsOneWidget);
-    await tap(tester, find.text('Back'));
-    expect(find.byType(ChatSessionScreen), findsNothing);
   });
 
   test('partner names', () {

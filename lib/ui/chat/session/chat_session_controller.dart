@@ -1,0 +1,658 @@
+/// Runs one conversation: the partner speaks, the answer is recorded and recognised,
+/// and so on. No widgets here; the screen only shows [ChatSessionController.state].
+library;
+
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+
+import '../../../core/contracts/audio_recorder.dart';
+import '../../../core/contracts/clock.dart';
+import '../../../core/contracts/errors.dart';
+import '../../../core/contracts/live_recognition.dart';
+import '../../../core/contracts/voice_service.dart';
+import '../../../core/models/audio_clip.dart';
+import '../../../core/models/segment.dart';
+import '../../../data/chat/chat_records.dart';
+import '../../../engine/chat/asr/speech_transcriber.dart';
+import '../../../engine/chat/chat_errors.dart';
+import '../../../engine/chat/llm/conversation_model.dart';
+import '../../../engine/chat/llm/scripted_conversation_model.dart';
+
+/// Pause between the partner's last word and the microphone opening, so the phone
+/// does not record the end of its own voice.
+const Duration micGuard = Duration(milliseconds: 250);
+
+/// Longest answer; recording ends by itself after this.
+const Duration answerLimit = Duration(seconds: 180);
+
+/// Speech heard before trailing silence can end an answer.
+const int _minSpeechMs = 250;
+const double _speechThreshold = 0.5;
+
+/// Said when nothing was recognised.
+const String didNotCatchLine =
+    "Sorry, I didn't catch that. Could you say it again?";
+
+/// Where the conversation is.
+enum ChatPhase {
+  /// Loading the models.
+  preparing,
+
+  /// The partner is talking.
+  partnerSpeaking,
+
+  /// The microphone is on.
+  listening,
+
+  /// Recognising the answer.
+  transcribing,
+
+  /// Producing the next question.
+  thinking,
+
+  /// Interrupted (the app left the screen); nothing is recording.
+  paused,
+
+  /// Something failed; see [ChatSessionState.error].
+  error,
+
+  /// Over: [ChatSessionController.turns] is final.
+  finished,
+}
+
+/// Why the conversation stopped working.
+enum ChatSessionError {
+  /// The speech model could not be loaded or failed.
+  speech,
+
+  /// The microphone may not be used.
+  microphone,
+
+  /// Recording failed.
+  recording,
+
+  /// The conversation model failed; the prepared questions can take over.
+  partner,
+}
+
+/// One thing said, with what the analysis needs.
+class SessionTurn {
+  /// Creates a turn.
+  const SessionTurn({
+    required this.role,
+    required this.text,
+    required this.offset,
+    this.duration = Duration.zero,
+    this.regions = const [],
+    this.speech = const [],
+  });
+
+  /// Who spoke.
+  final ChatRole role;
+
+  /// What was said.
+  final String text;
+
+  /// When it began, from the start of the conversation.
+  final Duration offset;
+
+  /// Length of the recording (answers only).
+  final Duration duration;
+
+  /// The recognised pieces (answers only).
+  final List<TranscribedRegion> regions;
+
+  /// The recorder's speech segments, padding included (answers only).
+  final List<Segment> speech;
+}
+
+/// What the session screen shows.
+@immutable
+class ChatSessionState {
+  /// Creates a state.
+  const ChatSessionState({
+    this.phase = ChatPhase.preparing,
+    this.caption = '',
+    this.partial = '',
+    this.level = 0,
+    this.question = 0,
+    this.secondsLeft = 0,
+    this.missed = 0,
+    this.error,
+    this.canUseGuided = false,
+  });
+
+  /// Where the conversation is.
+  final ChatPhase phase;
+
+  /// What the partner has said of the current turn.
+  final String caption;
+
+  /// The answer recognised so far.
+  final String partial;
+
+  /// Microphone level, 0 to 1.
+  final double level;
+
+  /// Number of the current question, from 1; 0 before the first.
+  final int question;
+
+  /// Time left to answer while listening.
+  final int secondsLeft;
+
+  /// Attempts in a row in which nothing was recognised.
+  final int missed;
+
+  /// Set in [ChatPhase.error].
+  final ChatSessionError? error;
+
+  /// Whether the error can be passed by using the prepared questions.
+  final bool canUseGuided;
+
+  /// A copy with the given fields replaced; [error] is kept only if given.
+  ChatSessionState copyWith({
+    ChatPhase? phase,
+    String? caption,
+    String? partial,
+    double? level,
+    int? question,
+    int? secondsLeft,
+    int? missed,
+    ChatSessionError? error,
+    bool canUseGuided = false,
+  }) => ChatSessionState(
+    phase: phase ?? this.phase,
+    caption: caption ?? this.caption,
+    partial: partial ?? this.partial,
+    level: level ?? this.level,
+    question: question ?? this.question,
+    secondsLeft: secondsLeft ?? this.secondsLeft,
+    missed: missed ?? this.missed,
+    error: error,
+    canUseGuided: canUseGuided,
+  );
+}
+
+/// One attempt at running the loop; stopping it abandons whatever it is doing.
+class _Run {
+  final _stopped = Completer<void>();
+
+  bool get stopped => _stopped.isCompleted;
+
+  Future<void> get whenStopped => _stopped.future;
+
+  void stop() {
+    if (!_stopped.isCompleted) _stopped.complete();
+  }
+
+  /// [future]'s result, or null as soon as the run is stopped.
+  Future<T?> unlessStopped<T>(Future<T> future) {
+    // An error after the stop has nowhere to go.
+    future.ignore();
+    return Future.any<T?>([future, _stopped.future.then((_) => null)]);
+  }
+}
+
+/// The conversation. Call [start] once and [dispose] when the screen goes.
+class ChatSessionController extends ChangeNotifier {
+  /// Creates the controller. [partner] produces the questions; [guided] takes over
+  /// if it fails.
+  ChatSessionController({
+    required this.recorder,
+    required this.voice,
+    required this.transcriber,
+    required this._partner,
+    required this.guided,
+    required this._mode,
+    required this.topicTitle,
+    this.topicBrief,
+    required this.persona,
+    required this.questions,
+    required this.autoFinishMs,
+    this.clock = systemClock,
+  });
+
+  /// The microphone.
+  final AudioRecorder recorder;
+
+  /// The partner's voice.
+  final VoiceService voice;
+
+  /// Speech recognition.
+  final SpeechTranscriber transcriber;
+
+  /// The prepared questions.
+  final ConversationModel guided;
+
+  /// Topic, as shown.
+  final String topicTitle;
+
+  /// The situation behind it.
+  final String? topicBrief;
+
+  /// Who the partner is.
+  final Persona persona;
+
+  /// Answers wanted.
+  final int questions;
+
+  /// Trailing silence that ends an answer; 0 is off.
+  final int autoFinishMs;
+
+  /// Time of day.
+  final Clock clock;
+
+  ConversationModel _partner;
+  ChatMode _mode;
+  ChatSessionState _state = const ChatSessionState();
+  final _turns = <SessionTurn>[];
+  DateTime? _startedAt;
+  DateTime? _endedAt;
+  _Run? _run;
+  Future<void> _work = Future<void>.value();
+  Completer<void>? _finishAnswer;
+  bool _skip = false;
+  bool _apologise = false;
+  bool _disposed = false;
+
+  /// What to show.
+  ChatSessionState get state => _state;
+
+  /// How the questions are produced (changes if the prepared ones take over).
+  ChatMode get mode => _mode;
+
+  /// The id of the model producing the questions, when it is a model.
+  String? get partnerModelId => _mode == ChatMode.llm ? _partner.id : null;
+
+  /// Everything said so far.
+  List<SessionTurn> get turns => List.unmodifiable(_turns);
+
+  /// Answers given.
+  int get answers => _turns.where((t) => t.role == ChatRole.user).length;
+
+  /// When [start] was called.
+  DateTime get startedAt => _startedAt ?? clock();
+
+  /// When the conversation finished.
+  DateTime get endedAt => _endedAt ?? clock();
+
+  /// Completes when nothing is running any more (tests and [end]).
+  Future<void> get idle => _work;
+
+  Duration get _elapsed => clock().difference(startedAt);
+
+  void _set(ChatSessionState next) {
+    if (_disposed) return;
+    _state = next;
+    notifyListeners();
+  }
+
+  /// Begins the conversation.
+  void start() {
+    if (_startedAt != null) return;
+    _startedAt = clock();
+    _launch();
+  }
+
+  /// Ends the answer being recorded ("I've finished").
+  void finishAnswer() => _complete(_finishAnswer);
+
+  /// Cuts the partner short; the microphone opens next.
+  void skip() {
+    if (_state.phase != ChatPhase.partnerSpeaking) return;
+    _skip = true;
+    voice.stop().ignore();
+  }
+
+  /// Stops speaking and recording; an unfinished answer is thrown away.
+  void pause() {
+    if (const {
+      ChatPhase.paused,
+      ChatPhase.error,
+      ChatPhase.finished,
+    }.contains(_state.phase)) {
+      return;
+    }
+    _interrupt();
+    _set(_state.copyWith(phase: ChatPhase.paused, partial: '', level: 0));
+  }
+
+  /// Asks the current question again.
+  void resume() {
+    if (_state.phase != ChatPhase.paused) return;
+    _set(_state.copyWith(phase: ChatPhase.preparing));
+    _launch();
+  }
+
+  /// After a partner failure, carries on with the prepared questions.
+  void continueGuided() {
+    if (_state.phase != ChatPhase.error || !_state.canUseGuided) return;
+    _partner = guided;
+    _mode = ChatMode.scripted;
+    _set(_state.copyWith(phase: ChatPhase.preparing));
+    _launch();
+  }
+
+  /// Ends the conversation now, keeping the finished answers. A question that was
+  /// not answered is dropped.
+  Future<void> end() async {
+    _interrupt();
+    if (_turns.isNotEmpty &&
+        _turns.last.role == ChatRole.partner &&
+        _turns.last.text != scriptedClosingLine) {
+      _turns.removeLast();
+    }
+    _finish();
+    await _work;
+  }
+
+  /// Stops everything; nothing will be kept.
+  void abandon() => _interrupt();
+
+  void _finish() {
+    _endedAt ??= clock();
+    _set(_state.copyWith(phase: ChatPhase.finished, partial: '', level: 0));
+  }
+
+  void _complete(Completer<void>? completer) {
+    if (completer != null && !completer.isCompleted) completer.complete();
+  }
+
+  void _interrupt() {
+    final run = _run;
+    if (run == null || run.stopped) return;
+    run.stop();
+    voice.stop().ignore();
+  }
+
+  /// Runs the loop again, after whatever is still cleaning up.
+  void _launch() {
+    _interrupt();
+    final run = _run = _Run();
+    _work = _work.then((_) => _converse(run));
+  }
+
+  void _fail(ChatSessionError error) {
+    _run?.stop();
+    _set(
+      _state.copyWith(
+        phase: ChatPhase.error,
+        partial: '',
+        level: 0,
+        error: error,
+        canUseGuided:
+            error == ChatSessionError.partner && _mode == ChatMode.llm,
+      ),
+    );
+  }
+
+  Future<void> _converse(_Run run) async {
+    if (run.stopped) return;
+    try {
+      try {
+        await run.unlessStopped(transcriber.load());
+      } on Object catch (e) {
+        debugPrint('Chat: speech recognition did not load ($e).');
+        if (!run.stopped) _fail(ChatSessionError.speech);
+        return;
+      }
+      if (run.stopped) return;
+      try {
+        await run.unlessStopped(_partner.load());
+      } on Object catch (e) {
+        debugPrint('Chat: the partner did not load ($e).');
+        if (!run.stopped) _fail(ChatSessionError.partner);
+        return;
+      }
+      while (!run.stopped) {
+        if (_turns.isEmpty || _turns.last.role == ChatRole.user) {
+          if (!await _think(run)) return;
+        }
+        final line = _turns.last.text;
+        final closing = line == scriptedClosingLine;
+        await _say(run, _apologise ? didNotCatchLine : line);
+        if (run.stopped) return;
+        _apologise = false;
+        if (closing) {
+          _finish();
+          return;
+        }
+        await _guard(run);
+        if (run.stopped) return;
+        if (!await _listen(run)) return;
+      }
+    } on Object catch (e, s) {
+      debugPrint('Chat: the conversation failed ($e)\n$s');
+      if (!run.stopped) _fail(ChatSessionError.recording);
+    }
+  }
+
+  /// Waits [micGuard], or until the run is stopped (leaving no timer behind).
+  Future<void> _guard(_Run run) async {
+    final waited = Completer<void>();
+    final timer = Timer(micGuard, waited.complete);
+    await Future.any<void>([waited.future, run.whenStopped]);
+    timer.cancel();
+  }
+
+  /// Adds the partner's next line; false when the run is over.
+  Future<bool> _think(_Run run) async {
+    _set(_state.copyWith(phase: ChatPhase.thinking, partial: '', level: 0));
+    var text = scriptedClosingLine;
+    if (answers < questions) {
+      try {
+        final reply = await run.unlessStopped(
+          _partner
+              .reply(
+                ConversationContext(
+                  topicTitle: topicTitle,
+                  topicBrief: topicBrief,
+                  persona: persona,
+                  history: [
+                    for (final t in _turns)
+                      ChatTurn(role: t.role, text: t.text),
+                  ],
+                ),
+              )
+              .join(),
+        );
+        if (run.stopped) return false;
+        text = (reply ?? '').trim();
+        if (text.isEmpty) throw const ChatModelException('Empty reply');
+      } on Object catch (e) {
+        debugPrint('Chat: no reply from the partner ($e).');
+        if (!run.stopped) _fail(ChatSessionError.partner);
+        return false;
+      }
+    }
+    _turns.add(
+      SessionTurn(role: ChatRole.partner, text: text, offset: _elapsed),
+    );
+    return !run.stopped;
+  }
+
+  /// Speaks [text] sentence by sentence, showing each as it starts.
+  Future<void> _say(_Run run, String text) async {
+    _skip = false;
+    final sentences = text.split(RegExp(r'(?<=[.!?])\s+'));
+    final asked = _turns.where((t) => t.role == ChatRole.partner).length;
+    var caption = '';
+    for (final sentence in sentences) {
+      caption = caption.isEmpty ? sentence : '$caption $sentence';
+      _set(
+        _state.copyWith(
+          phase: ChatPhase.partnerSpeaking,
+          caption: caption,
+          partial: '',
+          level: 0,
+          question: asked > questions ? questions : asked,
+        ),
+      );
+      try {
+        await run.unlessStopped(voice.speak(sentence));
+      } on Object catch (e) {
+        // The caption is on screen; carry on without the voice.
+        debugPrint('Chat: could not speak ($e).');
+      }
+      if (run.stopped) return;
+      if (_skip) break;
+    }
+    // Skipped: show everything that was not read out.
+    _set(_state.copyWith(caption: text));
+  }
+
+  /// Records and recognises one answer. False when the run is over.
+  Future<bool> _listen(_Run run) async {
+    final TranscriptionSession session;
+    try {
+      session = transcriber.startSession();
+    } on ChatModelException catch (e) {
+      debugPrint('Chat: speech recognition ($e).');
+      _fail(ChatSessionError.speech);
+      return false;
+    }
+    final done = _finishAnswer = Completer<void>();
+    final offset = _elapsed;
+    final subscriptions = <StreamSubscription<Object?>>[];
+    Timer? countdown;
+    AudioClip? clip;
+    var recording = false;
+    var finished = false;
+    var live = false;
+    var speechMs = 0.0;
+    var silentMs = 0.0;
+    try {
+      _set(
+        _state.copyWith(
+          phase: ChatPhase.listening,
+          partial: '',
+          level: 0,
+          secondsLeft: answerLimit.inSeconds,
+        ),
+      );
+      final source = recorder;
+      if (source is LiveAudioSource) {
+        subscriptions.add(
+          (source as LiveAudioSource).liveAudio.listen((block) {
+            live = true;
+            session.add(block);
+            final ms = block.speechChunkSamples / 16;
+            for (final p in block.speechProbabilities) {
+              if (p >= _speechThreshold) {
+                speechMs += ms;
+                silentMs = 0;
+              } else {
+                silentMs += ms;
+              }
+            }
+            if (autoFinishMs > 0 &&
+                speechMs >= _minSpeechMs &&
+                silentMs >= autoFinishMs) {
+              _complete(done);
+            }
+          }),
+        );
+      } else if (autoFinishMs > 0) {
+        // No live audio: the recorder's own end-of-speech signal.
+        subscriptions.add(
+          recorder.silenceDetected.listen((_) => _complete(done)),
+        );
+      }
+      subscriptions
+        ..add(
+          recorder.level.listen((level) {
+            if (!run.stopped) _set(_state.copyWith(level: level));
+          }),
+        )
+        ..add(
+          session.partialText.listen((text) {
+            if (!run.stopped) _set(_state.copyWith(partial: text));
+          }),
+        );
+
+      await recorder.start();
+      recording = true;
+      if (run.stopped) return false;
+      countdown = Timer.periodic(const Duration(seconds: 1), (timer) {
+        final left = answerLimit.inSeconds - timer.tick;
+        if (left <= 0) {
+          _complete(done);
+        } else if (!run.stopped) {
+          _set(_state.copyWith(secondsLeft: left));
+        }
+      });
+      await Future.any<void>([done.future, run.whenStopped]);
+      countdown.cancel();
+      if (run.stopped) return false;
+
+      _set(_state.copyWith(phase: ChatPhase.transcribing, level: 0));
+      clip = await recorder.stop();
+      recording = false;
+      if (run.stopped) return false;
+      final segments = await recorder.speechSegments(clip);
+      if (run.stopped) return false;
+      final Transcript? transcript;
+      try {
+        transcript = await run.unlessStopped(
+          live ? session.finish() : transcriber.transcribeClip(clip, segments),
+        );
+      } on ChatModelException catch (e) {
+        debugPrint('Chat: recognition failed ($e).');
+        if (!run.stopped) _fail(ChatSessionError.speech);
+        return false;
+      }
+      if (transcript == null || run.stopped) return false;
+      finished = live;
+
+      final text = transcript.text.trim();
+      if (text.isEmpty) {
+        _apologise = true;
+        _set(_state.copyWith(missed: _state.missed + 1));
+      } else {
+        _turns.add(
+          SessionTurn(
+            role: ChatRole.user,
+            text: text,
+            offset: offset,
+            duration: clip.duration,
+            regions: transcript.regions,
+            speech: segments,
+          ),
+        );
+        _set(_state.copyWith(missed: 0, partial: text));
+      }
+      return true;
+    } on MicPermissionException {
+      if (!run.stopped) _fail(ChatSessionError.microphone);
+      return false;
+    } finally {
+      countdown?.cancel();
+      _finishAnswer = null;
+      for (final s in subscriptions) {
+        s.cancel().ignore();
+      }
+      if (!finished) session.cancel();
+      // No audio is kept, whatever happened.
+      if (recording) await recorder.cancel();
+      if (clip != null) await recorder.discard(clip);
+    }
+  }
+
+  @override
+  void dispose() {
+    if (_disposed) return;
+    _disposed = true;
+    _interrupt();
+    // Free the models' memory once the last step has cleaned up.
+    _work = _work.then((_) async {
+      try {
+        await transcriber.unload();
+        await _partner.unload();
+      } on Object catch (e) {
+        debugPrint('Chat: unloading failed ($e).');
+      }
+    });
+    super.dispose();
+  }
+}
