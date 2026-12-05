@@ -10,6 +10,7 @@ import '../../engine/chat/fakes/fake_conversation_model.dart';
 import '../../engine/chat/fakes/fake_speech_transcriber.dart';
 import '../../engine/chat/llm/conversation_model.dart';
 import '../../engine/chat/models/chat_model_store.dart';
+import '../../engine/chat/models/file_chat_model_store.dart';
 import '../../engine/chat/unavailable.dart';
 
 /// How well this phone can run the conversation model.
@@ -36,12 +37,15 @@ final conversationModelProvider = Provider<ConversationModel>(
       useFakes ? FakeConversationModel() : const UnavailableConversationModel(),
 );
 
-/// The model downloads. Not built yet outside fakes (task T6).
-final chatModelStoreProvider = Provider<ChatModelStore>(
-  (ref) => useFakes
-      ? FakeChatModelStore(downloaded: ChatModelKind.values.toSet())
-      : const UnavailableChatModelStore(),
-);
+/// The model downloads. Only asking for one uses the network.
+final chatModelStoreProvider = Provider<ChatModelStore>((ref) {
+  if (useFakes) {
+    return FakeChatModelStore(downloaded: ChatModelKind.values.toSet());
+  }
+  final store = FileChatModelStore.platform();
+  ref.onDispose(() => store.dispose().ignore());
+  return store;
+});
 
 /// What this phone supports. Real device gating comes with task T12.
 final partnerSupportProvider = Provider<PartnerSupport>(

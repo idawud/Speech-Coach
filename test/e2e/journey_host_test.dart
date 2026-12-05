@@ -7,7 +7,8 @@
 //   Runtime (the full model is not downloaded, so Auto uses light);
 // - A3's scorer and tips, C1's bundled content, C2's drift database (a file), C3's
 //   practice engine;
-// - Chat's database and settings store (files), so Delete all data can clear them.
+// - Chat's database and settings store (files), so Delete all data can clear them,
+//   and its model store (a temporary folder, no network).
 //
 // Only the platform plug-ins are fakes: the microphone (fixture audio), the
 // permission prompt, the TTS voice and the notification scheduler.
@@ -30,9 +31,12 @@ import 'package:speech_coach/data/chat/drift_chat_repository.dart';
 import 'package:speech_coach/data/coach/coach_store.dart';
 import 'package:speech_coach/data/progress/drift_progress_repository.dart';
 import 'package:speech_coach/engine/audio/audio.dart';
+import 'package:speech_coach/engine/chat/models/chat_manifest.dart';
+import 'package:speech_coach/engine/chat/models/file_chat_model_store.dart';
 import 'package:speech_coach/engine/runtime/model_files.dart';
 import 'package:speech_coach/engine/runtime/model_manifest.dart';
 import 'package:speech_coach/engine/runtime/onnx_phoneme_recognizer.dart';
+import 'package:speech_coach/ui/chat/chat_ui_providers.dart';
 
 import '../../integration_test/e2e/journey.dart';
 import '../data/chat/chat_samples.dart';
@@ -84,6 +88,7 @@ void main() {
         directoryProvider: () async => dir,
         fileName: 'chat_store.json',
       );
+      late FileChatModelStore chatModels;
       await tester.runAsync(() async {
         store = await DriftProgressRepository.open(
           file: File('${dir.path}/progress.sqlite'),
@@ -111,6 +116,13 @@ void main() {
         );
         expect(await recorder.vadName, 'silero');
         await chat.saveSession(sampleSession(), sampleTurns);
+        chatModels = FileChatModelStore(
+          loadManifest: () async =>
+              ChatManifest.parse(File(chatManifestAsset).readAsStringSync()),
+          directory: () async => Directory('${dir.path}/chat_models'),
+          transport: transport,
+          network: FakeNetwork(unmetered: false),
+        );
       });
       addTearDown(() async {
         await tester.runAsync(() async {
@@ -118,6 +130,7 @@ void main() {
           await recognizer.dispose();
           await store.close();
           await chat.close();
+          await chatModels.dispose();
         });
         dir.deleteSync(recursive: true);
       });
@@ -130,6 +143,7 @@ void main() {
             audioRecorderProvider.overrideWithValue(recorder),
             chatRepositoryProvider.overrideWithValue(chat),
             chatStoreProvider.overrideWithValue(chatStore),
+            chatModelStoreProvider.overrideWithValue(chatModels),
             voiceServiceProvider.overrideWithValue(FakeVoiceService()),
           ],
           child: const CoachApp(),

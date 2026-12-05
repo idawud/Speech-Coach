@@ -3,12 +3,15 @@ import 'package:flutter/services.dart';
 
 /// Licence texts of bundled data and fonts (R1-release), added to Flutter's
 /// Open-source packages page: the SIL OFL 1.1 for Noto Sans (the OFL asks for its
-/// text to travel with the font), Britfone's MIT licence and the CC BY 4.0 and
-/// WordNet notices of the dictionary data.
+/// text to travel with the font), Britfone's MIT licence, the CC BY 4.0 and
+/// WordNet notices of the dictionary data and the MIT licence of the downloadable
+/// Moonshine speech recognition model.
 const Map<String, String> bundledLicenceAssets = {
   'Noto Sans (font)': 'assets/fonts/NotoSans-OFL.txt',
   'Britfone (dictionary)': 'assets/content/BRITFONE_LICENSE.txt',
   'Open English WordNet (dictionary)': 'assets/content/DICTIONARY_LICENSE.txt',
+  'Moonshine (speech recognition model)':
+      'assets/content/MOONSHINE_LICENSE.txt',
 };
 
 bool _registered = false;

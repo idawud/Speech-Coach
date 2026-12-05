@@ -124,3 +124,18 @@ def test_missing_package_config(tmp_path):
     else:
         raise AssertionError("expected FileNotFoundError")
     assert cl.own_package_name(tmp_path) is None
+
+
+def test_chat_models_must_be_listed(tmp_path):
+    models = tmp_path / "assets" / "models"
+    models.mkdir(parents=True)
+    (models / "chat_manifest.json").write_text(
+        json.dumps({"files": [{"name": "encode.onnx", "model": "speech-model"}]}),
+        encoding="utf-8",
+    )
+    (tmp_path / "docs").mkdir()
+    doc = tmp_path / "docs" / "licences.md"
+    doc.write_text("encode.onnx", encoding="utf-8")
+    assert cl.check_licence_doc(tmp_path) == ["docs/licences.md does not mention speech-model"]
+    doc.write_text("encode.onnx speech-model", encoding="utf-8")
+    assert cl.check_licence_doc(tmp_path) == []

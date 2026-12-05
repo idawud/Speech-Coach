@@ -10,6 +10,8 @@ import 'package:speech_coach/core/models/models.dart';
 import 'package:speech_coach/data/coach/coach_store.dart';
 import 'package:speech_coach/core/providers.dart';
 import 'package:speech_coach/engine/chat/fakes/fake_chat_model_store.dart';
+import 'package:speech_coach/engine/chat/fakes/fake_conversation_model.dart';
+import 'package:speech_coach/engine/chat/fakes/fake_speech_transcriber.dart';
 import 'package:speech_coach/ui/chat/chat_ui_providers.dart';
 import 'package:speech_coach/ui/dictionary/word_of_day/word_of_day_scheduler.dart';
 import 'package:speech_coach/ui/settings/backup_files.dart';
@@ -161,6 +163,12 @@ List<Override> overridesFor({
   // full speech model's.
   chatModelStoreProvider.overrideWith(
     (ref) => FakeChatModelStore(downloaded: {}),
+  ),
+  speechTranscriberProvider.overrideWith(
+    (ref) => FakeSpeechTranscriber(available: false),
+  ),
+  conversationModelProvider.overrideWith(
+    (ref) => FakeConversationModel(available: false),
   ),
 ];
 

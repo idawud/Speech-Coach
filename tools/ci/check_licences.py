@@ -6,7 +6,9 @@ Fails when:
   * a Python package listed in any tools/**/requirements*.txt is GPL or AGPL (as
     reported by its installed metadata);
   * a model, voice or dictionary file under assets/ (or in assets/models/manifest.json)
-    is not mentioned in docs/licences.md.
+    is not mentioned in docs/licences.md;
+  * a model or model file in assets/models/chat_manifest.json (the optional Chat
+    downloads, never in git) is not mentioned there either.
 
 Human-approved exceptions go in tools/ci/licence_allowlist.txt, one
 `name  # reason` per line. Note: the MPL-2.0 text names the GNU Affero licence as a
@@ -32,7 +34,7 @@ from urllib.parse import unquote, urlparse
 LICENCE_FILES = ("LICENSE", "LICENSE.md", "LICENSE.txt", "LICENCE", "COPYING", "COPYING.md")
 ASSET_DIRS = ("assets/models", "assets/voices")
 DICTIONARY_PATTERN = re.compile(r"(britfone|lexicon|dictionary|dict)", re.IGNORECASE)
-IGNORED_ASSETS = {"README.md", ".gitkeep", "manifest.json", "SOURCES.md"}
+IGNORED_ASSETS = {"README.md", ".gitkeep", "manifest.json", "chat_manifest.json", "SOURCES.md"}
 
 
 def classify(text: str) -> str:
@@ -182,6 +184,12 @@ def shipped_assets(root: Path) -> list[str]:
     if manifest.exists():
         data = json.loads(manifest.read_text(encoding="utf-8"))
         for entry in data.get("files", []):
+            names.add(Path(entry["name"]).name)
+    chat = root / "assets" / "models" / "chat_manifest.json"
+    if chat.exists():
+        data = json.loads(chat.read_text(encoding="utf-8"))
+        for entry in data.get("files", []):
+            names.add(entry["model"])
             names.add(Path(entry["name"]).name)
     content = root / "assets" / "content"
     if content.is_dir():
