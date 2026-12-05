@@ -12,6 +12,7 @@ import 'package:speech_coach/core/models/models.dart';
 import 'package:speech_coach/ui/chat/chat_routes.dart';
 import 'package:speech_coach/ui/chat/chat_screen.dart';
 import 'package:speech_coach/ui/chat/chat_session_screen.dart';
+import 'package:speech_coach/ui/chat/summary/chat_summary_screen.dart';
 import 'package:speech_coach/data/chat/chat_records.dart';
 import 'package:speech_coach/engine/chat/llm/conversation_model.dart';
 import 'package:speech_coach/ui/coach/coach_routes.dart';
@@ -341,6 +342,20 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(ChatSessionScreen), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
+  });
+
+  testWidgets('a chat summary is full screen and needs a number', (
+    tester,
+  ) async {
+    final s = await seedEmpty();
+    final router = await pumpApp(tester, s);
+    router.go(chatSummaryPath(7));
+    await tester.pumpAndSettle();
+    expect(find.byType(ChatSummaryScreen), findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
+    router.go('$chatPath/summary/nine');
+    await tester.pumpAndSettle();
+    expect(find.byType(MissingArgumentsScreen), findsOneWidget);
   });
 
   testWidgets('routes without arguments show a way back home', (tester) async {

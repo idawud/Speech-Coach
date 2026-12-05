@@ -11,6 +11,9 @@ const String chatPath = '/chat';
 /// A conversation, full screen, outside the tab shell. `extra`: [ChatSessionArgs].
 const String chatSessionPath = '/chat-session';
 
+/// Route pattern of [chatSummaryPath].
+const String chatSummaryRoute = '$chatPath/summary/:id';
+
 /// The summary of the saved session [id].
 String chatSummaryPath(int id) => '$chatPath/summary/$id';
 
