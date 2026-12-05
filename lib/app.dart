@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/providers.dart';
+import 'ui/dictionary/dictionary_providers.dart';
+import 'ui/dictionary/word_of_day/word_of_day_scheduler.dart';
 import 'ui/settings/reminder_scheduler.dart';
 import 'ui/shell/app_router.dart';
 import 'ui/shell/state_views.dart';
@@ -57,6 +59,13 @@ class _ReadyApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // Re-schedule the saved daily reminder once per launch (no rebuild on finish).
     ref.listen(reminderRestoreProvider, (_, _) {});
+    // Top up the coming word-of-the-day notifications, also once per launch.
+    ref.listen(wordOfDayRestoreProvider, (_, _) {});
+    // A tapped notification carries the app path to open.
+    ref.listen(notificationTapsProvider, (_, next) {
+      final path = next.value;
+      if (path != null) ref.read(appRouterProvider).go(path);
+    });
     return MaterialApp.router(
       title: 'Speech Coach',
       debugShowCheckedModeBanner: false,

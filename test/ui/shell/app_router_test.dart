@@ -11,6 +11,10 @@ import 'package:speech_coach/core/fakes/fakes.dart';
 import 'package:speech_coach/core/models/models.dart';
 import 'package:speech_coach/ui/coach/coach_routes.dart';
 import 'package:speech_coach/ui/coach/coach_hub_screen.dart';
+import 'package:speech_coach/ui/dictionary/dictionary_providers.dart';
+import 'package:speech_coach/ui/dictionary/dictionary_routes.dart';
+import 'package:speech_coach/ui/dictionary/dictionary_screen.dart';
+import 'package:speech_coach/ui/dictionary/word_entry_screen.dart';
 import 'package:speech_coach/ui/fix/fix_screen.dart';
 import 'package:speech_coach/ui/home/home_screen.dart';
 import 'package:speech_coach/ui/onboarding/onboarding_screen.dart';
@@ -22,13 +26,16 @@ import 'package:speech_coach/ui/settings/licences_screen.dart';
 import 'package:speech_coach/ui/settings/settings_screen.dart';
 import 'package:speech_coach/ui/shell/app_router.dart';
 
+import '../dictionary/dictionary_harness.dart';
 import 'harness.dart';
 
 class _MockProgress extends Mock implements ProgressRepository {}
 
 void main() {
   Future<GoRouter> pumpApp(WidgetTester tester, Seeded s) async {
-    final container = ProviderContainer(overrides: s.overrides);
+    final container = ProviderContainer(
+      overrides: [...s.overrides, ...dictionaryOverrides()],
+    );
     addTearDown(container.dispose);
     await tester.pumpWidget(
       UncontrolledProviderScope(container: container, child: const CoachApp()),
@@ -46,6 +53,7 @@ void main() {
       ('Practise', PractiseScreen),
       ('Progress', ProgressScreen),
       ('Coach', CoachScreen),
+      ('Dictionary', DictionaryScreen),
       ('Settings', SettingsScreen),
     ]) {
       await tester.tap(find.text(tab).last);
@@ -72,18 +80,55 @@ void main() {
     await tester.tap(find.text('Coach'));
     await tester.pumpAndSettle();
     expect(find.byType(CoachScreen), findsOneWidget);
+
+    await tester.tap(find.text('Dictionary'));
+    await tester.pumpAndSettle();
+    expect(find.byType(DictionaryScreen), findsOneWidget);
   });
+
+  for (final (width, scale, label) in [
+    (320.0, 1.0, 'Define'),
+    (320.0, 1.3, 'Define'),
+    (360.0, 1.0, 'Dictionary'),
+    (390.0, 1.3, 'Define'),
+    (430.0, 1.0, 'Dictionary'),
+  ]) {
+    testWidgets('six tabs fit $width dp at text scale $scale', (tester) async {
+      tester.view.physicalSize = Size(width, 700);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final s = await seedEmpty();
+      final router = await pumpApp(tester, s);
+      router.go(AppRoutes.progress);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      final bar = find.byType(NavigationBar);
+      expect(
+        find.descendant(of: bar, matching: find.byType(NavigationDestination)),
+        findsNWidgets(6),
+      );
+      double height(String text) => tester
+          .getSize(find.descendant(of: bar, matching: find.text(text)).first)
+          .height;
+      // One line: a label broken in two is twice as tall as "Home".
+      expect(height(label), height('Home'));
+    });
+  }
 
   testWidgets('router.go selects the matching tab index', (tester) async {
     final s = await seedEmpty();
     final router = await pumpApp(tester, s);
-    // Branch order = _tabs order: Home 0, Practise 1, Progress 2, Coach 3, Settings 4.
+    // Branch order = _tabs order: Home 0, Practise 1, Progress 2, Coach 3,
+    // Dictionary 4, Settings 5.
     for (final (path, index) in [
       (AppRoutes.home, 0),
       (AppRoutes.practise, 1),
       (AppRoutes.progress, 2),
       (coachPath, 3),
-      (AppRoutes.settings, 4),
+      (dictionaryPath, 4),
+      (AppRoutes.settings, 5),
     ]) {
       router.go(path);
       await tester.pumpAndSettle();
@@ -93,6 +138,47 @@ void main() {
     router.go(coachPath);
     await tester.pumpAndSettle();
     expect(find.byType(CoachScreen), findsOneWidget);
+  });
+
+  testWidgets('dictionary links open a day and a word', (tester) async {
+    final s = await seedEmpty();
+    final router = await pumpApp(tester, s);
+    router.go('/dictionary?day=2026-12-05');
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<DictionaryScreen>(find.byType(DictionaryScreen)).day,
+      DateTime(2026, 12, 5),
+    );
+    router.go(dictionaryWordPath("can't stop"));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<WordEntryScreen>(find.byType(WordEntryScreen)).word,
+      "can't stop",
+    );
+  });
+
+  testWidgets('a tapped notification opens its day', (tester) async {
+    final s = await seedEmpty();
+    final taps = StreamController<String>();
+    addTearDown(taps.close);
+    final container = ProviderContainer(
+      overrides: [
+        ...s.overrides,
+        ...dictionaryOverrides(),
+        notificationTapsProvider.overrideWith((ref) => taps.stream),
+      ],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(container: container, child: const CoachApp()),
+    );
+    await tester.pumpAndSettle();
+    taps.add(dictionaryDayLink(DateTime(2026, 10, 18)));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<DictionaryScreen>(find.byType(DictionaryScreen)).day,
+      DateTime(2026, 10, 18),
+    );
   });
 
   testWidgets('first run redirects to onboarding, then Home', (tester) async {
@@ -204,6 +290,12 @@ void main() {
         await onboardingRedirect(s.progress, coachPath),
         AppRoutes.onboarding,
       );
+      for (final path in [dictionaryPath, '$dictionaryPath/word/x']) {
+        expect(
+          await onboardingRedirect(s.progress, path),
+          AppRoutes.onboarding,
+        );
+      }
       for (final path in [
         AppRoutes.onboarding,
         AppRoutes.read,

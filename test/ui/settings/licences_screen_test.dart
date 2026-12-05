@@ -62,6 +62,7 @@ void main() {
       'SIL Open Font License',
       'ONNX Runtime',
       'desugar_jdk_libs',
+      'Open English WordNet',
     ]) {
       expect(shipped, contains(source));
       expect(pageText, contains(source), reason: source);

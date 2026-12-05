@@ -21,6 +21,20 @@ void main() {
       JsonFileCoachStore(directoryProvider: () async => dir);
 
   group('JsonFileCoachStore', () {
+    test('another file name keeps its data apart', () async {
+      final other = JsonFileCoachStore(
+        directoryProvider: () async => dir,
+        fileName: 'other_store.json',
+      );
+      expect(fileStore().fileName, JsonFileCoachStore.defaultFileName);
+      await fileStore().write('a', {'n': 1});
+      await other.write('b', {'n': 2});
+      expect(await other.read('a'), isNull);
+      await fileStore().clear();
+      expect(await other.read('b'), {'n': 2});
+      expect(file.existsSync(), isFalse);
+    });
+
     test('a fresh store reads null for every key', () async {
       expect(await fileStore().read('confusions'), isNull);
       expect(file.existsSync(), isFalse);

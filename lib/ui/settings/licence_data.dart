@@ -96,6 +96,16 @@ const List<LicenceEntry> shippedLicences = [
         'minimal-pair and alternative pronunciations.',
   ),
   LicenceEntry(
+    kind: LicenceKind.dictionary,
+    name: 'Open English WordNet 2025 (definitions and examples)',
+    licence: 'CC-BY-4.0 and WordNet License',
+    source: 'github.com/globalwordnet/english-wordnet',
+    note:
+        'Copyright (c) 2019-present The Open English WordNet Team. Includes '
+        'Princeton WordNet data, Copyright Princeton University. Filtered and '
+        'shortened for this app.',
+  ),
+  LicenceEntry(
     kind: LicenceKind.voice,
     name: "Your phone's English (UK) text-to-speech voice",
     licence: 'Provided by your device',

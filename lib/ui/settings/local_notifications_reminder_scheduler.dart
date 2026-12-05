@@ -1,11 +1,11 @@
 import 'dart:io';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
+import 'local_notifications_init.dart';
 import 'reminder_scheduler.dart';
 
 /// The plug-in calls [LocalNotificationsReminderScheduler] needs, behind a seam so
@@ -49,45 +49,14 @@ class PluginReminderNotifications implements ReminderNotifications {
   static const channelName = 'Daily reminder';
 
   @override
-  Future<void> initialize() async {
-    await _plugin.initialize(
-      settings: const InitializationSettings(
-        // White silhouette (R1-release): Android draws small icons as an alpha mask.
-        android: AndroidInitializationSettings('@drawable/ic_notification'),
-        // Ask only when the user switches the reminder on, not at start-up.
-        iOS: DarwinInitializationSettings(
-          requestAlertPermission: false,
-          requestSoundPermission: false,
-          requestBadgePermission: false,
-        ),
-      ),
-    );
-  }
+  Future<void> initialize() => ensureNotificationsInitialized(_plugin);
 
   @override
   Future<String> localTimeZone() async =>
       (await FlutterTimezone.getLocalTimezone()).identifier;
 
   @override
-  Future<bool> requestPermission() async {
-    final android = _plugin
-        .resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin
-        >();
-    if (android != null) {
-      // Android 13+: the POST_NOTIFICATIONS prompt; older: whether notifications
-      // are switched on for the app.
-      return await android.requestNotificationsPermission() ?? false;
-    }
-    final ios = _plugin
-        .resolvePlatformSpecificImplementation<
-          IOSFlutterLocalNotificationsPlugin
-        >();
-    if (ios != null) {
-      return await ios.requestPermissions(alert: true, sound: true) ?? false;
-    }
-    return false;
-  }
+  Future<bool> requestPermission() => requestNotificationPermission(_plugin);
 
   @override
   Future<void> scheduleDaily({
@@ -150,25 +119,12 @@ class LocalNotificationsReminderScheduler implements ReminderScheduler {
     try {
       await _notifications.initialize();
       tzdata.initializeTimeZones();
-      return await _location();
+      return await resolveLocation(_notifications.localTimeZone, _now());
     } catch (_) {
       _ready = null; // try again next time
       rethrow;
     }
   }();
-
-  /// The device's zone, or a fixed-offset zone when the name is unknown.
-  Future<tz.Location> _location() async {
-    try {
-      return tz.getLocation(await _notifications.localTimeZone());
-    } on Object catch (e) {
-      debugPrint('Reminder: unknown time zone ($e); using a fixed offset.');
-      final offset = _now().timeZoneOffset;
-      return tz.Location('Local', [tz.minTime], [0], [
-        tz.TimeZone(offset, isDst: false, abbreviation: 'LOCAL'),
-      ]);
-    }
-  }
 
   @override
   Future<bool> requestPermission() async {

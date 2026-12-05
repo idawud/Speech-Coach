@@ -20,8 +20,8 @@ abstract interface class CoachStore {
   Future<void> clear();
 }
 
-/// Default [CoachStore]: one JSON file, `coach_store.json`, in the application
-/// documents directory.
+/// Default [CoachStore]: one JSON file, `coach_store.json` unless another name is
+/// given, in the application documents directory.
 ///
 /// File layout: `{"version": 1, "data": {"<key>": {...}, ...}}`. `data` holds the
 /// feature keys so that `version` cannot collide with one.
@@ -32,16 +32,22 @@ abstract interface class CoachStore {
 /// corrupt or unknown-version file is treated as empty; the next write replaces it.
 class JsonFileCoachStore implements CoachStore {
   /// Creates the store. [directoryProvider] defaults to path_provider's application
-  /// documents directory; tests pass a temporary directory.
-  JsonFileCoachStore({Future<Directory> Function()? directoryProvider})
-    : _directoryProvider =
-          directoryProvider ?? getApplicationDocumentsDirectory;
+  /// documents directory; tests pass a temporary directory. [fileName] keeps another
+  /// feature's data in its own file, so clearing one store leaves the others.
+  JsonFileCoachStore({
+    Future<Directory> Function()? directoryProvider,
+    this.fileName = defaultFileName,
+  }) : _directoryProvider =
+           directoryProvider ?? getApplicationDocumentsDirectory;
 
   /// Schema version written at the top level of the file.
   static const int version = 1;
 
+  /// File name of the Coach store.
+  static const String defaultFileName = 'coach_store.json';
+
   /// File name inside the documents directory.
-  static const String fileName = 'coach_store.json';
+  final String fileName;
 
   final Future<Directory> Function() _directoryProvider;
 
