@@ -1,0 +1,53 @@
+{
+  "release": "chat-models-v1",
+  "files": [
+    {
+      "name": "preprocess.onnx",
+      "kind": "asr",
+      "model": "moonshine-base-en-int8",
+      "url": "https://github.com/idawud/UK-Pronunciation-Coach-models/releases/download/chat-models-v1/moonshine-base-en-int8-preprocess.onnx",
+      "sha256": "ffa630d395c5ccf76f5d4954be5b882df76aaf6491519ec01fd82ea7a3819fb2",
+      "size": 14077290
+    },
+    {
+      "name": "encode.int8.onnx",
+      "kind": "asr",
+      "model": "moonshine-base-en-int8",
+      "url": "https://github.com/idawud/UK-Pronunciation-Coach-models/releases/download/chat-models-v1/moonshine-base-en-int8-encode.int8.onnx",
+      "sha256": "7e38770f776f2e5583a53b052936005df2ba5c833d7e09c2a5fd796b94bf73e2",
+      "size": 50311494
+    },
+    {
+      "name": "uncached_decode.int8.onnx",
+      "kind": "asr",
+      "model": "moonshine-base-en-int8",
+      "url": "https://github.com/idawud/UK-Pronunciation-Coach-models/releases/download/chat-models-v1/moonshine-base-en-int8-uncached_decode.int8.onnx",
+      "sha256": "c01f4b35093bcac20d352d23a75a539e772964579f9d024a90e5e6f09cae9987",
+      "size": 122120451
+    },
+    {
+      "name": "cached_decode.int8.onnx",
+      "kind": "asr",
+      "model": "moonshine-base-en-int8",
+      "url": "https://github.com/idawud/UK-Pronunciation-Coach-models/releases/download/chat-models-v1/moonshine-base-en-int8-cached_decode.int8.onnx",
+      "sha256": "2db74e51cedf64a8b1be3c8192e0bb5e4923af0e90bd9e87f8e8771873f8ea03",
+      "size": 99983837
+    },
+    {
+      "name": "tokens.txt",
+      "kind": "asr",
+      "model": "moonshine-base-en-int8",
+      "url": "https://github.com/idawud/UK-Pronunciation-Coach-models/releases/download/chat-models-v1/moonshine-base-en-int8-tokens.txt",
+      "sha256": "1165c2aeb9f72f457a83be2d459a09054f27490acd9b41bd43794dfd25e296ea",
+      "size": 436688
+    },
+    {
+      "name": "LICENSE",
+      "kind": "asr",
+      "model": "moonshine-base-en-int8",
+      "url": "https://github.com/idawud/UK-Pronunciation-Coach-models/releases/download/chat-models-v1/moonshine-base-en-int8-LICENSE",
+      "sha256": "29f60769d1779eb7e196d96b8d2dd471d0263cf8200c79e55c0c00183971ee1b",
+      "size": 1071
+    }
+  ]
+}

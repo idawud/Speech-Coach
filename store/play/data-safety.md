@@ -1,9 +1,9 @@
 # Google Play: Data safety form answers
 
 Answer the Play Console form (App content > Data safety) as below. The app has no
-network code at runtime, no analytics, no crash reporting and no ads. The only network
-use is the optional one-time download of the full speech model from GitHub Releases;
-that request carries no user data.
+analytics, no crash reporting and no ads. The only network use is optional one-time
+downloads from GitHub Releases that the user starts: the full accent model, and the
+speech recognition model for Chat conversations. Those requests carry no user data.
 
 | Question | Answer |
 | --- | --- |
@@ -18,12 +18,15 @@ Notes for the reviewer field, if asked:
   that is only processed on-device and never sent off the device as not collected.
 - "Send feedback" opens the user's own email app with a draft. The user chooses whether
   to attach an exported progress file and presses send themselves. The app uploads nothing.
-- The model download (full tier only, optional) is a plain file download.
+- The model downloads (full accent model; Chat speech recognition model; both optional)
+  are plain file downloads.
+- Chat records spoken answers, turns them into text on the device and deletes the audio.
+  The text stays on the device.
 
 Other Play forms
 
-- Permissions declared: `RECORD_AUDIO` (read aloud and score), `POST_NOTIFICATIONS`
-  (optional daily practice reminder), `RECEIVE_BOOT_COMPLETED` (re-schedule that reminder after a restart), `INTERNET` and `ACCESS_NETWORK_STATE` (model download only). Check the merged
+- Permissions declared: `RECORD_AUDIO` (read aloud and score; Chat conversations), `POST_NOTIFICATIONS`
+  (optional daily practice reminder), `RECEIVE_BOOT_COMPLETED` (re-schedule that reminder after a restart), `INTERNET` and `ACCESS_NETWORK_STATE` (model downloads only). Check the merged
   manifest before submitting and declare exactly what it lists.
 - Content rating: IARC questionnaire, no user-generated content, no violence, no
   purchases. Expected: Everyone / PEGI 3.

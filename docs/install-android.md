@@ -105,7 +105,11 @@ the phone and open it there, as in way B.
 3. **Placement:** read three short passages. The app picks your starting level from them.
    This takes about two minutes.
 4. Optional, for scores on every sound: **Settings > Scoring model > Full**, then download
-   the full model (about 360 MB) over Wi-Fi. After that the app needs no internet at all.
+   the full model (about 360 MB) over Wi-Fi.
+5. Optional, for spoken conversations: in the **Chat** tab, download the speech
+   recognition model (about 290 MB) over Wi-Fi.
+
+Apart from these two downloads, the app needs no internet at all.
 
 ## Troubleshooting
 

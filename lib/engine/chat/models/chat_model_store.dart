@@ -1,7 +1,6 @@
 /// The optional Chat models on the phone. Pure Dart.
 ///
-/// Phase 1 has no real store: [UnavailableChatModelStore] stands in until the
-/// downloader is built (task T6 of docs/chat-plan.md).
+/// The app binds `FileChatModelStore`.
 library;
 
 import '../chat_errors.dart';
@@ -86,8 +85,8 @@ abstract interface class ChatModelStore {
   Future<void> delete(ChatModelKind kind);
 }
 
-/// The store of a build that cannot download Chat models yet: nothing is on the
-/// phone and nothing pretends to arrive.
+/// The store of a build that cannot download Chat models: nothing is on the phone
+/// and nothing pretends to arrive.
 class UnavailableChatModelStore implements ChatModelStore {
   /// Creates the store.
   const UnavailableChatModelStore();

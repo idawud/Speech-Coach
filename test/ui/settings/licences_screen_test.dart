@@ -62,6 +62,7 @@ void main() {
       'SIL Open Font License',
       'ONNX Runtime',
       'sherpa-onnx',
+      'Moonshine',
       'desugar_jdk_libs',
       'Open English WordNet',
     ]) {

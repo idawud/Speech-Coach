@@ -13,6 +13,7 @@ import 'package:speech_coach/engine/chat/fakes/fake_conversation_model.dart';
 import 'package:speech_coach/engine/chat/fakes/fake_speech_transcriber.dart';
 import 'package:speech_coach/engine/chat/llm/conversation_model.dart';
 import 'package:speech_coach/engine/chat/models/chat_model_store.dart';
+import 'package:speech_coach/engine/chat/models/file_chat_model_store.dart';
 import 'package:speech_coach/engine/chat/unavailable.dart';
 import 'package:speech_coach/ui/chat/chat_ui_providers.dart';
 
@@ -153,7 +154,7 @@ void main() {
   });
 
   group('providers', () {
-    test('bind the stand-ins without fakes', () {
+    test('bind the real model store and the stand-ins without fakes', () {
       debugUseFakesOverride = false;
       addTearDown(() => debugUseFakesOverride = true);
       final container = ProviderContainer();
@@ -166,10 +167,7 @@ void main() {
         container.read(conversationModelProvider),
         isA<UnavailableConversationModel>(),
       );
-      expect(
-        container.read(chatModelStoreProvider),
-        isA<UnavailableChatModelStore>(),
-      );
+      expect(container.read(chatModelStoreProvider), isA<FileChatModelStore>());
       expect(
         container.read(partnerSupportProvider),
         PartnerSupport.notAvailable,

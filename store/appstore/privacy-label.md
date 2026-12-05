@@ -9,7 +9,9 @@ Why this is accurate
 - No analytics, advertising, attribution or crash-reporting SDKs
   (`tools/ci/check_licences.py` and `pubspec.yaml` keep it that way).
 - "Send feedback" hands a draft to the Mail app; the user sends it, not the app.
-- The only request is the optional model download from GitHub, which sends no user data.
+- The only requests are the optional model downloads from GitHub (full accent model, Chat
+  speech recognition model), which send no user data.
+- Chat transcripts stay on the device; Chat audio is deleted once it is turned into text.
 
 Related settings
 
@@ -17,6 +19,7 @@ Related settings
   the required-reason API entries the app uses.
 - `NSMicrophoneUsageDescription`: "The microphone records you reading aloud so the app can
   score your pronunciation. Recordings stay on your phone and are never uploaded."
+  (Before an iOS release, extend it to cover Chat conversations.)
 - Export compliance: uses only standard HTTPS (exempt); `ITSAppUsesNonExemptEncryption`
   is not set in Info.plist, so answer the export-compliance questions in App Store Connect (standard encryption only, exempt).
 - Age rating: 4+. Category: Education. Secondary: Reference.

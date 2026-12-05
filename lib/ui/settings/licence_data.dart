@@ -81,6 +81,15 @@ const List<LicenceEntry> shippedLicences = [
   ),
   LicenceEntry(
     kind: LicenceKind.model,
+    name: 'Moonshine speech recognition model (optional download)',
+    licence: 'MIT',
+    source: 'usefulsensors/moonshine, base English, int8 export by sherpa-onnx',
+    note:
+        'Copyright (c) 2024 Useful Sensors. Used by Chat; full licence text '
+        'under Open-source packages.',
+  ),
+  LicenceEntry(
+    kind: LicenceKind.model,
     name: 'Silero VAD (speech detection)',
     licence: 'MIT',
     source: 'snakers4/silero-vad v6.2',
