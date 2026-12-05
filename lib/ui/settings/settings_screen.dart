@@ -7,6 +7,7 @@ import '../../core/models/models.dart';
 import '../../core/providers.dart';
 import '../../data/chat/chat_providers.dart';
 import '../chat/chat_settings_section.dart';
+import '../chat/chat_ui_providers.dart' show chatClipsProvider;
 import '../dictionary/dictionary_providers.dart';
 import '../dictionary/word_of_day/word_of_day_controller.dart';
 import '../dictionary/word_of_day/word_of_day_settings_section.dart';
@@ -276,6 +277,7 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
       }
       try {
         await ref.read(chatRepositoryProvider).deleteAll();
+        await ref.read(chatClipsProvider).clear();
         await ref.read(chatSettingsRepositoryProvider).clear();
         ref.invalidate(chatSettingsProvider);
       } on Exception catch (e) {

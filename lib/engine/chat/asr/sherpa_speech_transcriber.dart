@@ -38,10 +38,12 @@ class SherpaSpeechTranscriber implements SpeechTranscriber {
   SherpaSpeechTranscriber({
     required this._locate,
     this._opener = SherpaRecognitionEngine.opener,
+    this._timeout = recognitionTimeout,
   });
 
   final Future<MoonshineFiles?> Function() _locate;
   final RecognitionEngineOpener _opener;
+  final Duration _timeout;
   Future<RecognitionWorker>? _worker;
   RecognitionWorker? _ready;
   bool _disposed = false;
@@ -54,9 +56,17 @@ class SherpaSpeechTranscriber implements SpeechTranscriber {
     if (_disposed) {
       throw const ChatModelException('Speech recognition was closed.');
     }
+    // A worker that died or got stuck is replaced.
+    if (_ready case final ready? when !ready.isAlive) {
+      _ready = null;
+      _worker = null;
+    }
     final worker = _worker ??= _start();
     try {
-      _ready = await worker;
+      final loaded = await worker;
+      // Unloaded while it was loading: that worker is on its way out.
+      if (!identical(_worker, worker)) return await load();
+      _ready = loaded;
     } on Object {
       if (identical(_worker, worker)) _worker = null;
       rethrow;
@@ -69,7 +79,7 @@ class SherpaSpeechTranscriber implements SpeechTranscriber {
       throw const ChatModelException('The speech model is not on this phone.');
     }
     final watch = Stopwatch()..start();
-    final worker = await RecognitionWorker.spawn(_opener);
+    final worker = await RecognitionWorker.spawn(_opener, timeout: _timeout);
     try {
       await worker.load(files);
     } on Object {

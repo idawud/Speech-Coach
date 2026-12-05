@@ -1,5 +1,6 @@
 package uk.speechcoach.speech_coach
 
+import android.os.StatFs
 import android.view.WindowManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -21,6 +22,21 @@ class MainActivity : FlutterActivity() {
                     result.success(null)
                 } else {
                     result.notImplemented()
+                }
+            }
+        // Free space, asked before a Chat model download
+        // (lib/engine/chat/models/free_space.dart).
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "speech_coach/storage")
+            .setMethodCallHandler { call, result ->
+                val path = call.arguments as? String
+                if (call.method != "freeBytes" || path == null) {
+                    result.notImplemented()
+                    return@setMethodCallHandler
+                }
+                try {
+                    result.success(StatFs(path).availableBytes)
+                } catch (e: IllegalArgumentException) {
+                    result.error("statfs", e.message, null)
                 }
             }
     }

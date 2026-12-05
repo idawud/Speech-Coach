@@ -12,26 +12,54 @@ import 'recognition_engine.dart';
 /// Shortest audio given to the model; shorter is padded with silence.
 const int minRecognitionSamples = 8000;
 
+/// Longest wait for one piece of audio, or for the model to be freed.
+const Duration recognitionTimeout = Duration(seconds: 30);
+
+/// Longest wait for the model to load.
+const Duration recognitionLoadTimeout = Duration(seconds: 60);
+
+const _closedMessage = 'Speech recognition was closed.';
+
 /// A long-lived background isolate running one [RecognitionEngine]. Calls run one at
-/// a time, in the order made.
+/// a time, in the order made. No call waits for ever: if the isolate dies or a call
+/// takes too long, every waiting call fails and the worker is finished with
+/// ([isAlive] is false).
 class RecognitionWorker {
-  RecognitionWorker._(this._isolate, this._commands, this._responses);
+  RecognitionWorker._(
+    this._isolate,
+    this._commands,
+    this._responses,
+    this._timeout,
+    this._loadTimeout,
+  );
 
   /// Starts the isolate. [opener] must be sendable.
-  static Future<RecognitionWorker> spawn(RecognitionEngineOpener opener) async {
+  static Future<RecognitionWorker> spawn(
+    RecognitionEngineOpener opener, {
+    Duration timeout = recognitionTimeout,
+    Duration loadTimeout = recognitionLoadTimeout,
+  }) async {
     final responses = ReceivePort('chat-asr-responses');
     final isolate = await Isolate.spawn(
       _workerMain,
       (responses.sendPort, opener),
       debugName: 'chat-asr',
-      errorsAreFatal: false,
+      onError: responses.sendPort,
+      onExit: responses.sendPort,
     );
-    final events = StreamIterator(responses);
-    await events.moveNext();
+    final events = StreamIterator<Object?>(responses);
+    final ready = await events.moveNext() ? events.current : null;
+    if (ready is! SendPort) {
+      isolate.kill(priority: Isolate.immediate);
+      responses.close();
+      throw const ChatModelException('Speech recognition could not start.');
+    }
     final worker = RecognitionWorker._(
       isolate,
-      events.current as SendPort,
+      ready,
       responses,
+      timeout,
+      loadTimeout,
     );
     worker._listen(events);
     return worker;
@@ -40,62 +68,92 @@ class RecognitionWorker {
   final Isolate _isolate;
   final SendPort _commands;
   final ReceivePort _responses;
-  final _pending = <int, Completer<Object?>>{};
+  final Duration _timeout;
+  final Duration _loadTimeout;
+  // Oldest first: the worker answers in the order asked.
+  final _pending = <int, (Completer<Object?>, Duration)>{};
+  Timer? _watchdog;
   var _nextId = 0;
   var _closed = false;
 
-  void _listen(StreamIterator<dynamic> events) {
+  /// Whether calls can still be made.
+  bool get isAlive => !_closed;
+
+  void _listen(StreamIterator<Object?> events) {
     unawaited(() async {
       while (await events.moveNext()) {
-        final (id, ok, value) = events.current as (int, bool, Object?);
-        final completer = _pending.remove(id);
-        if (completer == null) continue;
-        if (ok) {
-          completer.complete(value);
-        } else {
-          completer.completeError(ChatModelException(value! as String));
+        switch (events.current) {
+          case (final int id, final bool ok, final Object? value):
+            final completer = _pending.remove(id)?.$1;
+            if (completer == null) continue;
+            _watch();
+            if (ok) {
+              completer.complete(value);
+            } else {
+              completer.completeError(ChatModelException(value! as String));
+            }
+          // null when the isolate exits, [error, stack] when it crashes.
+          default:
+            _abandon('Speech recognition stopped unexpectedly.');
         }
       }
     }());
   }
 
-  Future<Object?> _call(String op, [Object? arg]) {
+  /// Kills the isolate and fails everything waiting for it.
+  void _abandon(String message) {
+    if (_closed) return;
+    _closed = true;
+    _isolate.kill(priority: Isolate.immediate);
+    _responses.close();
+    _watchdog?.cancel();
+    final waiting = _pending.values.toList();
+    _pending.clear();
+    for (final (completer, _) in waiting) {
+      completer.completeError(ChatModelException(message));
+    }
+  }
+
+  /// Gives the call now running its own full time, however long it queued.
+  void _watch() {
+    _watchdog?.cancel();
+    _watchdog = _pending.isEmpty
+        ? null
+        : Timer(
+            _pending.values.first.$2,
+            () => _abandon('Speech recognition took too long.'),
+          );
+  }
+
+  Future<Object?> _call(String op, Duration timeout, [Object? arg]) {
     if (_closed) {
-      return Future.error(
-        const ChatModelException('Speech recognition was closed.'),
-      );
+      return Future.error(const ChatModelException(_closedMessage));
     }
     final id = _nextId++;
     final completer = Completer<Object?>();
-    _pending[id] = completer;
+    _pending[id] = (completer, timeout);
     _commands.send((id, op, arg));
+    if (_pending.length == 1) _watch();
     return completer.future;
   }
 
   /// Loads the model, replacing any loaded one.
-  Future<void> load(MoonshineFiles files) => _call('load', files);
+  Future<void> load(MoonshineFiles files) => _call('load', _loadTimeout, files);
 
   /// The words in [samples], which are copied before this returns.
   Future<String> decode(Float32List samples) async =>
-      await _call('decode', TransferableTypedData.fromList([samples]))
+      await _call('decode', _timeout, TransferableTypedData.fromList([samples]))
           as String;
 
-  /// Frees the model and stops the isolate.
+  /// Frees the model and stops the isolate. Never throws.
   Future<void> close() async {
     if (_closed) return;
     try {
-      await _call('unload');
-    } finally {
-      _closed = true;
-      _isolate.kill();
-      _responses.close();
-      for (final c in _pending.values) {
-        c.completeError(
-          const ChatModelException('Speech recognition was closed.'),
-        );
-      }
-      _pending.clear();
+      await _call('unload', _timeout);
+    } on ChatModelException {
+      // Stuck or gone: it is killed below either way.
     }
+    _abandon(_closedMessage);
   }
 }
 

@@ -297,6 +297,15 @@ void main() {
     expect(_startEnabled(tester), isTrue);
   });
 
+  testWidgets('the first build removes old clips, once', (tester) async {
+    tallView(tester);
+    final fakes = ChatFakes();
+    await tester.pumpWidget(chatApp(overrides: fakes.overrides));
+    await tester.pumpAndSettle();
+    expect(fakes.clips.cleared, 1);
+    expect(fakes.sideloadPrepared, 1);
+  });
+
   testWidgets('microphone denied: ask again, then start', (tester) async {
     final fakes = ChatFakes();
     fakes.recorder

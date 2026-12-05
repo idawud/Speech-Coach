@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:speech_coach/ui/chat/chat_ui_providers.dart'
+    show chatClipsProvider;
 import 'package:speech_coach/core/contracts/navigation.dart';
 import 'package:speech_coach/core/fakes/fakes.dart';
 import 'package:speech_coach/core/models/models.dart';
@@ -21,6 +23,7 @@ import 'package:speech_coach/ui/settings/settings_screen.dart';
 import '../../data/chat/chat_samples.dart';
 import '../dictionary/word_of_day/recording_word_of_day_scheduler.dart';
 import '../progress/u4_harness.dart';
+import '../chat/chat_harness.dart' show RecordingClips;
 
 class _StuckChatRepository extends InMemoryChatRepository {
   @override
@@ -536,8 +539,9 @@ void main() {
     Future<void> deleteAll(
       WidgetTester tester,
       ChatRepository history,
-      CoachStore store,
-    ) async {
+      CoachStore store, [
+      RecordingClips? clips,
+    ]) async {
       await tall(tester);
       await tester.runAsync(
         () => repo.saveProfile(const UserProfile(level: 3)),
@@ -549,6 +553,7 @@ void main() {
             ...overridesFor(repo: repo),
             chatRepositoryProvider.overrideWithValue(history),
             chatStoreProvider.overrideWithValue(store),
+            if (clips != null) chatClipsProvider.overrideWithValue(clips),
           ],
         ),
       );
@@ -566,8 +571,10 @@ void main() {
       await history.saveSession(sampleSession(), sampleTurns);
       await ChatSettingsRepository(store)
           .save(const ChatSettings(questions: 8));
-      await deleteAll(tester, history, store);
+      final clips = RecordingClips();
+      await deleteAll(tester, history, store, clips);
 
+      expect(clips.cleared, 1);
       expect(await history.sessions(), isEmpty);
       expect(await ChatSettingsRepository(store).load(), ChatSettings.defaults);
       // The section rereads the settings, so the question count is the default.
@@ -589,6 +596,33 @@ void main() {
       );
       expect(find.text('All your data was deleted.'), findsNothing);
       expect((await profile(tester)).level, 3);
+    });
+  });
+
+  group('delete all data and Chat clips', () {
+    testWidgets('does not claim success when a clip stays', (tester) async {
+      await tall(tester);
+      await tester.pumpWidget(
+        testApp(
+          const SettingsScreen(),
+          overrides: [
+            ...overridesFor(repo: repo),
+            chatRepositoryProvider.overrideWithValue(InMemoryChatRepository()),
+            chatStoreProvider.overrideWithValue(InMemoryCoachStore()),
+            chatClipsProvider.overrideWithValue(RecordingClips(failing: true)),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete all data'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete everything'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text("Your conversations couldn't be deleted. Please try again."),
+        findsOneWidget,
+      );
+      expect(find.text('All your data was deleted.'), findsNothing);
     });
   });
 

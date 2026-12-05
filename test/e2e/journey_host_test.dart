@@ -31,6 +31,7 @@ import 'package:speech_coach/data/chat/drift_chat_repository.dart';
 import 'package:speech_coach/data/coach/coach_store.dart';
 import 'package:speech_coach/data/progress/drift_progress_repository.dart';
 import 'package:speech_coach/engine/audio/audio.dart';
+import 'package:speech_coach/engine/chat/chat_clips.dart';
 import 'package:speech_coach/engine/chat/models/chat_manifest.dart';
 import 'package:speech_coach/engine/chat/models/file_chat_model_store.dart';
 import 'package:speech_coach/engine/runtime/model_files.dart';
@@ -144,6 +145,10 @@ void main() {
             chatRepositoryProvider.overrideWithValue(chat),
             chatStoreProvider.overrideWithValue(chatStore),
             chatModelStoreProvider.overrideWithValue(chatModels),
+            chatClipsProvider.overrideWithValue(
+              ChatClips(() async => Directory('${dir.path}/chat_clips')),
+            ),
+            chatAudioRecorderProvider.overrideWithValue(recorder),
             voiceServiceProvider.overrideWithValue(FakeVoiceService()),
           ],
           child: const CoachApp(),

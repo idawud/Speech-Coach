@@ -149,6 +149,11 @@ Phase 2 sections are right.
   `spike_s1_test.dart` scores the owner's recordings;
   `integration_test/chat/` is the device test (never run; do not run it on a phone
   whose app data matters).
+- The free-space check asks `MainActivity` (channel `speech_coach/storage`); iOS has
+  no answer, so there only the disk-full error is turned into that message.
+- Recognition cannot wait for ever: 30 s per piece of audio and on close, 60 s to
+  load; a worker that dies or gets stuck fails its calls and is replaced by the next
+  `load()`.
 - Spike build flags: `--dart-define=CHAT_SIDELOAD=true` takes the model from files
   pushed over USB; `--android-project-arg=chatSpike=true` installs beside the app.
 
@@ -158,6 +163,9 @@ Phase 2 sections are right.
   every second one, closing line. A user's own topic gets a built-in opener and one
   follow-up, then the probes, so eight different questions exist.
 - `ChatSessionController` and `ChatSessionScreen` (see `lib/ui/chat/README.md`).
+- Chat has its own recorder, writing to `<app support>/chat_clips` (never the Read
+  recordings folder). The folder is emptied when the Chat tab first builds, when a
+  conversation starts and by "Delete all data".
 - Choices where the plan is silent:
   - trailing silence is measured from the live voice detector and counts only after
     250 ms of speech; without live audio the recorder's fixed 2 s signal is used;
@@ -188,8 +196,12 @@ Phase 2 sections are right.
 
 ### Known gaps
 
-- A clip survives if the app is killed in the middle of an answer, until "Delete all
-  data" (contract request 4).
+- A clip left by a crash or a killed app stays until the Chat tab is next opened, a
+  conversation starts, or "Delete all data".
+- A phone that fills up in the middle of a model download: A2's downloader
+  (`lib/engine/runtime/model_downloader.dart`, not changed here) writes inside a
+  stream callback, so that error is not caught there. The room is checked before
+  starting, which makes this unlikely.
 - Export and import do not include conversations (contract request 2).
 - Calls and audio focus: only the app being hidden pauses a conversation. Bluetooth,
   calls and long sessions are Phase 4's device checklist.
