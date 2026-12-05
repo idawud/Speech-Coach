@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/contracts/navigation.dart';
 import '../../core/models/models.dart';
 import '../../core/providers.dart';
+import '../chat/chat_settings_section.dart';
 import '../dictionary/dictionary_providers.dart';
 import '../dictionary/word_of_day/word_of_day_controller.dart';
 import '../dictionary/word_of_day/word_of_day_settings_section.dart';
@@ -25,7 +26,7 @@ const int defaultReminderMinutes = 19 * 60;
 const double minTextScale = 0.8, maxTextScale = 1.6;
 
 /// Settings: practice (goal, reminder, text size), word of the day, privacy (keep recordings), scoring
-/// model, British voice, your data (export, import, delete), feedback and licences.
+/// model, British voice, chat, your data (export, import, delete), feedback and licences.
 class SettingsScreen extends ConsumerWidget {
   /// Creates the screen.
   const SettingsScreen({super.key});
@@ -400,6 +401,8 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
             ModelTierSection(profile: profile),
             const _Header('British voice'),
             const VoiceSection(),
+            const _Header('Chat'),
+            const ChatSettingsSection(),
             const _Header('Your data'),
             ListTile(
               leading: const Icon(Icons.upload_file),

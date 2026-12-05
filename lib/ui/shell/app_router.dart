@@ -7,6 +7,7 @@ import '../../core/contracts/progress_repository.dart';
 import '../../core/providers.dart';
 import '../chat/chat_routes.dart';
 import '../chat/chat_screen.dart';
+import '../chat/chat_session_screen.dart';
 import '../coach/coach_hub_screen.dart';
 import '../coach/coach_routes.dart';
 import '../coach/coach_sections.dart';
@@ -61,7 +62,8 @@ Future<String?> onboardingRedirect(
 /// The app router (seeded by W0 with every route in `AppRoutes`; U1 owns it).
 /// Tabs use a stateful shell, in this order: Home, Practise, Progress, Coach, Chat,
 /// Dictionary (branch index = tab index). Settings (with Licences under it, opened from
-/// the gear on Home), Read, Results, Fix and Onboarding are full-screen.
+/// the gear on Home), Read, Results, Fix, the chat session and Onboarding are
+/// full-screen.
 /// Until onboarding is done the tab routes redirect to [AppRoutes.onboarding].
 /// The Practise tab takes an optional `?tab=library|sounds|review` query.
 /// The Coach tab's path is [coachPath] until `AppRoutes.coach` is added to the
@@ -163,6 +165,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.onboarding,
         builder: (context, state) => const OnboardingScreen(),
+      ),
+      GoRoute(
+        path: chatSessionPath,
+        builder: (context, state) => switch (state.extra) {
+          final ChatSessionArgs args => ChatSessionScreen(args: args),
+          _ => const MissingArgumentsScreen(),
+        },
       ),
       GoRoute(
         path: AppRoutes.read,

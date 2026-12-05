@@ -13,4 +13,6 @@
 - `licence_data.dart`: shipped models, dictionary, voices, content, engines and fonts,
   seeded from docs/licences.md (keep in step).
 
+The Chat section is `lib/ui/chat/chat_settings_section.dart`.
+
 Tests: `test/ui/settings/`; goldens in `test/ui/goldens/settings_golden_test.dart`.

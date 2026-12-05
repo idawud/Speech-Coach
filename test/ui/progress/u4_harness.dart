@@ -9,6 +9,8 @@ import 'package:speech_coach/core/fakes/fakes.dart';
 import 'package:speech_coach/core/models/models.dart';
 import 'package:speech_coach/data/coach/coach_store.dart';
 import 'package:speech_coach/core/providers.dart';
+import 'package:speech_coach/engine/chat/fakes/fake_chat_model_store.dart';
+import 'package:speech_coach/ui/chat/chat_ui_providers.dart';
 import 'package:speech_coach/ui/dictionary/word_of_day/word_of_day_scheduler.dart';
 import 'package:speech_coach/ui/settings/backup_files.dart';
 import 'package:speech_coach/ui/settings/reminder_scheduler.dart';
@@ -155,6 +157,11 @@ List<Override> overridesFor({
     wordOfDay ?? RecordingWordOfDayScheduler(),
   ),
   ...dictionaryOverrides(store: dictionaryStore),
+  // No chat models on the phone, so the only "Delete" in Settings is the
+  // full speech model's.
+  chatModelStoreProvider.overrideWith(
+    (ref) => FakeChatModelStore(downloaded: {}),
+  ),
 ];
 
 /// [child] in a [ProviderScope] with [overrides] and the app theme.

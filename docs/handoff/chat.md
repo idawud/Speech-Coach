@@ -67,3 +67,26 @@ Branch `feat/chat`. Plan: `docs/chat-plan.md`. Only Phase 1 (T1-T5) is built her
   - a measure that is "good" is never a priority, so there can be fewer than three.
 - Timing: 200 turns in about 20 ms in the test VM (about 40-45 ms with coverage
   instrumentation).
+
+## T5: chat home on fakes
+
+- `/chat` (`chat_screen.dart`): both model cards, topic chips, partner, length, mode
+  line, Start, past conversations, British voice banner. Settings has a Chat section
+  (`chat_settings_section.dart`).
+- **Start leads nowhere real.** `/chat-session` shows a placeholder saying
+  conversations are not built yet; nothing is recorded or saved (T8).
+- With real providers (not fakes) speech recognition is unavailable until phase 2,
+  so Start is disabled and says why; the download button is disabled and says
+  downloading is not available yet. The partner shows "Not available" until T11/T12.
+- Added `ChatModelStore` (`lib/engine/chat/models/`), fakes in
+  `lib/engine/chat/fakes/` (not `lib/core/fakes/`, which is frozen) and stand-ins in
+  `lib/engine/chat/unavailable.dart`. Providers: `chat_ui_providers.dart`.
+- Not here: the summary route (not registered) and opening a past conversation (T9).
+- Auto-finish and speech-pattern notes are stored but nothing reads them yet.
+- Choices: "Surprise me" is the default topic; "My topic" passes a title with no
+  `topicId` or brief, so T8 must supply its opener and follow-ups; the microphone
+  permission is asked on Start.
+- `test/ui/progress/u4_harness.dart` binds a chat model store with nothing
+  downloaded, so Settings tests keep one "Delete" button.
+- Goldens to regenerate on Linux: `home`, `home_empty` (T1), `settings_phone`,
+  `settings_tablet` (T5).

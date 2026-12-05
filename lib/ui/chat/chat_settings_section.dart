@@ -1,0 +1,107 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../data/chat/chat_providers.dart';
+import '../../data/chat/chat_settings.dart';
+import '../../engine/chat/models/chat_model_store.dart';
+import 'chat_model_card.dart';
+
+/// The Chat settings shown on the Settings screen: the two models, when a turn ends
+/// by itself, the number of questions and the speech-pattern notes switch.
+class ChatSettingsSection extends ConsumerWidget {
+  /// Creates the section.
+  const ChatSettingsSection({super.key});
+
+  Future<void> _save(
+    BuildContext context,
+    WidgetRef ref,
+    ChatSettings Function(ChatSettings s) change,
+  ) async {
+    final repo = ref.read(chatSettingsRepositoryProvider);
+    final container = ProviderScope.containerOf(context, listen: false);
+    try {
+      await repo.save(change(await repo.load()));
+    } on Exception catch (e) {
+      debugPrint('Chat: settings not saved ($e).');
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text("The setting couldn't be saved. Please try again."),
+          ),
+        );
+      }
+    }
+    container.invalidate(chatSettingsProvider);
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final saved = ref.watch(chatSettingsProvider).value;
+    final settings = saved ?? ChatSettings.defaults;
+    final ready = saved != null;
+    return Column(
+      children: [
+        for (final kind in ChatModelKind.values)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+            child: ChatModelCard(kind: kind, allowDelete: true),
+          ),
+        ListTile(
+          leading: const Icon(Icons.timer_outlined),
+          title: const Text('Auto-finish after silence'),
+          trailing: DropdownButton<int>(
+            key: const Key('chat-auto-finish'),
+            value: settings.autoFinishMs,
+            underline: const SizedBox.shrink(),
+            items: [
+              for (final ms in autoFinishChoices)
+                DropdownMenuItem(
+                  value: ms,
+                  child: Text(ms == 0 ? 'Off' : '${ms ~/ 1000} s'),
+                ),
+            ],
+            onChanged: ready
+                ? (ms) {
+                    if (ms != null) {
+                      _save(context, ref, (s) => s.copyWith(autoFinishMs: ms));
+                    }
+                  }
+                : null,
+          ),
+        ),
+        ListTile(
+          leading: const Icon(Icons.format_list_numbered),
+          title: const Text('Questions per conversation'),
+          trailing: DropdownButton<int>(
+            key: const Key('chat-questions'),
+            value: settings.questions,
+            underline: const SizedBox.shrink(),
+            items: [
+              for (final n in questionChoices)
+                DropdownMenuItem(value: n, child: Text('$n')),
+            ],
+            onChanged: ready
+                ? (n) {
+                    if (n != null) {
+                      _save(context, ref, (s) => s.copyWith(questions: n));
+                    }
+                  }
+                : null,
+          ),
+        ),
+        SwitchListTile(
+          secondary: const Icon(Icons.graphic_eq),
+          title: const Text('Speech-pattern notes'),
+          subtitle: const Text(
+            'Notes about repeated sounds in a summary. Not shown yet: they '
+            'arrive in a later version, and your choice is kept.',
+          ),
+          value: settings.fluencyNotes,
+          onChanged: ready
+              ? (v) => _save(context, ref, (s) => s.copyWith(fluencyNotes: v))
+              : null,
+        ),
+      ],
+    );
+  }
+}

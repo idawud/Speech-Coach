@@ -1,0 +1,75 @@
+import 'dart:math';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/providers.dart';
+import '../../engine/chat/asr/speech_transcriber.dart';
+import '../../engine/chat/fakes/fake_chat_model_store.dart';
+import '../../engine/chat/fakes/fake_conversation_model.dart';
+import '../../engine/chat/fakes/fake_speech_transcriber.dart';
+import '../../engine/chat/llm/conversation_model.dart';
+import '../../engine/chat/models/chat_model_store.dart';
+import '../../engine/chat/unavailable.dart';
+
+/// How well this phone can run the conversation model.
+enum PartnerSupport {
+  /// Fine.
+  recommended,
+
+  /// It works, but replies may take a while.
+  maySlow,
+
+  /// It cannot be used.
+  notAvailable,
+}
+
+/// Speech recognition. Not built yet outside fakes (task T7).
+final speechTranscriberProvider = Provider<SpeechTranscriber>(
+  (ref) =>
+      useFakes ? FakeSpeechTranscriber() : const UnavailableSpeechTranscriber(),
+);
+
+/// The conversation model. Not built yet outside fakes (task T11).
+final conversationModelProvider = Provider<ConversationModel>(
+  (ref) =>
+      useFakes ? FakeConversationModel() : const UnavailableConversationModel(),
+);
+
+/// The model downloads. Not built yet outside fakes (task T6).
+final chatModelStoreProvider = Provider<ChatModelStore>(
+  (ref) => useFakes
+      ? FakeChatModelStore(downloaded: ChatModelKind.values.toSet())
+      : const UnavailableChatModelStore(),
+);
+
+/// What this phone supports. Real device gating comes with task T12.
+final partnerSupportProvider = Provider<PartnerSupport>(
+  (ref) => useFakes ? PartnerSupport.recommended : PartnerSupport.notAvailable,
+);
+
+/// A model's state now, then every change.
+final chatModelStatusProvider =
+    StreamProvider.family<ChatModelStatus, ChatModelKind>((ref, kind) async* {
+      final store = ref.watch(chatModelStoreProvider);
+      yield store.status(kind);
+      yield* store.changes.where((s) => s.kind == kind);
+    });
+
+/// Whether speech recognition can be used; rechecked when its download changes.
+final speechAvailableProvider = FutureProvider<bool>((ref) {
+  ref.watch(
+    chatModelStatusProvider(ChatModelKind.asr).select((s) => s.value?.state),
+  );
+  return ref.watch(speechTranscriberProvider).isAvailable();
+}, retry: (_, _) => null);
+
+/// Whether the conversation model can be used.
+final partnerAvailableProvider = FutureProvider<bool>((ref) {
+  ref.watch(
+    chatModelStatusProvider(ChatModelKind.llm).select((s) => s.value?.state),
+  );
+  return ref.watch(conversationModelProvider).isAvailable();
+}, retry: (_, _) => null);
+
+/// Picks the "Surprise me" topic. Tests override it with a seeded one.
+final chatRandomProvider = Provider<Random>((ref) => Random());

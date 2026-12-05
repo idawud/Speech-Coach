@@ -11,6 +11,9 @@ import 'package:speech_coach/core/fakes/fakes.dart';
 import 'package:speech_coach/core/models/models.dart';
 import 'package:speech_coach/ui/chat/chat_routes.dart';
 import 'package:speech_coach/ui/chat/chat_screen.dart';
+import 'package:speech_coach/ui/chat/chat_session_screen.dart';
+import 'package:speech_coach/data/chat/chat_records.dart';
+import 'package:speech_coach/engine/chat/llm/conversation_model.dart';
 import 'package:speech_coach/ui/coach/coach_routes.dart';
 import 'package:speech_coach/ui/coach/coach_hub_screen.dart';
 import 'package:speech_coach/ui/dictionary/dictionary_providers.dart';
@@ -28,6 +31,7 @@ import 'package:speech_coach/ui/settings/licences_screen.dart';
 import 'package:speech_coach/ui/settings/settings_screen.dart';
 import 'package:speech_coach/ui/shell/app_router.dart';
 
+import '../chat/chat_harness.dart';
 import '../dictionary/dictionary_harness.dart';
 import 'harness.dart';
 
@@ -36,7 +40,11 @@ class _MockProgress extends Mock implements ProgressRepository {}
 void main() {
   Future<GoRouter> pumpApp(WidgetTester tester, Seeded s) async {
     final container = ProviderContainer(
-      overrides: [...s.overrides, ...dictionaryOverrides()],
+      overrides: [
+        ...s.overrides,
+        ...dictionaryOverrides(),
+        chatContentOverride(),
+      ],
     );
     addTearDown(container.dispose);
     await tester.pumpWidget(
@@ -161,6 +169,8 @@ void main() {
       400,
       scrollable: find.byType(Scrollable).first,
     );
+    // The last scroll-into-view needs a frame before the row can be tapped.
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Licences'));
     await tester.pumpAndSettle();
     expect(find.byType(LicencesScreen), findsOneWidget);
@@ -314,12 +324,34 @@ void main() {
     router.go(AppRoutes.licences);
     await tester.pumpAndSettle();
     expect(find.byType(LicencesScreen), findsOneWidget);
+
+    router.go(chatPath);
+    await tester.pumpAndSettle();
+    unawaited(
+      router.push(
+        chatSessionPath,
+        extra: const ChatSessionArgs(
+          topicTitle: 'Build or buy',
+          persona: Persona.boardMember,
+          questions: 5,
+          mode: ChatMode.scripted,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(ChatSessionScreen), findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
   });
 
   testWidgets('routes without arguments show a way back home', (tester) async {
     final s = await seedEmpty();
     final router = await pumpApp(tester, s);
-    for (final path in [AppRoutes.read, AppRoutes.results, AppRoutes.fix]) {
+    for (final path in [
+      AppRoutes.read,
+      AppRoutes.results,
+      AppRoutes.fix,
+      chatSessionPath,
+    ]) {
       router.go(path);
       await tester.pumpAndSettle();
       expect(find.byType(MissingArgumentsScreen), findsOneWidget);
