@@ -4,6 +4,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:speech_coach/data/chat/chat_content.dart';
+import 'package:speech_coach/engine/chat/analysis/lexicons.dart';
+import 'package:speech_coach/engine/chat/analysis/tokens.dart';
 
 const _folder = 'assets/content/chat';
 
@@ -112,12 +114,33 @@ void main() {
     }
   });
 
-  test('the six technique cards are there', () {
+  test('the confidence example holds no phrase counted as a hedge', () {
+    final card = content.resources.singleWhere(
+      (r) => r.id == 'technique-stated-confidence',
+    );
+    // The last quoted sentence is the example to copy.
+    final example = RegExp('"([^"]+)"')
+        .allMatches(card.description)
+        .last
+        .group(1)!;
+    expect(example, contains('because'));
+    expect(hedges.find(tokenize(example)), isEmpty, reason: example);
+  });
+
+  test('the intensifier tip points at a card about intensifiers', () {
+    final tip = content.tips.singleWhere((t) => t.id == 'tip-intensifiers');
+    expect(
+      content.resourcesFor(tip).expand((r) => r.tags),
+      contains('intensifiers'),
+    );
+  });
+
+  test('the seven technique cards are there', () {
     expect(
       content.resources
           .where((r) => r.kind == ChatResourceKind.technique)
           .length,
-      6,
+      7,
     );
   });
 

@@ -36,15 +36,33 @@ class ChatModelCard extends ConsumerWidget {
           'prepared questions.',
   };
 
-  Future<void> _download(BuildContext context, WidgetRef ref) async {
+  /// Runs a store action, showing what went wrong (or [failed]) if it throws.
+  Future<void> _attempt(
+    BuildContext context,
+    Future<void> Function() action,
+    String failed,
+  ) async {
     try {
-      await ref.read(chatModelStoreProvider).download(kind);
-    } on ChatModelException catch (e) {
+      await action();
+    } on Exception catch (e) {
+      debugPrint('Chat: model action failed ($e).');
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(e.message)));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e is ChatModelException ? e.message : failed)),
+      );
     }
   }
+
+  /// The error may bring its own full stop.
+  static String _failure(String? error) => error == null
+      ? 'The download failed.'
+      : 'The download failed: ${error.replaceFirst(RegExp(r'\.+$'), '')}.';
+
+  Future<void> _download(BuildContext context, WidgetRef ref) => _attempt(
+    context,
+    () => ref.read(chatModelStoreProvider).download(kind),
+    "The download couldn't be started. Please try again.",
+  );
 
   Future<void> _delete(BuildContext context, WidgetRef ref) async {
     final store = ref.read(chatModelStoreProvider);
@@ -65,7 +83,12 @@ class ChatModelCard extends ConsumerWidget {
         ],
       ),
     );
-    if (ok == true) await store.delete(kind);
+    if (ok != true || !context.mounted) return;
+    await _attempt(
+      context,
+      () => store.delete(kind),
+      "The model couldn't be deleted. Please try again.",
+    );
   }
 
   @override
@@ -119,11 +142,7 @@ class ChatModelCard extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (failed)
-            _Line(
-              Icons.error_outline,
-              'The download failed'
-              '${status.error == null ? '.' : ': ${status.error}.'}',
-            )
+            _Line(Icons.error_outline, _failure(status.error))
           else
             const _Line(Icons.download_for_offline_outlined, 'Not downloaded'),
           const SizedBox(height: 8),
@@ -200,7 +219,10 @@ class ChatModelCard extends ConsumerWidget {
         Text(label),
         const SizedBox(height: 8),
         // No endless animation while waiting.
-        LinearProgressIndicator(value: waiting ? 0 : fraction),
+        LinearProgressIndicator(
+          value: waiting ? 0 : fraction,
+          semanticsLabel: '$_title download',
+        ),
         Align(
           alignment: Alignment.centerRight,
           child: TextButton(

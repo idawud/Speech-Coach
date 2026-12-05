@@ -140,9 +140,20 @@
       "title": "State your confidence",
       "kind": "technique",
       "url": null,
-      "description": "Replace a stack of \"maybe\" and \"I think\" with one clear statement of how sure you are and why: \"I'm fairly confident, about seven in ten, because we have only tested it on one site.\" Then give the recommendation without further softening.",
+      "description": "Replace a stack of \"maybe\" and \"I think\" with one clear statement of how sure you are and why: \"I am about seven in ten sure of this, because we have only tested it on one site.\" Then give the recommendation without further softening.",
       "tags": [
         "hedges"
+      ],
+      "region": "any"
+    },
+    {
+      "id": "technique-show-evidence",
+      "title": "Swap the adjective for the evidence",
+      "kind": "technique",
+      "url": null,
+      "description": "When you want to stress a point, give the thing that made you believe it: a number, a before and after, or one case. \"The build takes nine minutes, and it took three in March\" needs no word to push it. If you have no evidence to hand, state the plain adjective once.",
+      "tags": [
+        "intensifiers"
       ],
       "region": "any"
     },

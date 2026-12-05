@@ -10,7 +10,7 @@ import 'drift_chat_repository.dart';
 /// Saved conversations: `chat.sqlite`, opened on first use (in memory with fakes).
 final chatRepositoryProvider = Provider<ChatRepository>((ref) {
   final repo = useFakes ? InMemoryChatRepository() : DriftChatRepository.open();
-  ref.onDispose(repo.close);
+  ref.onDispose(() => repo.close().ignore());
   return repo;
 });
 
@@ -32,13 +32,12 @@ final chatSettingsProvider = FutureProvider<ChatSettings>(
   retry: (_, _) => null,
 );
 
-/// Ticks after every Chat write.
-final chatChangesProvider = StreamProvider<void>(
-  (ref) => ref.watch(chatRepositoryProvider).changes,
-);
-
 /// The saved conversations, newest first, refreshed after every write.
 final chatHistoryProvider = FutureProvider<List<ChatSessionRecord>>((ref) {
-  ref.watch(chatChangesProvider);
-  return ref.watch(chatRepositoryProvider).sessions();
+  final repo = ref.watch(chatRepositoryProvider);
+  // Not a watched stream provider: two ticks in a row are equal values, which
+  // would not rebuild this a second time.
+  final changes = repo.changes.listen((_) => ref.invalidateSelf());
+  ref.onDispose(changes.cancel);
+  return repo.sessions();
 }, retry: (_, _) => null);

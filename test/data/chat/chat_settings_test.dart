@@ -12,6 +12,21 @@ import 'package:speech_coach/engine/chat/llm/conversation_model.dart';
 
 import 'chat_samples.dart';
 
+/// Writes after a turn of the event loop, and can be made to fail.
+class _SlowStore extends InMemoryCoachStore {
+  int failures = 0;
+
+  @override
+  Future<void> write(String key, Map<String, Object?> value) async {
+    await Future<void>.delayed(Duration.zero);
+    if (failures > 0) {
+      failures--;
+      throw Exception('disk full');
+    }
+    await super.write(key, value);
+  }
+}
+
 void main() {
   test('defaults are 3 s, 5 questions, board member, notes on', () async {
     final settings = await ChatSettingsRepository(InMemoryCoachStore()).load();
@@ -77,6 +92,40 @@ void main() {
     expect(base.copyWith(fluencyNotes: false).fluencyNotes, isFalse);
   });
 
+  group('update', () {
+    test('changes made at the same time are all kept', () async {
+      final repo = ChatSettingsRepository(_SlowStore());
+      await Future.wait([
+        repo.update((s) => s.copyWith(questions: 8)),
+        repo.update((s) => s.copyWith(autoFinishMs: 0)),
+        repo.update((s) => s.copyWith(fluencyNotes: false)),
+      ]);
+      expect(
+        await repo.load(),
+        const ChatSettings(questions: 8, autoFinishMs: 0, fluencyNotes: false),
+      );
+    });
+
+    test('a failed change does not stop the next', () async {
+      final store = _SlowStore()..failures = 1;
+      final repo = ChatSettingsRepository(store);
+      final first = repo.update((s) => s.copyWith(questions: 8));
+      final failed = expectLater(first, throwsException);
+      final second = await repo.update((s) => s.copyWith(questions: 3));
+      await failed;
+      expect(second.questions, 3);
+      expect((await repo.load()).questions, 3);
+    });
+
+    test('clear waits for a change under way', () async {
+      final repo = ChatSettingsRepository(_SlowStore());
+      final change = repo.update((s) => s.copyWith(questions: 8));
+      await repo.clear();
+      await change;
+      expect(await repo.load(), ChatSettings.defaults);
+    });
+  });
+
   group('providers', () {
     test('use in-memory stores with fakes', () async {
       final container = ProviderContainer();
@@ -104,6 +153,32 @@ void main() {
       final store = container.read(chatStoreProvider) as JsonFileCoachStore;
       expect(store.fileName, 'chat_store.json');
     });
+
+    test(
+      'history follows every write and delete, not only the first',
+      () async {
+        final container = ProviderContainer();
+        addTearDown(container.dispose);
+        final sub = container.listen(chatHistoryProvider, (_, _) {});
+        addTearDown(sub.close);
+        final repo = container.read(chatRepositoryProvider);
+        Future<int> length() async {
+          await pumpEventQueue();
+          return (await container.read(chatHistoryProvider.future)).length;
+        }
+
+        expect(await length(), 0);
+        final ids = <int>[];
+        for (var n = 1; n <= 3; n++) {
+          ids.add(await repo.saveSession(sampleSession(), sampleTurns));
+          expect(await length(), n);
+        }
+        for (var n = 2; n >= 0; n--) {
+          await repo.deleteSession(ids[n]);
+          expect(await length(), n);
+        }
+      },
+    );
 
     test('history refreshes after a write', () async {
       final container = ProviderContainer();

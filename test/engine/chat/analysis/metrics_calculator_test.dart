@@ -5,6 +5,7 @@ import 'package:speech_coach/core/models/segment.dart';
 import 'package:speech_coach/engine/chat/analysis/bands.dart';
 import 'package:speech_coach/engine/chat/analysis/metrics.dart';
 import 'package:speech_coach/engine/chat/analysis/metrics_calculator.dart';
+import 'package:speech_coach/engine/chat/analysis/tokens.dart';
 import 'package:speech_coach/engine/chat/asr/speech_transcriber.dart';
 
 import 'turns.dart';
@@ -61,6 +62,42 @@ void main() {
       expect(m.spanMs, 0);
       expect(m.regionWordCounts, [0]);
     });
+  });
+
+  // A second answer with words but no timed speech must not move any rate over
+  // time.
+  group('an untimed answer', () {
+    final timed = turn(
+      ['one two three four five six'],
+      speech: [(0, 1000), (2500, 3000)],
+    );
+    final untimed = turn(['seven eight nine ten'], speech: []);
+    final session = analyseSession([timed, untimed]).session;
+
+    for (final (name, value, expected) in [
+      ('words', session.words, 10),
+      ('turns', session.turns, 2),
+      ('wpm', session.wpm, 120),
+      ('pauses a minute', session.pausesPerMin, 20),
+      ('long pauses a minute', session.longPausesPerMin, 20),
+      ('mean answer seconds', session.meanAnswerSec, 3),
+    ]) {
+      test(name, () => expect(value, closeTo(expected, 1e-9)));
+    }
+  });
+
+  test('apostrophes used as quotation marks are not part of a word', () {
+    expect(tokenize("'basically' ' i'm done '' ’so’"), [
+      'basically',
+      "i'm",
+      'done',
+      'so',
+    ]);
+    expect(
+      measureTurn(turn(["It is 'basically' done"], speech: [(0, 1000)]))
+          .lexicalFillers,
+      1,
+    );
   });
 
   group('type-token ratio', () {

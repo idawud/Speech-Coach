@@ -3,11 +3,19 @@ library;
 
 final RegExp _token = RegExp(r"[a-z0-9']+");
 
+/// Apostrophes used as quotation marks, at either end of a run.
+final RegExp _outerQuotes = RegExp(r"^'+|'+$");
+
+/// [word] without them. Most words have none, so look before replacing.
+String _unquoted(String word) => word.startsWith("'") || word.endsWith("'")
+    ? word.replaceAll(_outerQuotes, '')
+    : word;
+
 /// The words of [text]: lower case, curly apostrophes straightened, then runs of
-/// letters, digits and apostrophes.
+/// letters, digits and apostrophes, without apostrophes at either end.
 List<String> tokenize(String text) => [
   for (final m in _token.allMatches(text.toLowerCase().replaceAll('’', "'")))
-    m[0]!,
+    if (_unquoted(m[0]!) case final word when word.isNotEmpty) word,
 ];
 
 /// Tokens `[start, end)` of a turn.
