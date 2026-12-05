@@ -18,7 +18,7 @@ String greetingFor(DateTime now) => now.hour < 12
     : 'Good evening';
 
 /// Home: greeting, level and progress, streak and today's minutes, "Start today's
-/// passage", weak sounds (top 3) and words due for review.
+/// passage", weak sounds (top 3) and words due for review. The gear opens Settings.
 class HomeScreen extends ConsumerWidget {
   /// Creates the screen.
   const HomeScreen({super.key});
@@ -27,7 +27,16 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final data = ref.watch(homeDataProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Speech Coach')),
+      appBar: AppBar(
+        title: const Text('Speech Coach'),
+        actions: [
+          IconButton(
+            tooltip: 'Settings',
+            icon: const Icon(Icons.settings_outlined),
+            onPressed: () => context.push<void>(AppRoutes.settings).ignore(),
+          ),
+        ],
+      ),
       body: switch (data) {
         AsyncValue(:final HomeData value) => _HomeBody(data: value),
         AsyncValue(error: != null) => MessageView.error(

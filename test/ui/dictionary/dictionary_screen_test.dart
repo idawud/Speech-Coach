@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:speech_coach/core/fakes/fakes.dart';
 import 'package:speech_coach/core/providers.dart';
 import 'package:speech_coach/data/coach/coach_store.dart';
@@ -178,6 +179,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('settings stub'), findsOneWidget);
     expect(find.byType(DictionaryScreen), findsNothing);
+
+    // Pushed, not switched to: back returns to the Dictionary.
+    final context = tester.element(find.text('settings stub'));
+    GoRouter.of(context).pop();
+    await tester.pumpAndSettle();
+    expect(find.byType(DictionaryScreen), findsOneWidget);
   });
 
   testWidgets('hides the card without any candidates', (tester) async {
