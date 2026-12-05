@@ -6,33 +6,35 @@ import '../../data/chat/chat_settings.dart';
 import '../../engine/chat/models/chat_model_store.dart';
 import 'chat_model_card.dart';
 
+/// Saves one change to the Chat settings, saying so if it fails, and rereads
+/// them.
+Future<void> saveChatSettings(
+  BuildContext context,
+  WidgetRef ref,
+  ChatSettings Function(ChatSettings s) change,
+) async {
+  final repo = ref.read(chatSettingsRepositoryProvider);
+  final container = ProviderScope.containerOf(context, listen: false);
+  try {
+    await repo.update(change);
+  } on Exception catch (e) {
+    debugPrint('Chat: settings not saved ($e).');
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text("The setting couldn't be saved. Please try again."),
+        ),
+      );
+    }
+  }
+  container.invalidate(chatSettingsProvider);
+}
+
 /// The Chat settings shown on the Settings screen: the two models, when a turn ends
 /// by itself, the number of questions and the speech-pattern notes switch.
 class ChatSettingsSection extends ConsumerWidget {
   /// Creates the section.
   const ChatSettingsSection({super.key});
-
-  Future<void> _save(
-    BuildContext context,
-    WidgetRef ref,
-    ChatSettings Function(ChatSettings s) change,
-  ) async {
-    final repo = ref.read(chatSettingsRepositoryProvider);
-    final container = ProviderScope.containerOf(context, listen: false);
-    try {
-      await repo.save(change(await repo.load()));
-    } on Exception catch (e) {
-      debugPrint('Chat: settings not saved ($e).');
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text("The setting couldn't be saved. Please try again."),
-          ),
-        );
-      }
-    }
-    container.invalidate(chatSettingsProvider);
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -63,7 +65,11 @@ class ChatSettingsSection extends ConsumerWidget {
             onChanged: ready
                 ? (ms) {
                     if (ms != null) {
-                      _save(context, ref, (s) => s.copyWith(autoFinishMs: ms));
+                      saveChatSettings(
+                        context,
+                        ref,
+                        (s) => s.copyWith(autoFinishMs: ms),
+                      );
                     }
                   }
                 : null,
@@ -83,7 +89,11 @@ class ChatSettingsSection extends ConsumerWidget {
             onChanged: ready
                 ? (n) {
                     if (n != null) {
-                      _save(context, ref, (s) => s.copyWith(questions: n));
+                      saveChatSettings(
+                        context,
+                        ref,
+                        (s) => s.copyWith(questions: n),
+                      );
                     }
                   }
                 : null,
@@ -98,7 +108,11 @@ class ChatSettingsSection extends ConsumerWidget {
           ),
           value: settings.fluencyNotes,
           onChanged: ready
-              ? (v) => _save(context, ref, (s) => s.copyWith(fluencyNotes: v))
+              ? (v) => saveChatSettings(
+                  context,
+                  ref,
+                  (s) => s.copyWith(fluencyNotes: v),
+                )
               : null,
         ),
       ],

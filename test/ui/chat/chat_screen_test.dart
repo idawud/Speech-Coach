@@ -12,10 +12,13 @@ import 'package:speech_coach/data/chat/chat_content_repository.dart';
 import 'package:speech_coach/data/chat/chat_providers.dart';
 import 'package:speech_coach/data/chat/chat_records.dart';
 import 'package:speech_coach/data/chat/chat_settings.dart';
+import 'package:speech_coach/data/coach/coach_store.dart';
 import 'package:speech_coach/engine/chat/analysis/metrics_calculator.dart';
+import 'package:speech_coach/engine/chat/fakes/fake_chat_model_store.dart';
 import 'package:speech_coach/engine/chat/llm/conversation_model.dart';
 import 'package:speech_coach/engine/chat/models/chat_model_store.dart';
 import 'package:speech_coach/ui/chat/chat_history_list.dart';
+import 'package:speech_coach/ui/chat/chat_model_card.dart';
 import 'package:speech_coach/ui/chat/chat_routes.dart';
 import 'package:speech_coach/ui/chat/chat_screen.dart';
 import 'package:speech_coach/ui/chat/chat_session_screen.dart';
@@ -29,6 +32,58 @@ class _BrokenRecorder extends FakeAudioRecorder {
   @override
   Future<MicPermission> checkPermission() =>
       Future.error(Exception('plug-in failed'));
+}
+
+class _SlowRecorder extends FakeAudioRecorder {
+  int checks = 0;
+
+  @override
+  Future<MicPermission> checkPermission() async {
+    checks++;
+    await Future<void>.delayed(const Duration(seconds: 1));
+    return super.checkPermission();
+  }
+}
+
+class _SlowStore extends InMemoryCoachStore {
+  @override
+  Future<void> write(String key, Map<String, Object?> value) async {
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    await super.write(key, value);
+  }
+}
+
+class _FullStore extends InMemoryCoachStore {
+  @override
+  Future<void> write(String key, Map<String, Object?> value) =>
+      Future.error(Exception('disk full'));
+}
+
+class _BrokenModels extends FakeChatModelStore {
+  _BrokenModels(Set<ChatModelKind> downloaded) : super(downloaded: downloaded);
+
+  @override
+  Future<void> download(ChatModelKind kind, {bool requireWifi = true}) =>
+      Future.error(Exception('socket closed'));
+
+  @override
+  Future<void> delete(ChatModelKind kind) =>
+      Future.error(Exception('file in use'));
+}
+
+/// The model finishes just after its state is first read.
+class _ChangesOnRead extends FakeChatModelStore {
+  bool _done = false;
+
+  @override
+  ChatModelStatus status(ChatModelKind kind) {
+    final now = super.status(kind);
+    if (!_done) {
+      _done = true;
+      emit(kind, ChatDownloadState.downloaded);
+    }
+    return now;
+  }
 }
 
 class _Content implements ChatContentRepository {
@@ -350,6 +405,138 @@ void main() {
     await tap(tester, _start);
     expect(started.single.persona, Persona.curiousColleague);
     expect(started.single.questions, 8);
+  });
+
+  testWidgets('a second tap on Start before the rebuild does nothing', (
+    tester,
+  ) async {
+    final recorder = _SlowRecorder();
+    await pump(tester, ChatFakes()..recorder = recorder);
+    await tester.tap(_start);
+    await tester.tap(_start);
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    expect(recorder.checks, 1);
+    expect(started, hasLength(1));
+  });
+
+  testWidgets('two quick choices are both kept', (tester) async {
+    final fakes = ChatFakes()..store = _SlowStore();
+    await pump(tester, fakes);
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Curious colleague'));
+    await tester.tap(find.text('8'));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    final saved = await ChatSettingsRepository(fakes.store).load();
+    expect(saved.persona, Persona.curiousColleague);
+    expect(saved.questions, 8);
+  });
+
+  testWidgets('says when a choice cannot be saved', (tester) async {
+    await pump(tester, ChatFakes()..store = _FullStore());
+    await tap(tester, find.text('8'));
+    expect(
+      find.text("The setting couldn't be saved. Please try again."),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('the unlabelled controls are named for screen readers', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    final fakes = ChatFakes();
+    await pump(tester, fakes);
+    expect(
+      find.bySemanticsLabel(RegExp('Number of questions')),
+      findsOneWidget,
+    );
+    await tap(tester, find.widgetWithText(ChoiceChip, 'AI'));
+    expect(find.bySemanticsLabel(RegExp('Chosen topic')), findsOneWidget);
+
+    fakes.models.emit(ChatModelKind.asr, ChatDownloadState.downloading);
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator))
+          .semanticsLabel,
+      'Speech recognition model download',
+    );
+    handle.dispose();
+  });
+
+  testWidgets('a download error with a full stop is not doubled', (
+    tester,
+  ) async {
+    final fakes = ChatFakes(downloaded: {ChatModelKind.llm});
+    await pump(tester, fakes);
+    fakes.models.emit(
+      ChatModelKind.asr,
+      ChatDownloadState.failed,
+      error: 'There is no space left.',
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.text('The download failed: There is no space left.'),
+      findsOneWidget,
+    );
+  });
+
+  for (final (name, downloaded, button, message) in [
+    (
+      'download',
+      <ChatModelKind>{},
+      'Download over Wi-Fi (160 MB)',
+      "The download couldn't be started. Please try again.",
+    ),
+    (
+      'delete',
+      {ChatModelKind.asr},
+      'Delete',
+      "The model couldn't be deleted. Please try again.",
+    ),
+  ]) {
+    testWidgets('any failure of a model $name shows a message', (tester) async {
+      tallView(tester);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            chatModelStoreProvider.overrideWithValue(_BrokenModels(downloaded)),
+            speechTranscriberProvider.overrideWithValue(
+              ChatFakes(downloaded: downloaded).speech,
+            ),
+          ],
+          child: const MaterialApp(
+            home: Scaffold(
+              body: ChatModelCard(kind: ChatModelKind.asr, allowDelete: true),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tap(tester, find.text(button));
+      if (name == 'delete') await tap(tester, find.text('Delete').last);
+      expect(find.text(message), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  test('a model change right after the first read is not lost', () async {
+    final container = ProviderContainer(
+      overrides: [chatModelStoreProvider.overrideWithValue(_ChangesOnRead())],
+    );
+    addTearDown(container.dispose);
+    final states = <ChatDownloadState>[];
+    final sub = container.listen(chatModelStatusProvider(ChatModelKind.asr), (
+      _,
+      next,
+    ) {
+      if (next.value case final status?) states.add(status.state);
+    }, fireImmediately: true);
+    addTearDown(sub.close);
+    await pumpEventQueue();
+    expect(states.last, ChatDownloadState.downloaded);
   });
 
   testWidgets('a failing permission check shows a message', (tester) async {

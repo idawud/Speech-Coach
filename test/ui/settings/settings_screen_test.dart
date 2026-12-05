@@ -9,14 +9,23 @@ import 'package:speech_coach/core/contracts/navigation.dart';
 import 'package:speech_coach/core/fakes/fakes.dart';
 import 'package:speech_coach/core/models/models.dart';
 import 'package:speech_coach/core/providers.dart';
+import 'package:speech_coach/data/chat/chat_providers.dart';
+import 'package:speech_coach/data/chat/chat_repository.dart';
+import 'package:speech_coach/data/chat/chat_settings.dart';
 import 'package:speech_coach/data/coach/coach_store.dart';
 import 'package:speech_coach/data/dictionary/word_of_day_settings.dart';
 import 'package:speech_coach/ui/settings/licences_screen.dart';
 import 'package:speech_coach/ui/settings/settings_providers.dart';
 import 'package:speech_coach/ui/settings/settings_screen.dart';
 
+import '../../data/chat/chat_samples.dart';
 import '../dictionary/word_of_day/recording_word_of_day_scheduler.dart';
 import '../progress/u4_harness.dart';
+
+class _StuckChatRepository extends InMemoryChatRepository {
+  @override
+  Future<void> deleteAll() => Future.error(Exception('database locked'));
+}
 
 Future<void> tall(WidgetTester tester) async {
   tester.view.physicalSize = const Size(600, 3200);
@@ -520,6 +529,66 @@ void main() {
       await tester.pumpAndSettle();
       expect((await profile(tester)).level, 1);
       expect(find.text('All your data was deleted.'), findsOneWidget);
+    });
+  });
+
+  group('delete all data and Chat', () {
+    Future<void> deleteAll(
+      WidgetTester tester,
+      ChatRepository history,
+      CoachStore store,
+    ) async {
+      await tall(tester);
+      await tester.runAsync(
+        () => repo.saveProfile(const UserProfile(level: 3)),
+      );
+      await tester.pumpWidget(
+        testApp(
+          const SettingsScreen(),
+          overrides: [
+            ...overridesFor(repo: repo),
+            chatRepositoryProvider.overrideWithValue(history),
+            chatStoreProvider.overrideWithValue(store),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('8'), findsOneWidget);
+      await tester.tap(find.text('Delete all data'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete everything'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('removes conversations and chat settings', (tester) async {
+      final history = InMemoryChatRepository();
+      final store = InMemoryCoachStore();
+      await history.saveSession(sampleSession(), sampleTurns);
+      await ChatSettingsRepository(store)
+          .save(const ChatSettings(questions: 8));
+      await deleteAll(tester, history, store);
+
+      expect(await history.sessions(), isEmpty);
+      expect(await ChatSettingsRepository(store).load(), ChatSettings.defaults);
+      // The section rereads the settings, so the question count is the default.
+      expect(find.text('8'), findsNothing);
+      expect(find.text('All your data was deleted.'), findsOneWidget);
+    });
+
+    testWidgets('does not claim success when conversations stay', (
+      tester,
+    ) async {
+      final store = InMemoryCoachStore();
+      await ChatSettingsRepository(store)
+          .save(const ChatSettings(questions: 8));
+      await deleteAll(tester, _StuckChatRepository(), store);
+
+      expect(
+        find.text("Your conversations couldn't be deleted. Please try again."),
+        findsOneWidget,
+      );
+      expect(find.text('All your data was deleted.'), findsNothing);
+      expect((await profile(tester)).level, 3);
     });
   });
 

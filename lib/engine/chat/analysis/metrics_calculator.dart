@@ -129,7 +129,14 @@ SessionAnalysis analyseSession(List<TurnInput> inputs, {int partnerWords = 0}) {
   double ratio(num part, num whole) => whole == 0 ? 0 : part / whole;
 
   final words = tokens.length;
-  final spanMs = total((t) => t.spanMs);
+  // Rates over time use only answers whose speech was timed, above and below.
+  final timed = [
+    for (final t in turns)
+      if (t.spanMs > 0) t,
+  ];
+  int timedTotal(int Function(TurnMetrics t) of) =>
+      timed.fold(0, (sum, t) => sum + of(t));
+  final spanMs = timedTotal((t) => t.spanMs);
   double per100(int count) => ratio(count * 100, words);
   double perMinute(num count) =>
       ratio(count * Duration.millisecondsPerMinute, spanMs);
@@ -140,15 +147,15 @@ SessionAnalysis analyseSession(List<TurnInput> inputs, {int partnerWords = 0}) {
       turns: turns.length,
       words: words,
       speakingMs: total((t) => t.speakingMs),
-      wpm: perMinute(words),
-      pausesPerMin: perMinute(total((t) => t.pauses.length)),
+      wpm: perMinute(timedTotal((t) => t.words)),
+      pausesPerMin: perMinute(timedTotal((t) => t.pauses.length)),
       longPausesPerMin: perMinute(
-        total((t) => t.pauses.where((p) => p >= longPauseMs).length),
+        timedTotal((t) => t.pauses.where((p) => p >= longPauseMs).length),
       ),
       fillersPer100: per100(total((t) => t.vocalFillers + t.lexicalFillers)),
       hedgesPer100: per100(total((t) => t.hedges)),
       repetitionsPer100: per100(total((t) => t.repetitions)),
-      meanAnswerSec: ratio(spanMs / 1000, turns.length),
+      meanAnswerSec: ratio(spanMs / 1000, timed.length),
       maxRegionWords: turns.fold(
         0,
         (most, t) => t.regionWordCounts.fold(most, max),

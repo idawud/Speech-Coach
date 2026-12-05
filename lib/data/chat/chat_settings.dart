@@ -100,6 +100,16 @@ class ChatSettingsRepository {
 
   final CoachStore _store;
 
+  /// Tail of the queue of changes; each waits for the one before it.
+  Future<void> _queue = Future<void>.value();
+
+  Future<T> _enqueue<T>(Future<T> Function() action) {
+    final next = _queue.then((_) => action());
+    // A failed change must not stop later ones.
+    _queue = next.then<void>((_) {}, onError: (Object _) {});
+    return next;
+  }
+
   /// The saved settings, or [ChatSettings.defaults].
   Future<ChatSettings> load() async {
     final json = await _store.read(key);
@@ -110,6 +120,15 @@ class ChatSettingsRepository {
   Future<void> save(ChatSettings settings) =>
       _store.write(key, settings.toJson());
 
-  /// Forgets every Chat setting.
-  Future<void> clear() => _store.clear();
+  /// Loads, applies [change] and saves, after any change already under way, so
+  /// that two quick changes cannot overwrite each other. Returns what was saved.
+  Future<ChatSettings> update(ChatSettings Function(ChatSettings s) change) =>
+      _enqueue(() async {
+        final settings = change(await load());
+        await save(settings);
+        return settings;
+      });
+
+  /// Forgets every Chat setting, after any change already under way.
+  Future<void> clear() => _enqueue(_store.clear);
 }

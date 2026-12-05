@@ -21,7 +21,7 @@ Branch `feat/chat`. Plan: `docs/chat-plan.md`. Only Phase 1 (T1-T5) is built her
 ## T2: content
 
 - `assets/content/chat/`: 48 topics (16 per category), 8 tips (one per measure that
-  can be a priority), 14 resources (the 8 approved links, 6 technique cards). All
+  can be a priority), 15 resources (the 8 approved links, 7 technique cards). All
   text was written for this app. Not yet reviewed by a person.
 - Parser `lib/data/chat/chat_content.dart` (with the six generic probes), loader and
   providers `chat_content_repository.dart`.
@@ -41,9 +41,9 @@ Branch `feat/chat`. Plan: `docs/chat-plan.md`. Only Phase 1 (T1-T5) is built her
   (`ChatSessionRecord`, `ChatTurnRecord`) and the metrics stay JSON text in them;
   the database file is opened on first use, so the repository provider is
   synchronous; with fakes the providers use memory.
-- Chat data is **not** yet part of "Delete all data" (T10) or of export/import. In
-  Phase 1 the app can only save the chat settings, and those survive "Delete all
-  data" until T10.
+- "Delete all data" removes the conversations and Chat settings (pulled forward
+  from T10); downloaded models stay. If that fails it says so and deletes nothing
+  further. Export/import of Chat data is still T10.
 
 ## T4: analysis
 
@@ -90,3 +90,25 @@ Branch `feat/chat`. Plan: `docs/chat-plan.md`. Only Phase 1 (T1-T5) is built her
   downloaded, so Settings tests keep one "Delete" button.
 - Goldens to regenerate on Linux: `home`, `home_empty` (T1), `settings_phone`,
   `settings_tablet` (T5).
+
+## Review fixes
+
+- History now follows every write, not only the first (`chatChangesProvider` is
+  gone; `chatHistoryProvider` listens to the repository).
+- Words a minute, pauses a minute and mean answer length use only answers whose
+  speech was timed.
+- Settings changes go through `ChatSettingsRepository.update`, one at a time; both
+  screens use `saveChatSettings` and report a failed save.
+- Also: Start ignores a second tap; model download and delete failures show a
+  message; screen reader labels; quotation apostrophes are dropped from words; no
+  model status change is missed; the confidence example no longer uses a hedge;
+  `tip-intensifiers` has its own technique card.
+- No test of its own: `chatRepositoryProvider` now ignores a failing `close`.
+
+## Known measurement limits (rules unchanged)
+
+- Filler tokens also count as words, and a repeated filler as a repetition.
+- "just", "might", "fairly", "a bit", "quite", "pretty", "at my", "when i", "the
+  key", "the main" and a first-word "no" can give false positives.
+- The moving-average type-token ratio runs across answer boundaries.
+

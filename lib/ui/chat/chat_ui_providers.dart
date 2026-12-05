@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -49,10 +50,19 @@ final partnerSupportProvider = Provider<PartnerSupport>(
 
 /// A model's state now, then every change.
 final chatModelStatusProvider =
-    StreamProvider.family<ChatModelStatus, ChatModelKind>((ref, kind) async* {
+    StreamProvider.family<ChatModelStatus, ChatModelKind>((ref, kind) {
       final store = ref.watch(chatModelStoreProvider);
-      yield store.status(kind);
-      yield* store.changes.where((s) => s.kind == kind);
+      final out = StreamController<ChatModelStatus>();
+      // Listen before reading the current state, so no change falls between.
+      final changes = store.changes
+          .where((s) => s.kind == kind)
+          .listen(out.add, onError: out.addError, onDone: out.close);
+      out.add(store.status(kind));
+      ref.onDispose(() {
+        changes.cancel().ignore();
+        out.close().ignore();
+      });
+      return out.stream;
     });
 
 /// Whether speech recognition can be used; rechecked when its download changes.

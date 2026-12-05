@@ -18,6 +18,7 @@ import 'chat_history_list.dart';
 import 'chat_model_card.dart';
 import 'chat_readiness.dart';
 import 'chat_routes.dart';
+import 'chat_settings_section.dart';
 import 'chat_ui_providers.dart';
 
 /// Name of a partner.
@@ -81,16 +82,6 @@ class _ChatHomeState extends ConsumerState<_ChatHome> {
     super.dispose();
   }
 
-  Future<void> _save(ChatSettings Function(ChatSettings s) change) async {
-    final repo = ref.read(chatSettingsRepositoryProvider);
-    try {
-      await repo.save(change(await repo.load()));
-    } on Exception catch (e) {
-      debugPrint('Chat: settings not saved ($e).');
-    }
-    if (mounted) ref.invalidate(chatSettingsProvider);
-  }
-
   void _say(String message) {
     if (!mounted) return;
     ScaffoldMessenger.of(context)
@@ -127,6 +118,8 @@ class _ChatHomeState extends ConsumerState<_ChatHome> {
   }
 
   Future<void> _start(ChatSettings settings, ChatMode mode) async {
+    // A second tap can arrive before the button is rebuilt as disabled.
+    if (_starting) return;
     setState(() => _starting = true);
     try {
       final recorder = ref.read(audioRecorderProvider);
@@ -219,22 +212,33 @@ class _ChatHomeState extends ConsumerState<_ChatHome> {
                     ChoiceChip(
                       label: Text(personaLabel(p)),
                       selected: settings.persona == p,
-                      onSelected: (_) => _save((s) => s.copyWith(persona: p)),
+                      onSelected: (_) => saveChatSettings(
+                        context,
+                        ref,
+                        (s) => s.copyWith(persona: p),
+                      ),
                     ),
                 ],
               ),
             ),
             _header('Questions'),
             _section(
-              SegmentedButton<int>(
-                showSelectedIcon: false,
-                segments: [
-                  for (final n in questionChoices)
-                    ButtonSegment(value: n, label: Text('$n')),
-                ],
-                selected: {settings.questions},
-                onSelectionChanged: (v) =>
-                    _save((s) => s.copyWith(questions: v.single)),
+              Semantics(
+                container: true,
+                label: 'Number of questions',
+                child: SegmentedButton<int>(
+                  showSelectedIcon: false,
+                  segments: [
+                    for (final n in questionChoices)
+                      ButtonSegment(value: n, label: Text('$n')),
+                  ],
+                  selected: {settings.questions},
+                  onSelectionChanged: (v) => saveChatSettings(
+                    context,
+                    ref,
+                    (s) => s.copyWith(questions: v.single),
+                  ),
+                ),
               ),
             ),
             _section(
@@ -315,19 +319,23 @@ class _ChatHomeState extends ConsumerState<_ChatHome> {
     if (topic == null) return const [];
     return [
       _section(
-        DropdownButton<String>(
-          isExpanded: true,
-          value: topic.id,
-          items: [
-            for (final t in widget.content.topicsIn(_choice))
-              DropdownMenuItem(
-                value: t.id,
-                child: Text(t.title, overflow: TextOverflow.ellipsis),
-              ),
-          ],
-          onChanged: (id) {
-            if (id != null) setState(() => _picked[_choice] = id);
-          },
+        Semantics(
+          container: true,
+          label: 'Chosen topic',
+          child: DropdownButton<String>(
+            isExpanded: true,
+            value: topic.id,
+            items: [
+              for (final t in widget.content.topicsIn(_choice))
+                DropdownMenuItem(
+                  value: t.id,
+                  child: Text(t.title, overflow: TextOverflow.ellipsis),
+                ),
+            ],
+            onChanged: (id) {
+              if (id != null) setState(() => _picked[_choice] = id);
+            },
+          ),
         ),
       ),
       _section(top: 4, Text(topic.brief, style: theme.textTheme.bodyMedium)),

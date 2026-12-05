@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/contracts/navigation.dart';
 import '../../core/models/models.dart';
 import '../../core/providers.dart';
+import '../../data/chat/chat_providers.dart';
 import '../chat/chat_settings_section.dart';
 import '../dictionary/dictionary_providers.dart';
 import '../dictionary/word_of_day/word_of_day_controller.dart';
@@ -254,9 +255,9 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
     final ok = await _confirm(
       title: 'Delete all your data?',
       body:
-          'This deletes every reading, score, recording and setting on this '
-          'phone. It cannot be undone. Export your progress first if you want '
-          'a copy.',
+          'This deletes every reading, score, recording, conversation and '
+          'setting on this phone. It cannot be undone. Export your progress '
+          'first if you want a copy.',
       action: 'Delete everything',
     );
     if (!ok) return;
@@ -272,6 +273,16 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
         ref.invalidate(recentWordsProvider);
       } on Exception catch (e) {
         debugPrint('Delete all: dictionary settings not cleared ($e).');
+      }
+      try {
+        await ref.read(chatRepositoryProvider).deleteAll();
+        await ref.read(chatSettingsRepositoryProvider).clear();
+        ref.invalidate(chatSettingsProvider);
+      } on Exception catch (e) {
+        // Stop before the rest, so that trying again is still possible here.
+        debugPrint('Delete all: chat data not deleted ($e).');
+        _say("Your conversations couldn't be deleted. Please try again.");
+        return;
       }
       await ref.read(progressRepositoryProvider).deleteAll();
       _say('All your data was deleted.');
