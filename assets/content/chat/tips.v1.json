@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "tips": [
+    {
+      "id": "tip-fillers",
+      "metric": "fillers",
+      "title": "Swap fillers for silence",
+      "how": "Fillers tend to appear while you decide what comes next, most often at the start of a sentence. Decide your first few words before you open your mouth, and let the gap between sentences be silent.",
+      "drill": "Answer one question for 60 seconds. Each time you feel an \"um\" coming, close your lips and count one silently before you carry on.",
+      "resourceIds": [
+        "technique-pause",
+        "technique-count-fillers",
+        "toastmasters-club"
+      ]
+    },
+    {
+      "id": "tip-lead-with-point",
+      "metric": "leadWithPoint",
+      "title": "Say your answer first",
+      "how": "Begin with the recommendation or conclusion, not the background and not a comment about the question. \"I recommend we delay by a week\" gives the listener something to hang the reasons on.",
+      "drill": "Take three questions. For each, say only your one-sentence answer, pause, then add two reasons.",
+      "resourceIds": [
+        "technique-answer-first",
+        "technique-prep"
+      ]
+    },
+    {
+      "id": "tip-hedges",
+      "metric": "hedges",
+      "title": "Hedge once, on purpose",
+      "how": "Softening words are useful when you are truly unsure, but several in a row make a sound view seem weak. Say how confident you are once, give the reason, and leave the rest of the answer plain.",
+      "drill": "Give a recommendation, then give it again with every \"just\", \"maybe\" and \"sort of\" removed. Notice which version you would act on.",
+      "resourceIds": [
+        "technique-stated-confidence"
+      ]
+    },
+    {
+      "id": "tip-pace",
+      "metric": "pace",
+      "title": "Find a comfortable pace",
+      "how": "If you were fast, slow down by finishing each sentence and breathing at the full stop rather than by stretching the words. If you were slow, have your first point ready and speak in whole phrases, not word by word.",
+      "drill": "Read a short paragraph aloud at an easy pace and time it, aiming for about 150 words a minute. Then explain the same idea without the text.",
+      "resourceIds": [
+        "technique-one-breath",
+        "toastmasters-club"
+      ]
+    },
+    {
+      "id": "tip-long-pauses",
+      "metric": "longPauses",
+      "title": "Plan the next step before you pause",
+      "how": "A short pause helps a listener. Several long ones can sound as if the thread has been lost. Give your answer a simple shape before you start, such as point, reason, example, so you always know what comes next.",
+      "drill": "Before answering, name your three headings in your head. Speak to them in order without going back.",
+      "resourceIds": [
+        "technique-prep"
+      ]
+    },
+    {
+      "id": "tip-answer-length",
+      "metric": "answerLength",
+      "title": "Match the length to the question",
+      "how": "Very short answers leave the listener to do the work. Very long ones bury the point. For most questions, aim for between twenty seconds and two minutes: the answer, why, an example, and then stop.",
+      "drill": "Answer the same question in twenty seconds, then in ninety. Keep the first sentence the same both times.",
+      "resourceIds": [
+        "technique-prep",
+        "technique-answer-first"
+      ]
+    },
+    {
+      "id": "tip-repetitions",
+      "metric": "repetitions",
+      "title": "Finish the sentence you started",
+      "how": "Repeating words or restarting a phrase often means the sentence began before the thought was ready. Take a breath, choose where the sentence ends, and use shorter sentences while you practise. Everyone repeats sometimes.",
+      "drill": "Explain a piece of work in sentences of no more than fifteen words, with a silent breath after each.",
+      "resourceIds": [
+        "technique-one-breath",
+        "technique-pause"
+      ]
+    },
+    {
+      "id": "tip-intensifiers",
+      "metric": "intensifiers",
+      "title": "Let facts carry the weight",
+      "how": "\"Very\", \"really\", \"quite\" and \"pretty\" rarely add information. Replace them with a number, a comparison or a stronger word: not \"really slow\" but \"takes nine seconds\".",
+      "drill": "Describe a problem you care about without those four words, using at least two figures.",
+      "resourceIds": [
+        "technique-stated-confidence"
+      ]
+    }
+  ]
+}

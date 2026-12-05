@@ -1,0 +1,161 @@
+{
+  "version": 1,
+  "resources": [
+    {
+      "id": "nhs-stammering",
+      "title": "NHS: stammering",
+      "kind": "organisation",
+      "url": "https://www.nhs.uk/conditions/stammering/",
+      "description": "The NHS overview of stammering and how to get help.",
+      "tags": [
+        "stammering"
+      ],
+      "region": "uk"
+    },
+    {
+      "id": "stamma-get-help",
+      "title": "STAMMA: get help",
+      "kind": "organisation",
+      "url": "https://stamma.org/get-help",
+      "description": "The British Stammering Association's starting point for support.",
+      "tags": [
+        "stammering"
+      ],
+      "region": "uk"
+    },
+    {
+      "id": "stamma-helpline",
+      "title": "STAMMA: helpline and chat",
+      "kind": "organisation",
+      "url": "https://stamma.org/get-help/get-help-now-or-chat-us/helpline-webchat-email",
+      "description": "Talk to someone by phone, webchat or email.",
+      "tags": [
+        "stammering"
+      ],
+      "region": "uk"
+    },
+    {
+      "id": "stamma-courses",
+      "title": "STAMMA: therapy, courses and self-help",
+      "kind": "organisation",
+      "url": "https://stamma.org/get-help/people-who-stammer/therapy-courses-self-help",
+      "description": "Therapy options, courses and self-help for people who stammer.",
+      "tags": [
+        "stammering"
+      ],
+      "region": "uk"
+    },
+    {
+      "id": "rcslt-therapy",
+      "title": "RCSLT: speech and language therapy",
+      "kind": "organisation",
+      "url": "https://www.rcslt.org/speech-and-language-therapy/",
+      "description": "What speech and language therapists do, from their professional body in the UK.",
+      "tags": [
+        "therapy"
+      ],
+      "region": "uk"
+    },
+    {
+      "id": "asltip-find",
+      "title": "ASLTIP: find a therapist",
+      "kind": "organisation",
+      "url": "https://asltip.com/find-a-speech-therapist/",
+      "description": "A directory of independent speech and language therapists.",
+      "tags": [
+        "therapy"
+      ],
+      "region": "uk"
+    },
+    {
+      "id": "nhs-dysarthria",
+      "title": "NHS: dysarthria",
+      "kind": "organisation",
+      "url": "https://www.nhs.uk/conditions/dysarthria/",
+      "description": "The NHS page on speech that becomes slurred or hard to understand.",
+      "tags": [
+        "dysarthria"
+      ],
+      "region": "uk"
+    },
+    {
+      "id": "toastmasters-club",
+      "title": "Toastmasters: find a club",
+      "kind": "organisation",
+      "url": "https://www.toastmasters.org/find-a-club",
+      "description": "Local clubs where you practise speaking and get feedback from people.",
+      "tags": [
+        "public-speaking"
+      ],
+      "region": "global"
+    },
+    {
+      "id": "technique-prep",
+      "title": "PREP",
+      "kind": "technique",
+      "url": null,
+      "description": "Point, Reason, Example, Point. Say what you think, give the one reason that matters most, show it with a real case, then say the point again in fresh words and stop. It fits answers of about a minute.",
+      "tags": [
+        "structure"
+      ],
+      "region": "any"
+    },
+    {
+      "id": "technique-answer-first",
+      "title": "Answer first (the pyramid)",
+      "kind": "technique",
+      "url": null,
+      "description": "Open with the conclusion or recommendation in one sentence. Follow with two or three supporting reasons, and only then the detail, if it is wanted. A listener who is interrupted after ten seconds still has your answer.",
+      "tags": [
+        "structure"
+      ],
+      "region": "any"
+    },
+    {
+      "id": "technique-pause",
+      "title": "Pause instead of \"um\"",
+      "kind": "technique",
+      "url": null,
+      "description": "When you need a moment, close your mouth and breathe. A silent second sounds considered to a listener, and much shorter to them than it feels to you.",
+      "tags": [
+        "fillers",
+        "pauses"
+      ],
+      "region": "any"
+    },
+    {
+      "id": "technique-one-breath",
+      "title": "One breath per idea",
+      "kind": "technique",
+      "url": null,
+      "description": "Give each idea its own sentence and finish it before you run out of breath. Breathe at the full stop, not in the middle. Long chains joined by \"and\" or \"so\" are the sign to break the sentence.",
+      "tags": [
+        "pace",
+        "structure"
+      ],
+      "region": "any"
+    },
+    {
+      "id": "technique-stated-confidence",
+      "title": "State your confidence",
+      "kind": "technique",
+      "url": null,
+      "description": "Replace a stack of \"maybe\" and \"I think\" with one clear statement of how sure you are and why: \"I'm fairly confident, about seven in ten, because we have only tested it on one site.\" Then give the recommendation without further softening.",
+      "tags": [
+        "hedges"
+      ],
+      "region": "any"
+    },
+    {
+      "id": "technique-count-fillers",
+      "title": "Count your fillers on a replay",
+      "kind": "technique",
+      "url": null,
+      "description": "Outside this app, record a one-minute answer with your phone's own recorder, play it back and put a tally mark for every filler. Note where they cluster, often at the start of a sentence, then record the same answer again and compare. Delete the recordings when you have finished.",
+      "tags": [
+        "fillers"
+      ],
+      "region": "any"
+    }
+  ]
+}
