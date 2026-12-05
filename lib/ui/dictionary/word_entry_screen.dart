@@ -175,12 +175,26 @@ class _WordEntryScreenState extends ConsumerState<WordEntryScreen> {
       ),
       _voiceNote(),
       ..._senses(entry, nextExample),
-      // The same spelling with other capitals ("march" and "March").
+      // The same spelling with other capitals ("march", "March"), or the word this
+      // is a form of ("saw", "see").
       for (final other in lookup.entries.skip(1)) ...[
         const Divider(height: 32),
-        Semantics(
-          header: true,
-          child: Text(other.word, style: theme.textTheme.titleLarge),
+        Row(
+          children: [
+            Expanded(
+              child: Semantics(
+                header: true,
+                child: Text(other.word, style: theme.textTheme.titleLarge),
+              ),
+            ),
+            if (other.word.toLowerCase() != entry.word.toLowerCase())
+              SpeakButton(
+                speech: _speech,
+                id: 'word:${other.word}',
+                text: other.word,
+                tooltip: 'Play ${other.word}',
+              ),
+          ],
         ),
         ..._ipa(lookup, other),
         ..._senses(other, nextExample),
@@ -194,11 +208,12 @@ class _WordEntryScreenState extends ConsumerState<WordEntryScreen> {
   }
 
   List<Widget> _ipa(WordLookup lookup, DictionaryEntry entry) => [
-    if (lookup.ipa != null && entry.hasPronunciation)
-      Padding(
-        padding: const EdgeInsets.only(top: 4),
-        child: Text(lookup.ipa!, style: AppTypography.ipa(context)),
-      ),
+    if (entry.hasPronunciation)
+      if (lookup.ipa[entry.word.toLowerCase()] case final ipa?)
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Text(ipa, style: AppTypography.ipa(context)),
+        ),
   ];
 
   List<Widget> _senses(DictionaryEntry entry, int Function() nextExample) {

@@ -15,12 +15,14 @@ Branch `feat/dictionary`.
   by `tools/content/dictionary/` (see its README and `report.md`). Every single and
   hyphenated word (74,605 headwords), looked up ignoring case and shown with its own
   casing; IPA only for the 11,112 that Britfone has; playback for all.
-- **Size and cost**: 7.78 MB (2.68 MB deflated, about what it adds to a download);
+- **Size and cost**: 8.30 MB (2.80 MB deflated, about what it adds to a download);
   guard 10 MB. The app keeps the bytes and a headword index and decodes entries on
-  demand. In the test VM on this PC: 71 ms to index (off the UI isolate), about
+  demand. In the test VM on this PC: 214 ms to index (off the UI isolate), about
   25 MB more memory, lookup 0.3 ms, suggestions and near matches under 1 ms.
 - **Daily words**: the hand-written British-spelling list `wotd_words.txt`, kept to
-  words that have IPA and an example (499).
+  words that have IPA and an example (403). The build also drops everyday words:
+  those of `common_words.txt` (hand-written) and of the level 1 and 2 passages, with
+  their inflections.
 - **Shared notification set-up**: `lib/ui/settings/local_notifications_init.dart`,
   now used by the daily reminder too.
 - `JsonFileCoachStore` takes a `fileName`; dictionary settings and recent words live
@@ -37,6 +39,10 @@ release on first use). Nothing in the app uses the network.
 
 - Notifications are booked 28 days ahead and topped up at each app start (a cold
   start, not a resume). Without one for 4 weeks they stop.
+- Every start brings the bookings into line with the saved setting, cancelling any
+  left over while it is off. All changes run one at a time through
+  `WordOfDayController`. If changing the time or count fails while on, the setting is
+  unchanged but bookings may be a mix of old and new until the next start.
 - Re-booking, changing the settings and switching off cancel only pending
   notifications; delivered ones stay in the tray (switching off and "Delete all
   data" leave them too). A day still in the tray is not booked again. If today's was
@@ -50,19 +56,29 @@ release on first use). Nothing in the app uses the network.
   needs a second source, which needs the owner's approval.
 - Phrases ("ice cream") and lemmas with digits or full stops are dropped. Function
   words such as "the" are not in WordNet.
-- 28% of headwords have an example sentence.
+- 27% of headwords have an example sentence. Examples come only from WordNet, under
+  their own sense. The reader and word page still understand "From your reading
+  passages" examples, but the build no longer makes any.
+- Inflected forms come from a build-time table. A word that is a headword in its own
+  right ("making", "used", "stopped") shows only its own entry, except irregular
+  forms ("saw", "are", "found"), which show the base too. Of 3,231 -d, -ing and -s
+  forms of 1,077 Britfone verbs ending in "e", 888 are headwords in their own right
+  and none leads to a different word.
+- Comparatives ("bigger") are found only if WordNet lists them. "its" and "us" have
+  no entry. "it's" and similar contractions show "not found".
 - A capitalised word shares its IPA with the lower-case Britfone word. Known
   exceptions are listed in `NO_IPA` (`build.py`); there may be others.
 - Definitions are WordNet's, mostly in American spelling, shown with British IPA.
   Headwords include both spellings.
 - The day's card is worked out when the screen builds; an app left open past
   midnight shows yesterday's word until the screen rebuilds.
-- Only 499 daily words have both IPA and an example: they repeat after 99 days at
-  5 words a day, 499 days at 1. Dropping the IPA requirement would give several
-  times as many, most without IPA.
-- The list was written and pruned by hand, not reviewed by a second person, and the
+- Only 403 daily words qualify (IPA, an example, not everyday): they repeat after 80
+  days at 5 words a day, 403 days at 1. "Everyday" is a judgement made by hand, so
+  some may still seem ordinary or too specialised; move those to `common_words.txt`.
+  Dropping the IPA requirement would give several times as many, most without IPA.
+- The lists were written and pruned by hand, not reviewed by a second person, and the
   first meaning shown in a notification is WordNet's first, which is not always the
-  commonest. Review `wotd_words.txt` and `wotd_blocklist.txt`.
+  commonest. Review `wotd_words.txt`, `common_words.txt` and `wotd_blocklist.txt`.
 - At large text sizes, other tab labels ("Practise", "Progress", "Settings") can
   break onto two lines on narrow phones now that there are six tabs.
 - The dictionary build is not in CI (it needs the download).
@@ -80,15 +96,15 @@ release on first use). Nothing in the app uses the network.
   6. Deny permission: a message appears and the switch stays off.
 
 The Home, Settings and Dictionary goldens were regenerated on a Linux CI runner on
-2026-12-05, after the checks below were run.
+2026-12-05.
 
 ## Checks run (Windows host, 2026-12-05)
 
 - `dart format`, `flutter analyze --fatal-infos`: clean.
-- `flutter test --coverage --exclude-tags golden,perf`: 1580 passed, 46 skipped,
-  2 failed. Coverage: engine 87.6%, practice 99.6%, data 93.2%, ui 96.8%.
+- `flutter test --coverage --exclude-tags golden,perf`: 1591 passed, 46 skipped,
+  2 failed. Coverage: engine 87.6%, practice 99.6%, data 93.1%, ui 96.8%.
 - `flutter test --tags perf --concurrency=1`: passed.
-- `pytest tools/ --cov`: 306 passed, 13 failed, 93.09% coverage; `ruff` clean.
+- `pytest tools/ --cov`: 315 passed, 13 failed, 93.15% coverage; `ruff` clean.
 - Licence, content and both build `--check` runs: passed.
 
 The failures also happen on a clean copy of `main` on this host:
@@ -97,9 +113,9 @@ The failures also happen on a clean copy of `main` on this host:
   `licences_screen_test.dart` "the asset files exist and are bundled" (it looks for
   an LF line ending in `pubspec.yaml`, which is checked out with CRLF here).
 - The same 13 Python tests (the same test ids fail on both).
-- 12 CI-variant goldens (home, onboarding, practise, progress, read, results, fix)
-  differ by the same amounts; `settings_tablet` also differed on `main` (0.02%), so
-  the regenerated Settings images carry Windows rendering too.
+- 13 CI-variant goldens (home, onboarding, practise, progress, read, results, fix,
+  settings tablet) differ on this host. A copy of the last commit gives the same
+  tests and the same differences, so the uncommitted changes alter no golden.
 
 ## Differences from the plan
 
@@ -113,6 +129,8 @@ The failures also happen on a clean copy of `main` on this host:
   a blocked word anywhere in a definition or example, or an offensive first sense,
   still rules a word out. The bundle test now asks for more than 365 candidates
   (it asked for two years at 5 a day).
+- The word-list test used "rumour" as its British-spelling example; it is now an
+  everyday word, so the test looks for "demeanour".
 - The tab is labelled "Dictionary", and "Define" only on the bottom bar when the
   word would break in two (narrower than 360 dp, or large text on narrow phones).
 - Switching on or changing a setting books first and saves only on success, like the

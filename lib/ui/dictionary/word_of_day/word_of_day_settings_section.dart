@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../data/dictionary/dictionary_repository.dart';
 import '../../../data/dictionary/word_of_day.dart';
 import '../../../data/dictionary/word_of_day_settings.dart';
 import '../dictionary_providers.dart';
+import 'word_of_day_controller.dart';
 import 'word_of_day_scheduler.dart';
 
 /// The word-of-the-day settings shown on the Settings screen: on or off, time of the
@@ -37,7 +37,7 @@ class _WordOfDaySettingsSectionState
 
   Future<void> _run(Future<void> Function() action) async {
     if (_busy) return;
-    setState(() => _busy = true);
+    if (mounted) setState(() => _busy = true);
     try {
       await action();
     } finally {
@@ -45,52 +45,47 @@ class _WordOfDaySettingsSectionState
     }
   }
 
-  /// Saves [settings] and refreshes whatever shows them.
-  Future<void> _save(WordOfDaySettings settings) async {
-    final repository = ref.read(dictionarySettingsRepositoryProvider);
-    await repository.save(settings);
-    if (mounted) ref.invalidate(wordOfDaySettingsProvider);
-  }
-
-  /// Books the notifications for [settings], then saves them. False on failure.
-  Future<bool> _apply(WordOfDaySettings settings) async {
-    final scheduler = ref.read(wordOfDaySchedulerProvider);
-    final dictionaries = ref.read(dictionaryRepositoryProvider);
+  /// Runs [change] on the controller and refreshes whatever shows the settings.
+  /// Everything is taken before the first await, so the change is made even if this
+  /// section is gone by then.
+  Future<void> _change(
+    Future<void> Function(WordOfDayController controller) change,
+  ) async {
+    final controller = ref.read(wordOfDayControllerProvider);
+    final container = ProviderScope.containerOf(context, listen: false);
     try {
-      await scheduler.schedule(settings, await dictionaries.load());
-      if (mounted) await _save(settings);
-      return true;
+      await change(controller);
+      container.invalidate(wordOfDaySettingsProvider);
     } on Object catch (e) {
       debugPrint('Word of the day: not set ($e).');
       _say(_failed);
-      return false;
     }
   }
 
   Future<void> _switch(WordOfDaySettings settings, bool on) => _run(() async {
-    final scheduler = ref.read(wordOfDaySchedulerProvider);
     if (!on) {
-      try {
-        await scheduler.cancelAll();
-      } on Exception {
-        // Nothing to cancel on this device; still switch the setting off.
-      }
-      if (mounted) await _save(settings.copyWith(enabled: false));
+      await _change((c) => c.switchOff(settings));
       return;
     }
+    final scheduler = ref.read(wordOfDaySchedulerProvider);
+    final controller = ref.read(wordOfDayControllerProvider);
+    final container = ProviderScope.containerOf(context, listen: false);
     try {
       if (!await scheduler.requestPermission()) {
         _say(_denied);
         return;
       }
-    } on Exception {
+      await controller.apply(settings.copyWith(enabled: true));
+      container.invalidate(wordOfDaySettingsProvider);
+    } on Object catch (e) {
+      debugPrint('Word of the day: not set ($e).');
       _say(_failed);
-      return;
     }
-    if (mounted) await _apply(settings.copyWith(enabled: true));
   });
 
   Future<void> _pickTime(WordOfDaySettings settings) async {
+    final controller = ref.read(wordOfDayControllerProvider);
+    final container = ProviderScope.containerOf(context, listen: false);
     final picked = await showTimePicker(
       context: context,
       initialTime: TimeOfDay(
@@ -99,9 +94,17 @@ class _WordOfDaySettingsSectionState
       ),
       helpText: 'Word of the day',
     );
-    if (picked == null || !mounted) return;
+    if (picked == null) return;
     final minutes = picked.hour * 60 + picked.minute;
-    await _run(() => _apply(settings.copyWith(minutes: minutes)));
+    await _run(() async {
+      try {
+        await controller.apply(settings.copyWith(minutes: minutes));
+        container.invalidate(wordOfDaySettingsProvider);
+      } on Object catch (e) {
+        debugPrint('Word of the day: not set ($e).');
+        _say(_failed);
+      }
+    });
   }
 
   @override
@@ -156,7 +159,11 @@ class _WordOfDaySettingsSectionState
             onChanged: adjustable
                 ? (n) {
                     if (n != null && n != settings.count) {
-                      _run(() => _apply(settings.copyWith(count: n)));
+                      _run(
+                        () => _change(
+                          (c) => c.apply(settings.copyWith(count: n)),
+                        ),
+                      );
                     }
                   }
                 : null,

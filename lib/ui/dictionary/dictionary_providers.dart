@@ -26,7 +26,7 @@ class WordLookup {
   const WordLookup({
     required this.query,
     this.entries = const [],
-    this.ipa,
+    this.ipa = const {},
     this.nearMatches = const [],
   });
 
@@ -37,9 +37,9 @@ class WordLookup {
   /// words differ only in capitals ("march", "March").
   final List<DictionaryEntry> entries;
 
-  /// British pronunciation between slashes, for the entries with
-  /// [DictionaryEntry.hasPronunciation].
-  final String? ipa;
+  /// British pronunciation between slashes, by lower-case headword, for the entries
+  /// with [DictionaryEntry.hasPronunciation].
+  final Map<String, String> ipa;
 
   /// Similar headwords, when not found.
   final List<String> nearMatches;
@@ -51,14 +51,15 @@ final wordLookupProvider = FutureProvider.autoDispose
       final content = ref.watch(contentRepositoryProvider);
       final dictionary = await ref.watch(dictionaryProvider.future);
       final entries = dictionary.lookupAll(query);
-      String? ipa;
+      final ipa = <String, String>{};
       // Only words Britfone has: for others the lookup would guess from a stem.
-      final spoken = entries.where((e) => e.hasPronunciation).firstOrNull;
-      if (spoken != null) {
+      for (final entry in entries.where((e) => e.hasPronunciation)) {
+        final word = entry.word.toLowerCase();
+        if (ipa.containsKey(word)) continue;
         try {
-          final words = await content.lookup(spoken.word);
+          final words = await content.lookup(entry.word);
           if (words.length == 1 && words.single.scorable) {
-            ipa = expectedIpa(words.single);
+            ipa[word] = expectedIpa(words.single);
           }
         } on Object catch (e) {
           debugPrint('Dictionary: no pronunciation ($e).');

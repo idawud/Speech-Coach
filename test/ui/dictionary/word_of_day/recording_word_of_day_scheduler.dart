@@ -19,6 +19,15 @@ class RecordingWordOfDayScheduler implements WordOfDayScheduler {
   final List<WordOfDaySettings> scheduled = [];
   int cancelCount = 0;
 
+  /// Whether notifications are booked now.
+  bool booked = false;
+
+  /// When set, [schedule] waits for it.
+  Future<void>? gate;
+
+  /// When true, [schedule] books some notifications and then throws.
+  bool failAfterBooking = false;
+
   @override
   bool get isSupported => supported;
 
@@ -34,12 +43,16 @@ class RecordingWordOfDayScheduler implements WordOfDayScheduler {
     Dictionary dictionary,
   ) async {
     if (fail) throw Exception('plug-in failed');
+    await gate;
     scheduled.add(settings);
+    booked = settings.enabled;
+    if (failAfterBooking) throw Exception('plug-in failed half way');
   }
 
   @override
   Future<void> cancelAll() async {
     cancelCount++;
     if (fail) throw Exception('plug-in failed');
+    booked = false;
   }
 }

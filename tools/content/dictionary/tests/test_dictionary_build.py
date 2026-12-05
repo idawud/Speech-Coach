@@ -13,10 +13,6 @@ TSV = "# Britfone\n" + "".join(
     f"{w}\tx\n"
     for w in ("abandon bright ghost lantern london mouse murder nitwit quietly vehicle zzz".split())
 )
-LEVEL1 = "=== l1-001 | Basic\nThe cat sat on the mat.\n"
-LEVEL3 = """=== l3-001 | Longer
-We spoke quietly in the hall. The bright lamp quietly hummed beside the door! No.
-"""
 
 
 @pytest.fixture
@@ -27,13 +23,14 @@ def root(tmp_path):
         f.write_text(text, encoding="utf-8")
 
     write(b.BRITFONE, TSV)
-    write(b.PASSAGES / "level1.txt", LEVEL1)
-    write(b.PASSAGES / "level3.txt", LEVEL3)
     write(b.BLOCKLIST, "# comment\nmurder  # inline comment\n")
     write(
         b.WOTD_WORDS,
         "# comment\nquietly abandon mouse bright lantern\nmurder nitwit vehicle London zzz\n",
     )
+    write(b.COMMON_WORDS, "# everyday words\nhave code\n")
+    write(b.EASY_PASSAGES[0], "# comment\n=== l1-001 | Tea\nCould I have a cup of tea?\n")
+    write(b.EASY_PASSAGES[1], "=== l2-001 | Home\nI go home.\n")
     write(b.NOTICE, "Princeton WordNet. CC BY 4.0.\n")
     return tmp_path
 
@@ -49,12 +46,10 @@ def read_asset(text):
         word, flags, *fields = line.split("\t")
         senses = []
         for field in fields:
-            marks = f"[{b.WORDNET_MARK}{b.PASSAGE_MARK}]"
-            definition, *examples = re.split(marks, field[1:])
+            definition, *examples = field[1:].split(b.EXAMPLE_MARK)
             sense = {"p": field[0], "d": definition}
             if examples:
                 sense["x"] = examples
-                sense["s"] = "p" if b.PASSAGE_MARK in field else "w"
             senses.append(sense)
         entries[word] = senses
         if flags == "b":
@@ -63,7 +58,10 @@ def read_asset(text):
         "source": head["#source"],
         "entries": entries,
         "pronounced": pronounced,
-        "forms": dict(pair.split("=") for pair in head["#forms"].split()),
+        "forms": {
+            form: lemmas.split(",")
+            for form, lemmas in (pair.split("=") for pair in head["#forms"].split())
+        },
         "wordOfDay": head["#wotd"].split(),
     }
 
@@ -96,7 +94,6 @@ def test_synonym_only_examples_are_dropped(root):
         "p": "v",
         "d": "leave behind",
         "x": ["We abandoned the old car"],
-        "s": "w",
     }
     assert abandon[1]["x"] == ["abandon all hope"]
     # Two examples per word at most: the noun sense keeps none.
@@ -107,16 +104,25 @@ def test_synonym_only_examples_are_dropped(root):
 def test_irregular_forms_count_and_are_mapped(root):
     asset, _ = built(root)
     assert asset["entries"]["mouse"][0]["x"] == ["the mice ate the cheese"]
-    assert asset["forms"] == {"mice": "mouse"}
+    # Regular plurals the app can work out are not listed.
+    assert asset["forms"]["mice"] == ["mouse"]
+    assert asset["forms"]["abandoned"] == ["abandon"]
+    assert "lanterns" not in asset["forms"]
 
 
-def test_passage_fallback_takes_the_shortest_sentence(root):
+def test_an_example_only_ever_comes_from_its_own_sense(root):
+    # Passage sentences used to fill the gap and landed on the wrong sense ("may",
+    # the shrub, with "Some schools may close").
     asset, out = built(root)
-    assert asset["entries"]["quietly"][0]["x"] == ["We spoke quietly in the hall."]
-    assert asset["entries"]["quietly"][0]["s"] == "p"
-    assert asset["entries"]["bright"][0]["s"] == "p"
-    assert out.stats["passage_example"] == 2
-    assert out.stats["wordnet_example"] == 6
+    assert "x" not in asset["entries"]["quietly"][0]
+    assert "x" not in asset["entries"]["bright"][0]
+    assert out.stats["with_example"] == 6
+    assert not hasattr(b, "passage_example")
+    senses = [SenseRaw("n", "a shrub"), SenseRaw("v", "be allowed", ("You may go",))]
+    assert b.build_entry("may", senses, set()) == [
+        {"p": "n", "d": "a shrub"},
+        {"p": "v", "d": "be allowed", "x": ["You may go"]},
+    ]
 
 
 def test_every_single_word_lemma_is_a_headword_with_its_casing(root):
@@ -168,28 +174,19 @@ def test_phrases_digits_and_stray_letters_are_dropped(root, monkeypatch):
     assert asset["pronounced"] == {"bath", "polish"}
 
 
-def test_capitalised_words_do_not_borrow_passage_sentences():
-    index = b.shortest_sentences([(1, "May I come in?"), (1, "We met in April.")])
-    senses = [SenseRaw("n", "a month")]
-    assert b.build_entry("April", senses, set(), index)[0]["x"] == ["We met in April."]
-    assert "x" not in b.build_entry("May", senses, set(), index, has_twin=True)[0]
-    assert b.build_entry("may", senses, set(), index)[0]["x"] == ["May I come in?"]
-    index = b.shortest_sentences([(1, "She will march on.")])
-    assert "x" not in b.build_entry("March", senses, set(), index)[0]
-
-
 def test_candidates_follow_the_rules_in_a_stable_order(root):
     asset, out = built(root)
     # murder: blocked; vehicle: its example uses a blocked word; nitwit: offensive;
     # London: capitalised; zzz: no entry.
-    assert asset["wordOfDay"] == ["quietly", "abandon", "mouse", "bright", "lantern"]
+    # quietly and bright have no example of their own.
+    assert asset["wordOfDay"] == ["abandon", "mouse", "lantern"]
     assert out.stats["listed"] == 10
-    assert out.stats["candidates"] == 5
+    assert out.stats["candidates"] == 3
 
 
 def test_candidate_filters():
     def entry(d="a thing", x="x"):
-        return [{"p": "n", "d": d, "x": [x], "s": "w"}]
+        return [{"p": "n", "d": d, "x": [x]}]
 
     entries = {
         "table": entry(),
@@ -207,12 +204,59 @@ def test_candidate_filters():
     assert sorted(got) == ["mixed", "table"]
 
 
+@pytest.mark.parametrize(
+    ("path", "text"),
+    [
+        (b.COMMON_WORDS, "lantern  # everyday\n"),
+        (b.COMMON_WORDS, "lanterns\n"),
+        (b.EASY_PASSAGES[0], "=== l1-001 | A\nTwo lanterns, please.\n"),
+        (b.EASY_PASSAGES[1], "=== l2-001 | A\nThe lantern’s light.\n"),
+    ],
+)
+def test_everyday_words_are_never_words_of_the_day(root, path, text):
+    (root / path).write_text(text, encoding="utf-8")
+    asset, _ = built(root)
+    assert asset["wordOfDay"] == ["abandon", "mouse"]
+    assert "lantern" in asset["entries"]
+
+
+def test_the_guard_covers_inflected_forms():
+    entry = [{"p": "v", "d": "a thing", "x": ["x"]}]
+    entries = dict.fromkeys(
+        "have had having code coded codes coding make made run ran mouse key find abate".split(),
+        entry,
+    )
+    common = {"have", "code", "make", "run", "mice", "keys", "found"}
+    got = b.wotd_candidates(entries, set(entries), set(entries), set(), common)
+    assert got == ["abate"]
+
+
+def test_the_committed_lists_keep_everyday_words_out():
+    def load(path):
+        return b.load_blocklist((b.ROOT / path).read_text(encoding="utf-8"))
+
+    common = load(b.COMMON_WORDS)
+    assert all(re.fullmatch(r"[a-z]+", w) for w in common)
+    named = "have code run make get tough group award default extent exotic expedition"
+    assert set(named.split()) <= common
+    for path in b.EASY_PASSAGES:
+        common |= b.passage_words((b.ROOT / path).read_text(encoding="utf-8"))
+    listed = load(b.WOTD_WORDS)
+    everyday = b.everyday_words(listed, common)
+    assert {"having", "had", "codes", "coded", "coding", "made", "ran", "got"} <= everyday
+    assert not listed & everyday
+    lines = (b.ROOT / b.ASSET).read_text(encoding="utf-8").split("\n")
+    name, shipped = lines[2].split("\t")
+    assert name == "#wotd" and len(shipped.split()) > 365
+    assert not set(shipped.split()) & everyday
+
+
 def test_the_committed_word_list_is_british_and_lower_case():
     words = b.load_blocklist((b.ROOT / b.WOTD_WORDS).read_text(encoding="utf-8"))
     assert len(words) > 2000
     assert all(re.fullmatch(r"[a-z]+", w) for w in words)
     assert not words & {"tough", "group", "award", "rumor", "characterize", "color", "honor"}
-    assert "rumour" in words
+    assert "demeanour" in words  # British; "rumour" is now an everyday word
 
 
 def test_inflections_and_mentions():
@@ -249,14 +293,80 @@ def test_caps_on_senses_and_text():
     assert cut.endswith("…") and len(cut) <= 20 and not cut.endswith(",…")
     assert len(b.truncate("x" * 300, 200)) == 200
     long_example = SenseRaw("n", "d", ("lamp " * 60,))
-    assert b.build_entry("lamp", [long_example], set(), {}) == [{"p": "n", "d": "d"}]
+    assert b.build_entry("lamp", [long_example], set()) == [{"p": "n", "d": "d"}]
 
 
-def test_form_map_skips_headwords_whatever_their_case():
-    entries = {"mouse": [], "Mice": [], "goose": []}
-    assert b.form_map(entries, {"mouse": {"mice"}, "goose": {"Geese", "two geese"}}) == {
-        "geese": "goose"
+def lemmas_of(spec, pronounced, wordnet_forms=None):
+    """spec: "word:nnv ..." -> form_map over words with those senses."""
+    senses = {}
+    for item in spec.split():
+        word, parts = item.split(":")
+        senses[word] = [SenseRaw(p, f"{word} {i}") for i, p in enumerate(parts)]
+    return b.form_map(senses, set(senses), set(pronounced.split()), wordnet_forms or {})
+
+
+def test_forms_go_to_the_right_headword():
+    got = lemmas_of(
+        "do:vvv doe:n die:vvnn Dy:n hop:vv hope:vn car:n care:vn star:nv stare:v rat:nv"
+        " rate:vn not:r note:vn cod:nv code:vn pass:vvvn passe:a lens:n lense:n install:v"
+        " instal:v cookie:n cooky:n",
+        "do doe die hop hope car care star stare rat rate not note cod code pass lens"
+        " install cookie",
+    )
+    expected = {
+        "does": ["do", "doe"],
+        "died": ["die"],
+        "hoped": ["hope"],
+        "cared": ["care"],
+        "stared": ["stare"],
+        "rated": ["rate"],
+        "noting": ["note"],
+        "coded": ["code"],
+        "passes": ["pass"],
+        "lenses": ["lens"],
+        "installed": ["install"],
     }
+    assert {form: got[form] for form in expected} == expected
+    # "dies" -> "die" and "cookies" -> "cookie" are the app's own rule, so not listed.
+    assert "cookies" not in got and "dies" not in got
+    assert got["hopped"] == ["hop"]
+
+
+def test_forms_that_are_headwords_keep_only_irregular_bases():
+    got = lemmas_of(
+        "are:n be:vv ar:n saw:nv see:vv found:v find:v fee:v feed:v even:v evening:n"
+        " April:n IT:n it:n AIDS:n aid:n",
+        "are be saw see found find",
+    )
+    assert got["are"] == ["be"]
+    assert got["saw"] == ["see"]
+    assert got["found"] == ["find"]
+    assert got["is"] == ["be"]
+    assert "evening" not in got and "feed" not in got
+    # Only capitalised headwords are spelt "aids": the plural of "aid" is the app's rule.
+    assert "aids" not in got and "aprils" in got
+
+
+def test_the_app_rule_is_overridden_when_it_would_be_wrong():
+    senses = {"passe": [SenseRaw("a", "x")], "pass": [SenseRaw("v", "y")]}
+    assert b.default_lemmas("passes", senses, set(senses)) == []
+    assert b.default_lemmas("passs", senses, set(senses)) == ["pass"]
+    assert b.default_lemmas("as", {"a": [SenseRaw("n", "z")]}, {"a"}) == []
+
+
+def test_spelling_of_regular_forms():
+    assert "dyeing" in b.tense_forms("dye") and "dying" not in b.tense_forms("dye")
+    assert "singeing" in b.tense_forms("singe") and "singing" not in b.tense_forms("singe")
+    assert {"ageing", "aging"} <= b.tense_forms("age")
+    assert "seeing" in b.tense_forms("see")
+    assert "stomachs" in b.plural_forms("stomach")
+    assert "quizzes" in b.plural_forms("quiz")
+    assert (
+        b.form_map({"singe": [SenseRaw("v", "x")]}, {"singe"}, set(), {"singe": {"singing"}}).get(
+            "singing"
+        )
+        is None
+    )
 
 
 def test_size_guard(root):
@@ -276,7 +386,7 @@ def test_main_writes_checks_and_reports_stale_outputs(root, capsys):
     assert b.main(args) == 0
     assert b.main([*args, "--check"]) == 0
     assert b"\r" not in (root / b.ASSET).read_bytes()
-    assert "Words of the day: 5 of 10" in (root / b.REPORT).read_text(encoding="utf-8")
+    assert "Words of the day: 3 of 10" in (root / b.REPORT).read_text(encoding="utf-8")
     (root / b.ASSET).write_text("{}", encoding="utf-8")
     assert b.main([*args, "--check"]) == 1
     assert "dictionary.v2.txt" in capsys.readouterr().out

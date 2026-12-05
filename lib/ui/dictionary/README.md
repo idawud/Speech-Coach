@@ -10,6 +10,8 @@ The Dictionary tab (`/dictionary`, between Coach and Settings).
   launch) and the settings section shown on the Settings screen. Ids 2000-2999 are
   reserved, one per date. The plug-in's `cancel(id)` also removes a shown
   notification, so only pending ids are cancelled.
+- `word_of_day/word_of_day_controller.dart`: the only way to change what is booked
+  or saved (start-up restore, settings changes, "Delete all data"), one at a time.
 - Data: `lib/data/dictionary/`, built by `tools/content/dictionary/`.
 - Notification set-up shared with the daily reminder:
   `lib/ui/settings/local_notifications_init.dart`. Never call the plug-in's

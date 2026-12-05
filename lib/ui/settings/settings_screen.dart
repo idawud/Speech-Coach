@@ -5,9 +5,8 @@ import 'package:go_router/go_router.dart';
 import '../../core/contracts/navigation.dart';
 import '../../core/models/models.dart';
 import '../../core/providers.dart';
-import '../../data/dictionary/word_of_day_settings.dart';
 import '../dictionary/dictionary_providers.dart';
-import '../dictionary/word_of_day/word_of_day_scheduler.dart';
+import '../dictionary/word_of_day/word_of_day_controller.dart';
 import '../dictionary/word_of_day/word_of_day_settings_section.dart';
 import 'backup_files.dart';
 import 'feedback.dart';
@@ -267,12 +266,7 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
         // Deleting the data matters more than a stale reminder.
       }
       try {
-        await ref.read(wordOfDaySchedulerProvider).cancelAll();
-      } on Exception {
-        // As above: stale words matter less than deleting the data.
-      }
-      try {
-        await ref.read(dictionaryStoreProvider).clear();
+        await ref.read(wordOfDayControllerProvider).reset();
         ref.invalidate(wordOfDaySettingsProvider);
         ref.invalidate(recentWordsProvider);
       } on Exception catch (e) {

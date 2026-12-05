@@ -146,6 +146,26 @@ void main() {
     expect(voice.spoken, [('We went to Bath', 1.0)]);
   });
 
+  testWidgets('a base word shown too has its own IPA and play button', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      'castle',
+      repository: InMemoryDictionaryRepository(
+        dictionaryFrom({
+          ...sampleDictionaryJson(),
+          'forms': {'castle': 'bath'},
+        }),
+      ),
+    );
+    // Only "bath" is in the content lexicon: its IPA must not appear twice.
+    expect(find.text('/bˈɑːθ/'), findsOneWidget);
+    await tester.tap(find.byTooltip('Play bath'));
+    await tester.pumpAndSettle();
+    expect(voice.spoken, [('bath', 1.0)]);
+  });
+
   testWidgets('no IPA for a word Britfone lacks, but it still plays', (
     tester,
   ) async {

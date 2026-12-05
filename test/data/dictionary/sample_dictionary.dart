@@ -54,7 +54,16 @@ Map<String, Object?> sampleDictionaryJson() => {
       },
     ],
   },
-  'forms': {'ran': 'run', 'children': 'child'},
+  'forms': {
+    'ran': 'run',
+    'children': 'child',
+    'tries': 'try',
+    'tried': 'try',
+    'making': 'make',
+    'stopped': 'stop',
+    'stopping': 'stop',
+    'castled': 'castle',
+  },
   'wordOfDay': ['castle', 'bath', 'zephyr', 'run'],
 };
 

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -152,6 +154,30 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining("couldn't be set"), findsOneWidget);
     expect((await saved()).count, 1);
+  });
+
+  testWidgets('saves even when the section has gone before scheduling ends', (
+    tester,
+  ) async {
+    final gate = Completer<void>();
+    scheduler.gate = gate.future;
+    await pump(tester);
+    await tester.tap(find.byType(Switch));
+    await tester.pump();
+    await tester.pumpWidget(const SizedBox()); // scrolled away or left
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(scheduler.scheduled, [_on]);
+    expect(await saved(), _on);
+  });
+
+  testWidgets('a part-booked switch-on is cancelled', (tester) async {
+    scheduler.failAfterBooking = true;
+    await pump(tester);
+    await switchIt(tester);
+    expect(find.textContaining("couldn't be set"), findsOneWidget);
+    expect((await saved()).enabled, isFalse);
+    expect(scheduler.booked, isFalse);
   });
 
   testWidgets('unsupported platforms cannot switch it on', (tester) async {
