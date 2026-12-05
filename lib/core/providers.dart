@@ -143,10 +143,13 @@ final voiceServiceProvider = Provider<VoiceService>((ref) {
   return service;
 });
 
-/// Ticks after every progress write; watch it to refresh derived data.
-final progressChangesProvider = StreamProvider<void>(
-  (ref) => ref.watch(progressRepositoryProvider).changes,
-);
+/// Ticks after every progress write; watch it to refresh derived data. The value
+/// counts the writes: Riverpod ignores an event equal to the last one, so a
+/// stream of `void` would only refresh watchers after the first write.
+final progressChangesProvider = StreamProvider<int>((ref) {
+  var writes = 0;
+  return ref.watch(progressRepositoryProvider).changes.map((_) => ++writes);
+});
 
 /// The user profile, refreshed after every progress write.
 final userProfileProvider = FutureProvider<UserProfile>((ref) {
