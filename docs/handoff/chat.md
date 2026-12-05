@@ -28,3 +28,19 @@ Branch `feat/chat`. Plan: `docs/chat-plan.md`. Only Phase 1 (T1-T5) is built her
 - Choices: one tip per measure (`pace` and `answerLength` cover both directions);
   resource `region` is `uk`, `global` or `any`; the "count your fillers on a replay"
   card says to use the phone's own recorder, because this app keeps no audio.
+
+## T3: data
+
+- `lib/data/chat/`: `ChatDatabase` (`chat.sqlite` in app support, schema v1),
+  `ChatRepository` with `DriftChatRepository` and `InMemoryChatRepository`,
+  `ChatSettings` in `chat_store.json`, providers in `chat_providers.dart`.
+- Schema dump and helpers: `test/data/schemas/chat/` (`regenerate.sh` there).
+- `lib/engine/chat/llm/conversation_model.dart` (the plan's interface) was added
+  here because the database stores `Persona` and `ChatRole`.
+- Choices: session ids are autoincrement integers; records are freezed classes
+  (`ChatSessionRecord`, `ChatTurnRecord`) and the metrics stay JSON text in them;
+  the database file is opened on first use, so the repository provider is
+  synchronous; with fakes the providers use memory.
+- Chat data is **not** yet part of "Delete all data" (T10) or of export/import. In
+  Phase 1 the app can only save the chat settings, and those survive "Delete all
+  data" until T10.
