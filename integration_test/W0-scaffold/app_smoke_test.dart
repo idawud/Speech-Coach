@@ -57,8 +57,13 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text("Start today's passage"), findsOneWidget);
-    await tester.tap(find.text('Settings'));
+    await tester.tap(find.text('Chat'));
     await tester.pumpAndSettle();
     expect(find.byType(NavigationBar), findsOneWidget);
+    await tester.tap(find.text('Home'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    expect(find.text('Daily goal'), findsOneWidget);
   });
 }

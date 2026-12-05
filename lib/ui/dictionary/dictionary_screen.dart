@@ -204,7 +204,8 @@ class _WordsOfDay extends ConsumerWidget {
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
                   child: TextButton(
-                    onPressed: () => context.go(AppRoutes.settings),
+                    onPressed: () =>
+                        context.push<void>(AppRoutes.settings).ignore(),
                     child: const Text('Get these as a daily notification'),
                   ),
                 ),

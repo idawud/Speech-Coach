@@ -9,6 +9,8 @@ import 'package:speech_coach/app.dart';
 import 'package:speech_coach/core/contracts/contracts.dart';
 import 'package:speech_coach/core/fakes/fakes.dart';
 import 'package:speech_coach/core/models/models.dart';
+import 'package:speech_coach/ui/chat/chat_routes.dart';
+import 'package:speech_coach/ui/chat/chat_screen.dart';
 import 'package:speech_coach/ui/coach/coach_routes.dart';
 import 'package:speech_coach/ui/coach/coach_hub_screen.dart';
 import 'package:speech_coach/ui/dictionary/dictionary_providers.dart';
@@ -53,8 +55,8 @@ void main() {
       ('Practise', PractiseScreen),
       ('Progress', ProgressScreen),
       ('Coach', CoachScreen),
+      ('Chat', ChatScreen),
       ('Dictionary', DictionaryScreen),
-      ('Settings', SettingsScreen),
     ]) {
       await tester.tap(find.text(tab).last);
       await tester.pumpAndSettle();
@@ -80,6 +82,10 @@ void main() {
     await tester.tap(find.text('Coach'));
     await tester.pumpAndSettle();
     expect(find.byType(CoachScreen), findsOneWidget);
+
+    await tester.tap(find.text('Chat').first);
+    await tester.pumpAndSettle();
+    expect(find.byType(ChatScreen), findsOneWidget);
 
     await tester.tap(find.text('Dictionary'));
     await tester.pumpAndSettle();
@@ -120,15 +126,15 @@ void main() {
   testWidgets('router.go selects the matching tab index', (tester) async {
     final s = await seedEmpty();
     final router = await pumpApp(tester, s);
-    // Branch order = _tabs order: Home 0, Practise 1, Progress 2, Coach 3,
-    // Dictionary 4, Settings 5.
+    // Branch order = _tabs order: Home 0, Practise 1, Progress 2, Coach 3, Chat 4,
+    // Dictionary 5.
     for (final (path, index) in [
       (AppRoutes.home, 0),
       (AppRoutes.practise, 1),
       (AppRoutes.progress, 2),
       (coachPath, 3),
-      (dictionaryPath, 4),
-      (AppRoutes.settings, 5),
+      (chatPath, 4),
+      (dictionaryPath, 5),
     ]) {
       router.go(path);
       await tester.pumpAndSettle();
@@ -138,6 +144,54 @@ void main() {
     router.go(coachPath);
     await tester.pumpAndSettle();
     expect(find.byType(CoachScreen), findsOneWidget);
+  });
+
+  testWidgets('the Home gear opens Settings above the tabs, with Licences', (
+    tester,
+  ) async {
+    final s = await seedEmpty();
+    await pumpApp(tester, s);
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingsScreen), findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
+
+    await tester.scrollUntilVisible(
+      find.text('Licences'),
+      400,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Licences'));
+    await tester.pumpAndSettle();
+    expect(find.byType(LicencesScreen), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingsScreen), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(find.byType(NavigationBar), findsOneWidget);
+  });
+
+  testWidgets('deleting all data in Settings returns to first run', (
+    tester,
+  ) async {
+    final s = await seedHistory();
+    await pumpApp(tester, s);
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Delete all data'),
+      400,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Delete all data'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete everything'));
+    await tester.pumpAndSettle();
+    expect(find.byType(OnboardingScreen), findsOneWidget);
+    expect(find.byType(SettingsScreen), findsNothing);
   });
 
   testWidgets('dictionary links open a day and a word', (tester) async {
@@ -290,7 +344,13 @@ void main() {
         await onboardingRedirect(s.progress, coachPath),
         AppRoutes.onboarding,
       );
-      for (final path in [dictionaryPath, '$dictionaryPath/word/x']) {
+      for (final path in [
+        chatPath,
+        chatSummaryPath(1),
+        AppRoutes.settings,
+        dictionaryPath,
+        '$dictionaryPath/word/x',
+      ]) {
         expect(
           await onboardingRedirect(s.progress, path),
           AppRoutes.onboarding,
@@ -301,6 +361,7 @@ void main() {
         AppRoutes.read,
         AppRoutes.results,
         AppRoutes.fix,
+        chatSessionPath,
       ]) {
         expect(await onboardingRedirect(s.progress, path), isNull);
       }

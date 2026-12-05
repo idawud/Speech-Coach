@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import '../../core/contracts/navigation.dart';
 import '../../core/contracts/progress_repository.dart';
 import '../../core/providers.dart';
+import '../chat/chat_routes.dart';
+import '../chat/chat_screen.dart';
 import '../coach/coach_hub_screen.dart';
 import '../coach/coach_routes.dart';
 import '../coach/coach_sections.dart';
@@ -28,13 +30,14 @@ const _gatedPaths = {
   AppRoutes.practise,
   AppRoutes.progress,
   coachPath,
+  chatPath,
   dictionaryPath,
   AppRoutes.settings,
   AppRoutes.licences,
 };
 
 /// Sends the user to onboarding until `UserProfile.onboardingDone` is true. Only the
-/// tab routes are gated: Read (used by placement), Results, Fix and Onboarding are not.
+/// tab routes, Settings and Licences are gated: Read (used by placement), Results, Fix and Onboarding are not.
 /// If the profile cannot be read, the app opens normally rather than locking the user out.
 @visibleForTesting
 Future<String?> onboardingRedirect(
@@ -44,6 +47,7 @@ Future<String?> onboardingRedirect(
   final gated =
       _gatedPaths.contains(location) ||
       location.startsWith('$coachPath/') ||
+      location.startsWith('$chatPath/') ||
       location.startsWith('$dictionaryPath/');
   if (!gated) return null;
   try {
@@ -55,14 +59,16 @@ Future<String?> onboardingRedirect(
 }
 
 /// The app router (seeded by W0 with every route in `AppRoutes`; U1 owns it).
-/// Tabs use a stateful shell, in this order: Home, Practise, Progress, Coach,
-/// Dictionary, Settings (branch index = tab index). Read, Results, Fix and Onboarding are full-screen.
+/// Tabs use a stateful shell, in this order: Home, Practise, Progress, Coach, Chat,
+/// Dictionary (branch index = tab index). Settings (with Licences under it, opened from
+/// the gear on Home), Read, Results, Fix and Onboarding are full-screen.
 /// Until onboarding is done the tab routes redirect to [AppRoutes.onboarding].
 /// The Practise tab takes an optional `?tab=library|sounds|review` query.
 /// The Coach tab's path is [coachPath] until `AppRoutes.coach` is added to the
 /// contracts (see docs/contract-requests/u1-coach.md). The Dictionary tab's path is
 /// [dictionaryPath] (docs/contract-requests/dictionary.md); it takes an optional
-/// `?day=YYYY-MM-DD` query.
+/// `?day=YYYY-MM-DD` query. The Chat tab's path is [chatPath]
+/// (docs/contract-requests/chat.md).
 final appRouterProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
     initialLocation: AppRoutes.home,
@@ -120,6 +126,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(
             routes: [
               GoRoute(
+                path: chatPath,
+                builder: (context, state) => const ChatScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
                 path: dictionaryPath,
                 builder: (context, state) => DictionaryScreen(
                   day: parseDay(state.uri.queryParameters['day']),
@@ -134,19 +148,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               ),
             ],
           ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: AppRoutes.settings,
-                builder: (context, state) => const SettingsScreen(),
-                routes: [
-                  GoRoute(
-                    path: 'licences',
-                    builder: (context, state) => const LicencesScreen(),
-                  ),
-                ],
-              ),
-            ],
+        ],
+      ),
+      GoRoute(
+        path: AppRoutes.settings,
+        builder: (context, state) => const SettingsScreen(),
+        routes: [
+          GoRoute(
+            path: 'licences',
+            builder: (context, state) => const LicencesScreen(),
           ),
         ],
       ),
@@ -181,10 +191,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   return router;
 });
 
-/// Navigation shell: Home, Practise, Progress, Coach, Dictionary, Settings. A bottom
+/// Navigation shell: Home, Practise, Progress, Coach, Chat, Dictionary. A bottom
 /// navigation bar on phones and portrait tablets; a navigation rail from
 /// [Breakpoints.rail] wide. `_tabs` order must match the branch order in the router
-/// (Coach is index 3, Dictionary 4, Settings 5).
+/// (Coach is index 3, Chat 4, Dictionary 5).
 class AppShell extends StatelessWidget {
   /// Creates the shell around [shell].
   const AppShell({super.key, required this.shell});
@@ -197,8 +207,8 @@ class AppShell extends StatelessWidget {
     (Icons.menu_book_outlined, Icons.menu_book, 'Practise'),
     (Icons.insights_outlined, Icons.insights, 'Progress'),
     (Icons.record_voice_over_outlined, Icons.record_voice_over, 'Coach'),
+    (Icons.forum_outlined, Icons.forum, 'Chat'),
     (Icons.local_library_outlined, Icons.local_library, 'Dictionary'),
-    (Icons.settings_outlined, Icons.settings, 'Settings'),
   ];
 
   /// Used on the bottom bar when "Dictionary" would break in the middle of the word:

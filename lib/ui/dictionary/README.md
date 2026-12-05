@@ -1,6 +1,6 @@
 # lib/ui/dictionary
 
-The Dictionary tab (`/dictionary`, between Coach and Settings).
+The Dictionary tab (`/dictionary`, the last tab, after Chat).
 
 - `dictionary_screen.dart`: search with suggestions, the day's words, recent words.
   `?day=YYYY-MM-DD` shows another day (the notification payload).

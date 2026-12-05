@@ -406,8 +406,13 @@ class Journey {
     await _scrollTo(find.text('Level 1 to 2'));
     expect(await _later(progress.attempts()), hasLength(4));
 
-    // 7. Settings -> delete all data -> back to first run.
-    await tapTab('Settings');
+    // 7. Home gear -> Settings -> delete all data -> back to first run.
+    await tapTab('Home');
+    final gear = find.byTooltip('Settings');
+    await waitFor(gear, reason: 'Settings button');
+    await tester.tap(gear);
+    // The router's onboarding check reads the profile from the database.
+    await settle();
     await waitFor(find.text('Daily goal'), reason: 'Settings');
     await _scrollTo(find.text('Delete all data'));
     await tester.tap(find.text('Delete all data'));
@@ -416,7 +421,6 @@ class Journey {
     await settle(frames: 20);
     expect(await _later(progress.attempts()), isEmpty);
     expect((await _later(progress.profile())).onboardingDone, isFalse);
-    await tapTab('Home');
     await waitFor(find.text('Get started'), reason: 'onboarding again');
   }
 

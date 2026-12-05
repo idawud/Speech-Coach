@@ -274,6 +274,9 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
       }
       await ref.read(progressRepositoryProvider).deleteAll();
       _say('All your data was deleted.');
+      // Settings is pushed over the tabs, so going back would not run the router's
+      // first-run check: go Home now and let it send the user to onboarding.
+      if (mounted) GoRouter.maybeOf(context)?.go(AppRoutes.home);
     });
   }
 
