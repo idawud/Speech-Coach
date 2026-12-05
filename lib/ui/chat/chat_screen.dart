@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/models/models.dart';
-import '../../core/providers.dart';
 import '../../data/chat/chat_content.dart';
 import '../../data/chat/chat_content_repository.dart';
 import '../../data/chat/chat_providers.dart';
@@ -39,6 +38,8 @@ class ChatScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Runs once; the screen does not wait for it.
+    ref.watch(chatStartupProvider);
     final content = ref.watch(chatContentProvider);
     return Scaffold(
       appBar: AppBar(title: const Text('Chat')),
@@ -122,7 +123,7 @@ class _ChatHomeState extends ConsumerState<_ChatHome> {
     if (_starting) return;
     setState(() => _starting = true);
     try {
-      final recorder = ref.read(audioRecorderProvider);
+      final recorder = ref.read(chatAudioRecorderProvider);
       var permission = await recorder.checkPermission();
       if (permission != MicPermission.granted) {
         permission = await recorder.requestPermission();
@@ -255,8 +256,9 @@ class _ChatHomeState extends ConsumerState<_ChatHome> {
                 _MicCard(
                   permission: permission,
                   onAllow: () => _start(settings, ready.mode),
-                  onSettings: () =>
-                      ref.read(audioRecorderProvider).openPermissionSettings(),
+                  onSettings: () => ref
+                      .read(chatAudioRecorderProvider)
+                      .openPermissionSettings(),
                 ),
               ),
             _section(

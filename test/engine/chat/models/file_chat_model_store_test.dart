@@ -33,12 +33,16 @@ void main() {
   late ChatManifest manifest;
   final stores = <FileChatModelStore>[];
 
-  FileChatModelStore store({Future<ChatManifest> Function()? load}) {
+  FileChatModelStore store({
+    Future<ChatManifest> Function()? load,
+    Future<int?> Function(String path)? freeBytes,
+  }) {
     final s = FileChatModelStore(
       loadManifest: load ?? () async => manifest,
       directory: () async => dir,
       transport: transport,
       network: network,
+      freeBytes: freeBytes,
     );
     stores.add(s);
     return s;
@@ -165,6 +169,75 @@ void main() {
     await reach(s, ChatDownloadState.downloaded);
   });
 
+  test('does not start without room for the whole model', () async {
+    var free = FileChatModelStore.spareBytes;
+    final asked = <bool>[];
+    final s = store(
+      freeBytes: (path) async {
+        asked.add(Directory(path).existsSync());
+        return free;
+      },
+    );
+    await s.download(ChatModelKind.asr);
+    final status = s.status(ChatModelKind.asr);
+    expect(status.state, ChatDownloadState.failed);
+    expect(
+      status.error,
+      'there is not enough space on this phone (about 51 MB must be free)',
+    );
+    expect(transport.requests, isEmpty);
+    expect(asked, [true], reason: 'asked about a folder that exists');
+
+    free += _model.length + _tokens.length;
+    await s.download(ChatModelKind.asr);
+    await reach(s, ChatDownloadState.downloaded);
+    expect(s.status(ChatModelKind.asr).error, isNull);
+
+    // Already here: no room is needed.
+    free = 0;
+    await s.download(ChatModelKind.asr);
+    expect(s.status(ChatModelKind.asr).state, ChatDownloadState.downloaded);
+  });
+
+  test('says when the phone filled up part-way', () async {
+    const full = FileSystemException(
+      'write failed',
+      'x',
+      OSError('No space left on device', 28),
+    );
+    transport.beforeChunk = (_) => throw full;
+    final s = store();
+    await s.download(ChatModelKind.asr);
+    await reach(s, ChatDownloadState.failed);
+    expect(
+      s.status(ChatModelKind.asr).error,
+      'there is not enough space on this phone',
+    );
+
+    // Room at the start, none once it has failed for whatever reason.
+    var calls = 0;
+    final other = store(freeBytes: (_) async => calls++ == 0 ? 1 << 40 : 0);
+    transport.beforeChunk = (_) => throw const SocketException('x');
+    await other.download(ChatModelKind.asr);
+    await reach(other, ChatDownloadState.failed);
+    expect(other.status(ChatModelKind.asr).error, contains('not enough space'));
+  });
+
+  test('reports a phone that cannot store the model', () async {
+    final noRoom = store(freeBytes: (_) async => throw osFailure(28));
+    await noRoom.download(ChatModelKind.asr);
+    expect(
+      noRoom.status(ChatModelKind.asr).error,
+      contains('not enough space'),
+    );
+
+    final broken = store(freeBytes: (_) async => throw osFailure(5));
+    await expectLater(
+      broken.download(ChatModelKind.asr),
+      throwsA(isA<ChatModelException>()),
+    );
+  });
+
   test('has nothing to download for a kind without files', () async {
     final s = store();
     await expectLater(
@@ -207,6 +280,9 @@ void main() {
     await s.dispose();
   });
 }
+
+FileSystemException osFailure(int errno) =>
+    FileSystemException('failed', 'x', OSError('error', errno));
 
 class _Bundle extends CachingAssetBundle {
   _Bundle(this.text);

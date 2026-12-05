@@ -34,6 +34,15 @@ const double _speechThreshold = 0.5;
 const String didNotCatchLine =
     "Sorry, I didn't catch that. Could you say it again?";
 
+/// How many controllers use each model, so that one still closing down cannot unload
+/// a model from under the conversation that followed it.
+final Expando<int> _users = Expando<int>('chat-model-users');
+
+void _hold(Object model) => _users[model] = (_users[model] ?? 0) + 1;
+
+/// True when nobody else holds [model].
+bool _release(Object model) => (_users[model] = _users[model]! - 1) == 0;
+
 /// Where the conversation is.
 enum ChatPhase {
   /// Loading the models.
@@ -211,7 +220,17 @@ class ChatSessionController extends ChangeNotifier {
     required this.questions,
     required this.autoFinishMs,
     this.clock = systemClock,
-  });
+    this.prepare,
+  }) : _ownPartner = _partner {
+    _hold(transcriber);
+    _hold(_ownPartner);
+  }
+
+  /// Done once before anything else, such as removing old clips. Must not throw.
+  final Future<void> Function()? prepare;
+
+  /// The partner this controller started with, which it unloads.
+  final ConversationModel _ownPartner;
 
   /// The microphone.
   final AudioRecorder recorder;
@@ -292,6 +311,7 @@ class ChatSessionController extends ChangeNotifier {
   void start() {
     if (_startedAt != null) return;
     _startedAt = clock();
+    if (prepare case final prepare?) _work = _work.then((_) => prepare());
     _launch();
   }
 
@@ -571,6 +591,14 @@ class ChatSessionController extends ChangeNotifier {
           }),
         );
 
+      // The microphone must never open over the partner's voice, not even after
+      // a speak() that gave up waiting.
+      try {
+        await run.unlessStopped(voice.stop());
+      } on Exception catch (e) {
+        debugPrint('Chat: could not stop the voice ($e).');
+      }
+      if (run.stopped) return false;
       await recorder.start();
       recording = true;
       if (run.stopped) return false;
@@ -647,8 +675,8 @@ class ChatSessionController extends ChangeNotifier {
     // Free the models' memory once the last step has cleaned up.
     _work = _work.then((_) async {
       try {
-        await transcriber.unload();
-        await _partner.unload();
+        if (_release(transcriber)) await transcriber.unload();
+        if (_release(_ownPartner)) await _ownPartner.unload();
       } on Object catch (e) {
         debugPrint('Chat: unloading failed ($e).');
       }

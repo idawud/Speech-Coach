@@ -15,6 +15,7 @@ import 'package:speech_coach/data/chat/chat_content_repository.dart';
 import 'package:speech_coach/data/chat/chat_providers.dart';
 import 'package:speech_coach/data/chat/chat_repository.dart';
 import 'package:speech_coach/data/coach/coach_store.dart';
+import 'package:speech_coach/engine/chat/chat_clips.dart';
 import 'package:speech_coach/engine/chat/fakes/fake_chat_model_store.dart';
 import 'package:speech_coach/engine/chat/fakes/fake_conversation_model.dart';
 import 'package:speech_coach/engine/chat/fakes/fake_speech_transcriber.dart';
@@ -37,6 +38,26 @@ final ChatContent chatContent = ChatContent.parse(
 /// Serves [chatContent] without touching the asset bundle.
 Override chatContentOverride() => chatContentRepositoryProvider
     .overrideWithValue(InMemoryChatContentRepository(chatContent));
+
+/// A Chat clip folder that only counts how often it was emptied.
+class RecordingClips implements ChatClips {
+  RecordingClips({this.failing = false});
+
+  final bool failing;
+  int cleared = 0;
+
+  @override
+  Future<Directory> create() async => Directory.systemTemp;
+
+  @override
+  Future<void> clear() async {
+    if (failing) throw const FileSystemException('locked');
+    cleared++;
+  }
+
+  @override
+  Future<void> tryClear() => clear();
+}
 
 /// The fakes behind one test; tweak them before pumping.
 class ChatFakes {
@@ -65,6 +86,8 @@ class ChatFakes {
   final voice = FakeVoiceService();
   InMemoryChatRepository history = InMemoryChatRepository();
   CoachStore store = InMemoryCoachStore();
+  final clips = RecordingClips();
+  int sideloadPrepared = 0;
 
   List<Override> get overrides => [
     chatContentOverride(),
@@ -77,6 +100,10 @@ class ChatFakes {
     chatRepositoryProvider.overrideWithValue(history),
     chatStoreProvider.overrideWithValue(store),
     chatRandomProvider.overrideWithValue(Random(1)),
+    chatClipsProvider.overrideWithValue(clips),
+    chatSideloadPrepareProvider.overrideWithValue(
+      () async => sideloadPrepared++,
+    ),
   ];
 }
 

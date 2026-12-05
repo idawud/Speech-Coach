@@ -5,10 +5,21 @@ library;
 
 import 'dart:io';
 
+import 'package:path_provider/path_provider.dart';
+
 import '../../runtime/network.dart';
 
 /// True in a spike build.
 const bool chatSideloadBuild = bool.fromEnvironment('CHAT_SIDELOAD');
+
+/// `<app external files>/chat-models-v1`, created by the app so that it owns it.
+/// Android only.
+Future<Directory> sideloadFolder([
+  Future<Directory?> Function() external = getExternalStorageDirectory,
+]) async {
+  final root = await external();
+  return Directory('${root!.path}/chat-models-v1').create(recursive: true);
+}
 
 /// [ModelTransport] that reads the file named by the address's last part from
 /// [folder].

@@ -6,7 +6,6 @@ import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart' as launcher;
 
 import '../../../core/models/enums.dart';
-import '../../../core/providers.dart';
 import '../../../data/chat/chat_content.dart';
 import '../../../data/chat/chat_content_repository.dart';
 import '../../../data/chat/chat_providers.dart';
@@ -149,7 +148,7 @@ class _SummaryBody extends ConsumerWidget {
     final router = GoRouter.of(context);
     final ready =
         await ref.read(speechTranscriberProvider).isAvailable() &&
-        await ref.read(audioRecorderProvider).checkPermission() ==
+        await ref.read(chatAudioRecorderProvider).checkPermission() ==
             MicPermission.granted;
     if (!context.mounted) return;
     if (!ready) {

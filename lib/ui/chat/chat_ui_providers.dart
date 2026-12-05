@@ -1,18 +1,23 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/contracts/audio_recorder.dart';
 import '../../core/providers.dart';
 import '../../engine/chat/asr/recognition_engine.dart';
 import '../../engine/chat/asr/sherpa_speech_transcriber.dart';
 import '../../engine/chat/asr/speech_transcriber.dart';
+import '../../engine/chat/chat_clips.dart';
+import '../../engine/chat/chat_recorder.dart';
 import '../../engine/chat/fakes/fake_chat_model_store.dart';
 import '../../engine/chat/fakes/fake_conversation_model.dart';
 import '../../engine/chat/fakes/fake_speech_transcriber.dart';
 import '../../engine/chat/llm/conversation_model.dart';
 import '../../engine/chat/models/chat_model_store.dart';
 import '../../engine/chat/models/file_chat_model_store.dart';
+import '../../engine/chat/models/sideload_transport.dart';
 import '../../engine/chat/unavailable.dart';
 
 /// How well this phone can run the conversation model.
@@ -26,6 +31,40 @@ enum PartnerSupport {
   /// It cannot be used.
   notAvailable,
 }
+
+/// Where Chat's clips live while an answer is being recognised.
+final chatClipsProvider = Provider<ChatClips>(
+  (ref) => useFakes ? const ChatClips.none() : ChatClips.platform(),
+);
+
+/// Chat's own recorder, so that its clips never mix with the Read recordings. With
+/// fakes it is the app's fake recorder.
+final chatAudioRecorderProvider = Provider<AudioRecorder>((ref) {
+  if (useFakes) return ref.watch(audioRecorderProvider);
+  final recorder = createChatRecorder(ref.watch(chatClipsProvider));
+  ref.onDispose(() => recorder.dispose().ignore());
+  return recorder;
+});
+
+/// Spike builds only: makes the folder the model files are pushed into. Made by the
+/// app, so that the app can read what is put there.
+final chatSideloadPrepareProvider = Provider<Future<void> Function()>(
+  (ref) => () async {
+    if (!chatSideloadBuild) return;
+    try {
+      await sideloadFolder();
+    } on Exception catch (e) {
+      debugPrint('Chat: no sideload folder ($e).');
+    }
+  },
+);
+
+/// Done once, when the Chat tab first builds: removes clips a crash or a killed app
+/// left behind.
+final chatStartupProvider = FutureProvider<void>((ref) async {
+  await ref.watch(chatClipsProvider).tryClear();
+  await ref.watch(chatSideloadPrepareProvider)();
+}, retry: (_, _) => null);
 
 /// Speech recognition, usable once its model is downloaded.
 final speechTranscriberProvider = Provider<SpeechTranscriber>((ref) {

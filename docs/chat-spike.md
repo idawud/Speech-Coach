@@ -49,8 +49,11 @@ The first build failed:
   `com.microsoft.onnxruntime:onnxruntime-android`. This is explicit, not a `pickFirst`
   whose winner depends on the build. The APK has exactly one `libonnxruntime.so`
   (1.28.2). The now unused R8 keep rules for ONNX Runtime's Java classes were removed.
-- sherpa's build keeps the NNAPI and XNNPACK providers, and its libraries are aligned
-  for 16 KB pages.
+- sherpa's build keeps the NNAPI provider but **not XNNPACK** (the APK's
+  `libonnxruntime.so` has no XNNPACK kernels), unlike Microsoft's package it replaces.
+  A build with `--dart-define=ORT_ACCELERATOR=xnnpack` will therefore fall back to the
+  CPU. The default build asks for no accelerator, so it is not affected.
+- Its libraries are aligned for 16 KB pages.
 
 **Consequence: Read scoring and the voice detector now run on ONNX Runtime 1.28.2 on
 Android, not 1.23.2.**
@@ -204,11 +207,12 @@ flutter build apk --release --split-per-abi --target-platform android-arm64 --da
 adb install build\app\outputs\flutter-apk\app-arm64-v8a-release.apk
 ```
 
-Open the new app once (finish onboarding; it can then create its folder), then copy
-the model files (about 287 MB) and watch the log:
+Open the new app, finish onboarding and **open the Chat tab before pushing**: this
+build then creates the folder the files go into. Do not create it with `adb shell
+mkdir`: it would belong to the shell user and the app might not be able to read it.
+Then copy the model files (about 287 MB) and watch the log:
 
 ```powershell
-adb shell mkdir -p /sdcard/Android/data/uk.speechcoach.speech_coach.spike/files/chat-models-v1
 adb push "$HOME\.cache\speech-coach\chat-models\release\." /sdcard/Android/data/uk.speechcoach.speech_coach.spike/files/chat-models-v1/
 adb logcat -c
 ```

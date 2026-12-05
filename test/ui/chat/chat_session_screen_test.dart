@@ -55,6 +55,7 @@ class _Rig {
   final partner = StubPartner();
   InMemoryChatRepository history = InMemoryChatRepository();
   final awake = <Object?>[];
+  final clips = RecordingClips();
   ChatContentRepository content = InMemoryChatContentRepository(chatContent);
 
   Future<void> open(
@@ -87,6 +88,7 @@ class _Rig {
           conversationModelProvider.overrideWithValue(partner),
           chatRepositoryProvider.overrideWithValue(history),
           chatStoreProvider.overrideWithValue(InMemoryCoachStore()),
+          chatClipsProvider.overrideWithValue(clips),
         ],
         child: MaterialApp.router(
           theme: AppTheme.light(),
@@ -184,6 +186,12 @@ void main() {
       expect(find.text('End'), findsOneWidget);
     },
   );
+
+  testWidgets('starting a conversation removes old clips', (tester) async {
+    final rig = _Rig();
+    await rig.open(tester);
+    expect(rig.clips.cleared, 1);
+  });
 
   testWidgets('a whole conversation is saved and opens its summary', (
     tester,

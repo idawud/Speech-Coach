@@ -128,7 +128,7 @@ class _ChatSessionScreenState extends ConsumerState<ChatSessionScreen> {
       ),
     );
     final controller = ChatSessionController(
-      recorder: ref.read(audioRecorderProvider),
+      recorder: ref.read(chatAudioRecorderProvider),
       voice: ref.read(voiceServiceProvider),
       transcriber: ref.read(speechTranscriberProvider),
       partner: args.mode == ChatMode.llm
@@ -142,6 +142,7 @@ class _ChatSessionScreenState extends ConsumerState<ChatSessionScreen> {
       questions: args.questions,
       autoFinishMs: settings.autoFinishMs,
       clock: ref.read(clockProvider),
+      prepare: ref.read(chatClipsProvider).tryClear,
     )..addListener(_changed);
     // Not during the build that made it: starting notifies listeners.
     scheduleMicrotask(() {

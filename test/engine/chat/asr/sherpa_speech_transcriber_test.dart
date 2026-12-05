@@ -198,6 +198,84 @@ void main() {
     await expectLater(transcriber.load(), _modelError);
   });
 
+  group('a worker that stops answering', () {
+    final loud = Float32List(8000)..fillRange(0, 8000, 1);
+    final quiet = Float32List(8000)..fillRange(0, 8000, 0.5);
+
+    test('dying fails every waiting call and later ones', () async {
+      final worker = await RecognitionWorker.spawn(openExitingEngine);
+      await worker.load(_files);
+      final first = worker.decode(loud);
+      final second = worker.decode(quiet);
+      await Future.wait([
+        expectLater(first, _modelError),
+        expectLater(second, _modelError),
+      ]);
+      expect(worker.isAlive, isFalse);
+      await expectLater(worker.decode(quiet), _modelError);
+      await worker.close();
+    });
+
+    test('hanging on audio times out', () async {
+      final worker = await RecognitionWorker.spawn(
+        openStuckEngine,
+        timeout: const Duration(milliseconds: 300),
+      );
+      await worker.load(_files);
+      await expectLater(worker.decode(loud), _modelError);
+      expect(worker.isAlive, isFalse);
+    });
+
+    test('hanging on close does not hang the caller', () async {
+      final worker = await RecognitionWorker.spawn(
+        openStuckEngine,
+        timeout: const Duration(milliseconds: 300),
+      );
+      await worker.load(_files);
+      final watch = Stopwatch()..start();
+      await worker.close();
+      expect(watch.elapsed, lessThan(const Duration(seconds: 2)));
+      expect(worker.isAlive, isFalse);
+    });
+
+    test('each queued call gets its own time', () async {
+      final worker = await RecognitionWorker.spawn(
+        openSlowEngine,
+        timeout: const Duration(milliseconds: 900),
+      );
+      await worker.load(_files);
+      // Six of 250 ms: more than the timeout altogether, less each.
+      final all = [for (var i = 0; i < 6; i++) worker.decode(quiet)];
+      expect(await Future.wait(all), hasLength(6));
+      await worker.close();
+    });
+
+    test('is replaced by the next load', () async {
+      final transcriber = _transcriber(opener: openExitingEngine);
+      await transcriber.load();
+      final dying = transcriber.startSession()
+        ..add(speech(640, value: 1))
+        ..add(silence(640));
+      await expectLater(dying.finish(), _modelError);
+      await transcriber.load();
+      final session = transcriber.startSession()
+        ..add(speech(640, value: 0.5))
+        ..add(silence(640));
+      expect((await session.finish()).regions, hasLength(1));
+    });
+  });
+
+  test('a load overtaken by an unload still ends up loaded', () async {
+    final transcriber = _transcriber();
+    final loading = transcriber.load();
+    final unloading = transcriber.unload();
+    await Future.wait([loading, unloading]);
+    final session = transcriber.startSession()
+      ..add(speech(640, value: 0.5))
+      ..add(silence(640));
+    expect((await session.finish()).regions, hasLength(1));
+  });
+
   test('sherpa is not started when a model file is missing', () {
     expect(
       () => SherpaRecognitionEngine.opener(_files),

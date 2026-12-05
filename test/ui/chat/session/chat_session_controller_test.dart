@@ -334,6 +334,92 @@ void main() {
     expect(rig.live.startCount, 1);
   });
 
+  ChatSessionController follower(_Rig rig) => ChatSessionController(
+    recorder: rig.live,
+    voice: rig.voice,
+    transcriber: rig.transcriber,
+    partner: StubPartner(),
+    guided: StubPartner(),
+    mode: ChatMode.llm,
+    topicTitle: 'x',
+    persona: Persona.curiousColleague,
+    questions: 1,
+    autoFinishMs: 0,
+  );
+
+  _test('leaving then starting again keeps the models loaded', (async) {
+    final rig = _Rig(async)..toListening();
+    // The old one is still closing down when the next is made.
+    rig.controller.dispose();
+    final next = follower(rig)..start();
+    rig.run(micGuard);
+    expect(rig.transcriber.unloads, 0);
+    expect(next.state.phase, ChatPhase.listening);
+    next.dispose();
+    rig.run();
+    expect(rig.transcriber.unloads, 1);
+  });
+
+  _test('old clips are removed before anything starts', (async) {
+    final done = Completer<void>();
+    final rig = _Rig(async);
+    var calls = 0;
+    final controller = ChatSessionController(
+      recorder: rig.live,
+      voice: rig.voice,
+      transcriber: rig.transcriber,
+      partner: StubPartner(),
+      guided: StubPartner(),
+      mode: ChatMode.llm,
+      topicTitle: 'x',
+      persona: Persona.curiousColleague,
+      questions: 1,
+      autoFinishMs: 0,
+      prepare: () {
+        calls++;
+        return done.future;
+      },
+    )..start();
+    rig.run(const Duration(seconds: 5));
+    expect(calls, 1);
+    expect(rig.voice.said, isEmpty);
+    expect(rig.live.startCount, 0);
+    done.complete();
+    rig.run(micGuard);
+    expect(rig.live.startCount, 1);
+    controller
+      ..pause()
+      ..resume();
+    rig.run(micGuard);
+    expect(calls, 1);
+  });
+
+  _test('the voice is stopped before the microphone opens', (async) {
+    final rig = _Rig(async);
+    final voice = _SlowStopVoice();
+    ChatSessionController(
+      recorder: rig.live,
+      voice: voice,
+      transcriber: rig.transcriber,
+      partner: StubPartner(),
+      guided: StubPartner(),
+      mode: ChatMode.llm,
+      topicTitle: 'x',
+      persona: Persona.curiousColleague,
+      questions: 1,
+      autoFinishMs: 0,
+    ).start();
+    // speak() has returned, as it does when it gives up waiting, but the voice
+    // may still be talking.
+    rig.run(const Duration(minutes: 1));
+    expect(voice.stopped.isCompleted, isFalse);
+    expect(voice.stops, greaterThan(0));
+    expect(rig.live.startCount, 0);
+    voice.stopped.complete();
+    rig.run(micGuard);
+    expect(rig.live.startCount, 1);
+  });
+
   _test('speech recognition that will not load is an error', (async) {
     final rig = _Rig(async)..transcriber.available = false;
     rig.controller.start();
@@ -448,4 +534,16 @@ class _BrokenVoice extends FakeVoiceService {
   @override
   Future<void> speak(String text, {double rate = 1.0}) async =>
       throw StateError('no engine');
+}
+
+/// A voice that takes its time to stop.
+class _SlowStopVoice extends FakeVoiceService {
+  final stopped = Completer<void>();
+  int stops = 0;
+
+  @override
+  Future<void> stop() {
+    stops++;
+    return stopped.future;
+  }
 }

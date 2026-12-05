@@ -10,8 +10,9 @@ work on. Plan: `docs/chat-plan.md`. Handoff: `docs/handoff/chat.md`.
 | `session/chat_session_controller.dart` | The conversation itself, with no widgets: speak, record, recognise, discard the clip |
 | `session/keep_screen_on.dart` | Keeps the screen on (Android) |
 | `summary/` | What is saved (`session_record`), the summary screen, the underlining |
-| `chat_ui_providers.dart` | Which transcriber, partner and model store are used |
+| `chat_ui_providers.dart` | Which transcriber, partner, model store and recorder are used |
 
 Rules that tests enforce: the microphone opens only after the partner has finished
-speaking plus 250 ms; every clip is discarded, also on pause, error and leaving; only
+speaking plus 250 ms; every clip is discarded, also on pause, error and leaving, and Chat's own clip folder
+is emptied at start-up to catch what a crash left; only
 text and figures are saved; links open only on tap.
