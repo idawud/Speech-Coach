@@ -1,6 +1,9 @@
 # Handoff: Chat tab
 
-Branch `feat/chat`. Plan: `docs/chat-plan.md`. Only Phase 1 (T1-T5) is built here.
+Plan: `docs/chat-plan.md`. Phase 1 (T1-T5, merged) and Phase 2 (T6-T10, branch
+`feat/chat-phase2`) are built. Phases 3-6 are not. Spike results: `docs/chat-spike.md`.
+The Phase 1 sections below are as written then; where Phase 2 changed something, the
+Phase 2 sections are right.
 
 ## T1: navigation
 
@@ -112,3 +115,85 @@ Branch `feat/chat`. Plan: `docs/chat-plan.md`. Only Phase 1 (T1-T5) is built her
   key", "the main" and a first-word "no" can give false positives.
 - The moving-average type-token ratio runs across answer boundaries.
 
+
+## Phase 2: guided conversation, end to end
+
+### Read this first
+
+- **Not run on a phone.** Nothing in Phase 2 has been tried on a device: microphone,
+  voice, recognition speed, the screen staying on, or the new ONNX Runtime with Read.
+- **Downloads fail until the owner publishes** the `chat-models-v1` release
+  (`docs/chat-spike.md`), so a normal build cannot start a conversation yet.
+- Spike S1 is prepared but not run; S2-S4 belong to later phases.
+
+### Spike S0
+
+`sherpa_onnx` 2.0.3 is in, `llamadart` is not (size). One `libonnxruntime.so`, now
+1.28.2 instead of 1.23.2, also under Read scoring. Details in `docs/chat-spike.md`.
+
+### T6: model store
+
+- `assets/models/chat_manifest.json` (speech model only, 286,930,831 bytes),
+  `ChatManifest`, `FileChatModelStore` (reuses A2's downloader), and
+  `python -m tools.models.chat.fetch` which pins, downloads and verifies the files.
+  `tools/ci/check_licences.py` checks the manifest. Privacy policy, store texts and
+  install guide now name the second optional download.
+
+### T7: speech recognition
+
+- `lib/engine/chat/asr/`: `RegionSegmenter`, `SherpaSpeechTranscriber` (Moonshine in a
+  worker isolate, 2 threads; live session and whole-clip fallback). Only durations are
+  logged ("Chat ASR: ...").
+- Tests: unit tests with a fake engine; `sherpa_host_test.dart` runs the real model on
+  the repository's WAV fixtures and is skipped without the cached model (so in CI);
+  `spike_s1_test.dart` scores the owner's recordings;
+  `integration_test/chat/` is the device test (never run; do not run it on a phone
+  whose app data matters).
+- Spike build flags: `--dart-define=CHAT_SIDELOAD=true` takes the model from files
+  pushed over USB; `--android-project-arg=chatSpike=true` installs beside the app.
+
+### T8: the conversation
+
+- `ScriptedConversationModel`: opener, follow-ups in order, a generic probe after
+  every second one, closing line. A user's own topic gets a built-in opener and one
+  follow-up, then the probes, so eight different questions exist.
+- `ChatSessionController` and `ChatSessionScreen` (see `lib/ui/chat/README.md`).
+- Choices where the plan is silent:
+  - trailing silence is measured from the live voice detector and counts only after
+    250 ms of speech; without live audio the recorder's fixed 2 s signal is used;
+  - "paused" is triggered when the app is hidden, not by `inactive`, so pulling down
+    notifications does not throw an answer away;
+  - "End" appears after the first answer; an unfinished answer is not included;
+  - the "didn't catch that" line is spoken but not saved;
+  - `MainActivity.kt` gained a small channel that keeps the screen on during a
+    conversation (a long answer would otherwise outlast the screen timeout). Nothing
+    does this on iOS.
+
+### T9: summary and history
+
+- `lib/ui/chat/summary/`; route `/chat/summary/:id` (full screen); history opens it.
+- Saved: topic, partner, mode, model ids, session and per-answer figures, the text and
+  region timings. No audio. `flagsJson` stays empty (Phase 5), and there is no
+  speech-pattern card yet, so the notes switch still does nothing.
+- "Practise this topic again" uses the current number of questions; if recognition or
+  the microphone is not available it goes to the Chat home instead.
+
+### T10
+
+- "Delete all data" removes conversations and Chat settings (built in Phase 1);
+  downloaded models stay and have their own Delete in Settings.
+- Licence rows, Licences page entries and texts were added in S0 and T6.
+- Goldens to regenerate on Linux: `settings_phone`, `settings_tablet` (the test
+  harness no longer claims a speech model is on the phone).
+
+### Known gaps
+
+- A clip survives if the app is killed in the middle of an answer, until "Delete all
+  data" (contract request 4).
+- Export and import do not include conversations (contract request 2).
+- Calls and audio focus: only the app being hidden pauses a conversation. Bluetooth,
+  calls and long sessions are Phase 4's device checklist.
+- On the eSpeak fixture the live path hears "walked Tyler River" for "walked by the
+  river"; see `docs/chat-spike.md`.
+- iOS is not built. The microphone usage text should mention Chat before an iOS
+  release.

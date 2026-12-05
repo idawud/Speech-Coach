@@ -28,6 +28,17 @@ The app focuses on a simple habit loop:
 - Repeat until the score improves
 - Move to a harder passage when ready
 
+## Chat: spoken conversation practice
+
+The Chat tab holds a spoken conversation on an engineering, AI or STEM topic using
+prepared questions, then shows pace, fillers, hedges, pauses and how directly the
+answers made their point, with what to try next. Speech is recognised on the phone
+with a model the user chooses to download once; audio is not kept. The counts come
+from automatic transcription and can be wrong.
+
+It is not usable in a release yet: the model download is not published
+(`docs/chat-spike.md`) and it has not been tried on a phone (`docs/handoff/chat.md`).
+
 ## Product goals
 
 - Score word- and sound-level pronunciation within about 3 seconds after a reading finishes
@@ -39,7 +50,8 @@ The app focuses on a simple habit loop:
 
 - No paid speech, AI or cloud APIs
 - No user accounts or server backend
-- No general conversation or grammar correction; reading aloud only
+- No grammar correction. Pronunciation is scored only on reading aloud; the Chat tab is
+  a practice conversation about speaking habits, not pronunciation
 - Southern British English only for version 1
 - Everything stored on the device
 
