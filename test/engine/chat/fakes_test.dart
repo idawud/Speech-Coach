@@ -7,6 +7,7 @@ import 'package:speech_coach/core/contracts/live_recognition.dart';
 import 'package:speech_coach/core/models/audio_clip.dart';
 import 'package:speech_coach/core/models/segment.dart';
 import 'package:speech_coach/core/providers.dart';
+import 'package:speech_coach/engine/chat/asr/sherpa_speech_transcriber.dart';
 import 'package:speech_coach/engine/chat/chat_errors.dart';
 import 'package:speech_coach/engine/chat/fakes/fake_chat_model_store.dart';
 import 'package:speech_coach/engine/chat/fakes/fake_conversation_model.dart';
@@ -154,14 +155,14 @@ void main() {
   });
 
   group('providers', () {
-    test('bind the real model store and the stand-ins without fakes', () {
+    test('bind the real recognition without fakes, and no partner', () {
       debugUseFakesOverride = false;
       addTearDown(() => debugUseFakesOverride = true);
       final container = ProviderContainer();
       addTearDown(container.dispose);
       expect(
         container.read(speechTranscriberProvider),
-        isA<UnavailableSpeechTranscriber>(),
+        isA<SherpaSpeechTranscriber>(),
       );
       expect(
         container.read(conversationModelProvider),

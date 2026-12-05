@@ -127,3 +127,125 @@ the ONNX Runtime and size results.
 - The app starts, Read scores a passage and the voice detector works with the single
   ONNX Runtime 1.28.2.
 - Speech recognition loads (S1 below).
+
+## Speech recognition on the development computer (not S1)
+
+`test/engine/chat/asr/sherpa_host_test.dart` runs the app's pipeline (voice detector,
+region segmenter, live session, worker isolate, real Moonshine base-en int8) on the
+repository's WAV fixtures. Windows 11 x64, 2026-12-05. It is skipped where the model
+is not cached (so also in CI).
+
+| Clip (voice) | Said | Live path heard | Word errors |
+| --- | --- | --- | --- |
+| `l1-003.wav` (Kokoro) | I think I left my keys in the kitchen. | the same | 0 of 9 |
+| `l1-004.wav` (Kokoro) | My dad has a bad back, so he can't run. | the same | 0 of 10 |
+| `l1-014.wav` (Kokoro) | Did you remember to bring your lunch box from the van? | the same | 0 of 11 |
+| `clean_read.wav` (eSpeak) | On Thursday we walked by the river. | On Thursday we walked Tyler River. | 2 of 7 |
+
+The whole-clip path (no segmenting) got all four right. The one error depends on where
+the region starts: with the region beginning 138 or 150 ms into the file the model
+says "Tyler River", at 0 or 100 ms it is right. This is one robotic voice and nothing
+was tuned for it; if S1 shows lost or wrong words at the edges of regions, look at the
+150 ms padding first.
+
+On this computer the model loaded in 1.6 to 1.9 s and recognition took about 0.05 to
+0.11 of the audio's length. This says nothing about the phone. All the audio is
+synthetic and contains no "um" or "uh".
+
+## S1: recogniser on the owner's answers (not run)
+
+Asks for: WER 15% or less, real-time factor 0.25 or less, p50 finalise 1.2 s or less,
+and a note on whether "um" and "uh" appear. **None of this is measured yet.**
+
+Needs once: `python -m tools.models.chat.fetch` (already done on this computer; the
+cache is `~/.cache/speech-coach/chat-models`) and `ffmpeg` on the PATH.
+
+### Part A: word errors and um/uh (computer only, no phone changes)
+
+1. Record 10 answers of 30 to 90 s each with any recorder app on the phone, speaking
+   freely as in a conversation. Hold the phone as you would in the app (20 to 30 cm).
+2. Copy them to a folder **outside the repository**, e.g. `C:\chat-s1\a01.m4a` to
+   `a10.m4a` (wav, m4a, mp3, ogg, opus, flac, aac, mp4 and 3gp are read).
+3. Next to each, write `a01.txt` with exactly what you said, including every "um",
+   "uh" and repeated word. Write numbers as words.
+   (Quicker, but it flatters the result: create empty `.txt` files, run step 4, paste
+   each "heard" line into its file and correct it while listening. "um" and "uh" that
+   the recogniser dropped must be added back by ear.)
+4. In Git Bash, from the repository:
+
+```bash
+export PATH="$HOME/flutter/bin:$PATH"
+CHAT_S1_DIR=C:/chat-s1 flutter test test/engine/chat/asr/spike_s1_test.dart
+```
+
+It prints WER (with and without um/uh), how many um/uh were found, and the computer's
+real-time factor, and writes the same to `C:\chat-s1\report.txt`. These recordings
+and the report stay on your computer; do not commit them.
+
+Part A feeds the files through the app's own segmenter and recogniser, but not through
+the app's microphone settings (the recorder app may apply noise suppression).
+
+### Part B: speed on the phone
+
+The spike build installs **beside** your copy of the app, as a separate app with the
+id `uk.speechcoach.speech_coach.spike`, so it cannot touch your app or its data. Both
+show the same name and icon: remove the spike one afterwards. Do not run
+`flutter test integration_test` or `flutter run` against the phone.
+
+In PowerShell, from the repository, phone connected, with no other `flutter` command
+running (a test run rewrites the plug-in registrant under the build, which then fails
+on `integration_test`):
+
+```powershell
+$env:Path = "$HOME\flutter\bin;$env:LOCALAPPDATA\Android\Sdk\platform-tools;$env:Path"
+flutter build apk --release --split-per-abi --target-platform android-arm64 --dart-define=CHAT_SIDELOAD=true --android-project-arg=chatSpike=true
+& (Get-ChildItem "$env:LOCALAPPDATA\Android\Sdk\build-tools\*\aapt2.exe" | Select-Object -Last 1) dump packagename build\app\outputs\flutter-apk\app-arm64-v8a-release.apk
+# The line above MUST print uk.speechcoach.speech_coach.spike. If it does not, stop.
+adb install build\app\outputs\flutter-apk\app-arm64-v8a-release.apk
+```
+
+Open the new app once (finish onboarding; it can then create its folder), then copy
+the model files (about 287 MB) and watch the log:
+
+```powershell
+adb shell mkdir -p /sdcard/Android/data/uk.speechcoach.speech_coach.spike/files/chat-models-v1
+adb push "$HOME\.cache\speech-coach\chat-models\release\." /sdcard/Android/data/uk.speechcoach.speech_coach.spike/files/chat-models-v1/
+adb logcat -c
+```
+
+In the app, open Chat and tap Download on the speech model card. In this build that
+copies the pushed files and checks their SHA-256 sums; nothing is downloaded. (That
+the app can read files pushed this way has not been tried. If the card says the file
+is not on the server, it could not see them.) Then hold at least one conversation of 8
+questions, ending most answers with "I've finished" straight after your last word (an
+answer ended by silence has already been recognised, so it measures nothing). Then:
+
+```powershell
+adb logcat -d -s flutter | Out-File -Encoding utf8 chat-asr.log
+python -c "import re,statistics as s; t=open('chat-asr.log',encoding='utf-8-sig').read(); f=[int(x) for x in re.findall(r'turn finished in (\d+) ms',t)]; r=[int(m)/1000/float(a) for a,m in re.findall(r'([\d.]+) s recognised in (\d+) ms',t) if float(a)>0]; print('turns',len(f),'p50 finalise ms',s.median(f),'| regions',len(r),'median real-time factor',round(s.median(r),3))"
+Remove-Item chat-asr.log
+```
+
+Also note the "model loaded in" line, and whether Read still scores a passage normally
+in the spike app (S0's remaining phone check). Remove the spike app with
+`adb uninstall uk.speechcoach.speech_coach.spike` (check the `.spike` ending: without
+it you would remove your real app and its data).
+
+## S2, S3, S4
+
+Not run: they need the conversation model (Phase 3) and phoneme events (Phase 5).
+
+## Publishing the model (owner's approval needed)
+
+`assets/models/chat_manifest.json` points at the `chat-models-v1` release of
+`idawud/UK-Pronunciation-Coach-models`, which **does not exist**. Until it is
+published, Download in a normal build fails with "the file is not on the server yet"
+and Chat cannot start. Nothing has been uploaded. The speech model is 286,930,831
+bytes (the plan guessed about 160 MB). To publish, after fetching:
+
+```bash
+gh release create chat-models-v1 ~/.cache/speech-coach/chat-models/release/* \
+  --repo idawud/UK-Pronunciation-Coach-models \
+  --title "Chat speech recognition model" \
+  --notes "Moonshine base-en int8 (MIT), as packaged by sherpa-onnx (Apache-2.0)."
+```

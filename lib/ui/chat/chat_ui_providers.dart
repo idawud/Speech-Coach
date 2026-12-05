@@ -4,6 +4,8 @@ import 'dart:math';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers.dart';
+import '../../engine/chat/asr/recognition_engine.dart';
+import '../../engine/chat/asr/sherpa_speech_transcriber.dart';
 import '../../engine/chat/asr/speech_transcriber.dart';
 import '../../engine/chat/fakes/fake_chat_model_store.dart';
 import '../../engine/chat/fakes/fake_conversation_model.dart';
@@ -25,11 +27,20 @@ enum PartnerSupport {
   notAvailable,
 }
 
-/// Speech recognition. Not built yet outside fakes (task T7).
-final speechTranscriberProvider = Provider<SpeechTranscriber>(
-  (ref) =>
-      useFakes ? FakeSpeechTranscriber() : const UnavailableSpeechTranscriber(),
-);
+/// Speech recognition, usable once its model is downloaded.
+final speechTranscriberProvider = Provider<SpeechTranscriber>((ref) {
+  if (useFakes) return FakeSpeechTranscriber();
+  final store = ref.watch(chatModelStoreProvider);
+  final transcriber = SherpaSpeechTranscriber(
+    locate: () async {
+      if (store is! FileChatModelStore) return null;
+      final folder = await store.modelDirectory(ChatModelKind.asr);
+      return folder == null ? null : MoonshineFiles.inDirectory(folder.path);
+    },
+  );
+  ref.onDispose(() => transcriber.dispose().ignore());
+  return transcriber;
+});
 
 /// The conversation model. Not built yet outside fakes (task T11).
 final conversationModelProvider = Provider<ConversationModel>(

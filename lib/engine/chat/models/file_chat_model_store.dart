@@ -17,6 +17,7 @@ import '../../runtime/network.dart';
 import '../chat_errors.dart';
 import 'chat_manifest.dart';
 import 'chat_model_store.dart';
+import 'sideload_transport.dart';
 
 /// [ChatModelStore] over A2's [FullModelDownloader] (resume, SHA-256 check, Wi-Fi
 /// wait), one folder per model kind under [directory].
@@ -32,7 +33,8 @@ class FileChatModelStore implements ChatModelStore {
     _ready = _open();
   }
 
-  /// The app's store: the bundled manifest, `<app support>/chat_models`, HTTPS.
+  /// The app's store: the bundled manifest, `<app support>/chat_models`, HTTPS (a
+  /// spike build copies from `<app external files>/chat-models-v1` instead).
   factory FileChatModelStore.platform({AssetBundle? bundle}) =>
       FileChatModelStore(
         loadManifest: () async => ChatManifest.parse(
@@ -45,8 +47,15 @@ class FileChatModelStore implements ChatModelStore {
           final support = await getApplicationSupportDirectory();
           return Directory('${support.path}/chat_models');
         },
-        transport: HttpModelTransport(),
-        network: platformNetworkMonitor(),
+        transport: chatSideloadBuild
+            ? SideloadTransport(() async {
+                final external = await getExternalStorageDirectory();
+                return Directory('${external!.path}/chat-models-v1');
+              })
+            : HttpModelTransport(),
+        network: chatSideloadBuild
+            ? const AlwaysUnmetered()
+            : platformNetworkMonitor(),
       );
 
   final Future<ChatManifest> Function() _loadManifest;
@@ -146,6 +155,8 @@ class FileChatModelStore implements ChatModelStore {
     } on ModelDownloadException catch (e) {
       debugPrint('Chat: download of the ${kind.name} model ended ($e).');
     }
+    // The progress stream delivers late: status() must be right on return.
+    if (!_disposed) _update(kind, downloader.status);
   }
 
   @override

@@ -15,7 +15,7 @@ const _noPartner = ChatModelException(
   'This version of the app has no conversation model.',
 );
 
-/// No speech recognition (until task T7 of docs/chat-plan.md).
+/// No speech recognition.
 class UnavailableSpeechTranscriber implements SpeechTranscriber {
   /// Creates the stand-in.
   const UnavailableSpeechTranscriber();
