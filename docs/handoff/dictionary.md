@@ -20,9 +20,11 @@ Branch `feat/dictionary`.
   demand. In the test VM on this PC: 214 ms to index (off the UI isolate), about
   25 MB more memory, lookup 0.3 ms, suggestions and near matches under 1 ms.
 - **Daily words**: the hand-written British-spelling list `wotd_words.txt`, kept to
-  words that have IPA and an example (403). The build also drops everyday words:
+  words that have IPA and an example (371). The build also drops everyday words:
   those of `common_words.txt` (hand-written) and of the level 1 and 2 passages, with
-  their inflections.
+  their inflections. Every candidate's first meaning and examples were reviewed:
+  `wotd_overrides.txt` re-orders or rewords 108 of them and drops 32 (violent or
+  martial examples, or only specialist senses).
 - **Shared notification set-up**: `lib/ui/settings/local_notifications_init.dart`,
   now used by the daily reminder too.
 - `JsonFileCoachStore` takes a `fileName`; dictionary settings and recent words live
@@ -72,13 +74,15 @@ release on first use). Nothing in the app uses the network.
   Headwords include both spellings.
 - The day's card is worked out when the screen builds; an app left open past
   midnight shows yesterday's word until the screen rebuilds.
-- Only 403 daily words qualify (IPA, an example, not everyday): they repeat after 80
-  days at 5 words a day, 403 days at 1. "Everyday" is a judgement made by hand, so
+- Only 371 daily words qualify (IPA, an example, not everyday, reviewed), 6 above the
+  bundle test's minimum: they repeat after 74 days at 5 words a day, 371 days at 1.
+  "Everyday" is a judgement made by hand, so
   some may still seem ordinary or too specialised; move those to `common_words.txt`.
   Dropping the IPA requirement would give several times as many, most without IPA.
-- The lists were written and pruned by hand, not reviewed by a second person, and the
-  first meaning shown in a notification is WordNet's first, which is not always the
-  commonest. Review `wotd_words.txt`, `common_words.txt` and `wotd_blocklist.txt`.
+- The lists and the review of meanings were done by hand by one reviewer. Many first
+  meanings are still WordNet's wording, in American spelling and sometimes formal. For
+  91 of the 371 the meaning shown first has no example of its own. Review `wotd_words.txt`,
+  `common_words.txt`, `wotd_overrides.txt` and `wotd_blocklist.txt`.
 - At large text sizes, other tab labels ("Practise", "Progress", "Settings") can
   break onto two lines on narrow phones now that there are six tabs.
 - The dictionary build is not in CI (it needs the download).
@@ -101,10 +105,10 @@ The Home, Settings and Dictionary goldens were regenerated on a Linux CI runner 
 ## Checks run (Windows host, 2026-12-05)
 
 - `dart format`, `flutter analyze --fatal-infos`: clean.
-- `flutter test --coverage --exclude-tags golden,perf`: 1591 passed, 46 skipped,
+- `flutter test --coverage --exclude-tags golden,perf`: 1592 passed, 46 skipped,
   2 failed. Coverage: engine 87.6%, practice 99.6%, data 93.1%, ui 96.8%.
 - `flutter test --tags perf --concurrency=1`: passed.
-- `pytest tools/ --cov`: 315 passed, 13 failed, 93.15% coverage; `ruff` clean.
+- `pytest tools/ --cov`: 328 passed, 13 failed, 93.22% coverage; `ruff` clean.
 - Licence, content and both build `--check` runs: passed.
 
 The failures also happen on a clean copy of `main` on this host:

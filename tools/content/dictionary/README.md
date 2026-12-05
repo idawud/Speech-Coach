@@ -41,6 +41,12 @@ Rules:
   inflections ("have", "had", "codes"). To retire a daily word that turns out to be
   ordinary, add it to `common_words.txt` and remove it from `wotd_words.txt`; a test
   checks that the two do not overlap. The words stay in the dictionary.
+- Hand review: `wotd_overrides.txt` picks the sense shown first for a daily word
+  (optionally with a definition written for the app, in British spelling and not
+  copied from any dictionary) or drops it from the daily words. It changes the entry
+  itself, so the word page, card and notification agree. The build fails if a named
+  word or sense is gone or the sense is ambiguous. Review the first meaning and the
+  examples of any new daily word and add a line here if needed.
   Ordered by a SHA-256 of the word, so every build gives the same order. Changing the
   list changes which words fall on which day.
 - Size guard: 10 MB.

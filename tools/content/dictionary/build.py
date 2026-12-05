@@ -6,6 +6,7 @@ Inputs:
   tools/content/dictionary/wotd_words.txt hand-written words of the day (British spelling)
   tools/content/dictionary/common_words.txt  everyday words, never a word of the day
   tools/content/passages/level1.txt, level2.txt  their words are never one either
+  tools/content/dictionary/wotd_overrides.txt  hand review: first meanings and drops
   tools/content/dictionary/wotd_blocklist.txt, LICENSE_NOTICE.txt
 
 Outputs (committed):
@@ -49,7 +50,7 @@ import os
 import re
 import sys
 import zlib
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from tools.content.build import parse_sources
@@ -66,6 +67,7 @@ BLOCKLIST = Path("tools/content/dictionary/wotd_blocklist.txt")
 WOTD_WORDS = Path("tools/content/dictionary/wotd_words.txt")
 NOTICE = Path("tools/content/dictionary/LICENSE_NOTICE.txt")
 COMMON_WORDS = Path("tools/content/dictionary/common_words.txt")
+OVERRIDES = Path("tools/content/dictionary/wotd_overrides.txt")
 EASY_PASSAGES = (
     Path("tools/content/passages/level1.txt"),
     Path("tools/content/passages/level2.txt"),
@@ -74,7 +76,7 @@ EASY_PASSAGES = (
 VERSION = 2
 SOURCE = (
     "Open English WordNet 2025 (CC BY 4.0), derived from Princeton WordNet "
-    "(WordNet License); filtered and shortened by Speech Coach. "
+    "(WordNet License); filtered, shortened and partly reworded by Speech Coach. "
     "See DICTIONARY_LICENSE.txt."
 )
 MAX_BYTES = 10 * 1024 * 1024
@@ -255,7 +257,68 @@ def pick_senses(senses: list[SenseRaw]) -> list[SenseRaw]:
     return [s for pos in order for s in by_pos[pos][: taken[pos]]]
 
 
-def build_entry(word: str, senses: list[SenseRaw], forms: set[str]) -> list[dict]:
+@dataclass(frozen=True)
+class Override:
+    """The sense of a word to show first, optionally reworded."""
+
+    pos: str
+    start: str
+    definition: str = ""
+
+
+def load_overrides(text: str) -> tuple[dict[str, Override], set[str]]:
+    """The first senses and the dropped words of the overrides file."""
+    firsts: dict[str, Override] = {}
+    drops: set[str] = set()
+    for line in text.splitlines():
+        if not line.strip() or line.startswith("#"):
+            continue
+        fields = [f.strip() for f in line.split("|")]
+        if len(fields) not in (3, 4) or not all(fields):
+            raise BuildError(f"{OVERRIDES.name}: bad line {line!r}")
+        word, pos, start = fields[:3]
+        if word in firsts or word in drops:
+            raise BuildError(f"{OVERRIDES.name}: {word} is listed twice")
+        if pos == "drop":
+            drops.add(word)
+        elif pos in POS_ORDER:
+            new = fields[3] if len(fields) == 4 else ""
+            if len(new) > MAX_DEFINITION:
+                raise BuildError(f"{OVERRIDES.name}: definition of {word} is too long")
+            firsts[word] = Override(pos, start, new)
+        else:
+            raise BuildError(f"{OVERRIDES.name}: bad part of speech in {line!r}")
+    return firsts, drops
+
+
+def first_sense(word: str, senses: list[SenseRaw], override: Override) -> list[SenseRaw]:
+    """The shown senses with the overridden one first. Raises [BuildError] when stale."""
+    found = [s for s in senses if s.pos == override.pos and s.definition.startswith(override.start)]
+    if len({s.definition for s in found}) != 1:
+        raise BuildError(
+            f"{OVERRIDES.name}: stale override: {len(found)} senses of {word!r} are "
+            f"{override.pos!r} starting {override.start!r}"
+        )
+    chosen = found[0]
+    first = replace(chosen, definition=override.definition or chosen.definition)
+    out, same_pos = [first], 1
+    for sense in pick_senses(senses):
+        if sense.definition == chosen.definition and sense.pos == chosen.pos:
+            continue
+        if sense.pos == chosen.pos:
+            if same_pos == MAX_PER_POS:
+                continue
+            same_pos += 1
+        out.append(sense)
+    return out[:MAX_SENSES]
+
+
+def build_entry(
+    word: str,
+    senses: list[SenseRaw],
+    forms: set[str],
+    override: Override | None = None,
+) -> list[dict]:
     """Sense dicts for one headword: {"p", "d"} plus "x" when the sense has an example.
 
     An example is only ever taken from its own sense, and must use the word or a form
@@ -263,7 +326,8 @@ def build_entry(word: str, senses: list[SenseRaw], forms: set[str]) -> list[dict
     """
     pattern = mention_pattern(word, forms)
     out, used = [], set()
-    for sense in pick_senses(senses):
+    shown = first_sense(word, senses, override) if override else pick_senses(senses)
+    for sense in shown:
         item = {"p": sense.pos, "d": truncate(sense.definition, MAX_DEFINITION)}
         if len(used) < MAX_EXAMPLES_PER_WORD:
             for example in sense.examples:
@@ -454,6 +518,8 @@ def dump_report(stats: dict[str, int]) -> str:
             f"- Words of the day: {stats['candidates']} of {stats['listed']} in `wotd_words.txt`"
             f" are usable ({stats['candidates'] // 5} days at 5 words a day before repeating,"
             f" {stats['candidates']} days at 1)",
+            f"- Hand review (`wotd_overrides.txt`): {stats['first_chosen']} words with a chosen"
+            f" first meaning ({stats['reworded']} of them reworded), {stats['dropped']} dropped",
             f"- Asset size: {stats['bytes']} bytes ({stats['bytes'] / 1e6:.2f} MB;"
             f" limit {MAX_BYTES} bytes)",
             f"- Deflated (about what it adds to a download): {stats['deflated'] / 1e6:.2f} MB",
@@ -474,7 +540,12 @@ def build(root: Path, source_xml: Path, max_bytes: int = MAX_BYTES) -> BuildOutp
     senses, forms = wnlmf.parse(source_xml)
 
     words = {w for w in senses if HEADWORD.fullmatch(w) and (len(w) > 1 or w in SINGLE_LETTERS)}
-    entries = {w: build_entry(w, senses[w], forms.get(w, set())) for w in sorted(words)}
+    firsts, drops = load_overrides((root / OVERRIDES).read_text(encoding="utf-8"))
+    if missing := sorted((set(firsts) | drops) - words):
+        raise BuildError(f"{OVERRIDES.name}: stale override: no headword {missing}")
+    entries = {
+        w: build_entry(w, senses[w], forms.get(w, set()), firsts.get(w)) for w in sorted(words)
+    }
     pronounced = {w for w in entries if w.lower() in britfone and w not in NO_IPA}
     if not pronounced:
         raise BuildError("no headword is in both Britfone and the wordnet")
@@ -484,7 +555,7 @@ def build(root: Path, source_xml: Path, max_bytes: int = MAX_BYTES) -> BuildOutp
     common = load_blocklist((root / COMMON_WORDS).read_text(encoding="utf-8"))
     for path in EASY_PASSAGES:
         common |= passage_words((root / path).read_text(encoding="utf-8"))
-    candidates = wotd_candidates(entries, pronounced, listed, blocklist, common)
+    candidates = wotd_candidates(entries, pronounced, listed - drops, blocklist, common)
     mapped = form_map(senses, words, pronounced, forms)
 
     asset = dump_asset(entries, pronounced, mapped, candidates)
@@ -503,6 +574,9 @@ def build(root: Path, source_xml: Path, max_bytes: int = MAX_BYTES) -> BuildOutp
         "senses": sum(len(e) for e in entries.values()),
         "forms": len(mapped),
         "listed": len(listed),
+        "first_chosen": len(firsts),
+        "reworded": sum(1 for o in firsts.values() if o.definition),
+        "dropped": len(drops),
         "candidates": len(candidates),
         "bytes": size,
         "deflated": len(zlib.compress(asset.encode("utf-8"), 9)),

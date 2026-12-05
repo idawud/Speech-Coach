@@ -102,8 +102,8 @@ const List<LicenceEntry> shippedLicences = [
     source: 'github.com/globalwordnet/english-wordnet',
     note:
         'Copyright (c) 2019-present The Open English WordNet Team. Includes '
-        'Princeton WordNet data, Copyright Princeton University. Filtered and '
-        'shortened for this app.',
+        'Princeton WordNet data, Copyright Princeton University. Filtered, '
+        'shortened and partly reordered and reworded for this app.',
   ),
   LicenceEntry(
     kind: LicenceKind.voice,
