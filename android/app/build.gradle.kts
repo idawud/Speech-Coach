@@ -82,6 +82,12 @@ android {
 
     buildTypes {
         release {
+            // Chat spike builds only (docs/chat-spike.md): with
+            // `flutter build apk --android-project-arg=chatSpike=true` the APK
+            // installs beside the real app and cannot touch its data.
+            if (project.hasProperty("chatSpike")) {
+                applicationIdSuffix = ".spike"
+            }
             signingConfig =
                 if (hasReleaseSigning) {
                     signingConfigs.getByName("release")
