@@ -63,3 +63,6 @@ assets/models/*-vocab.json
 .model-cache/
 *.iml
 store/screenshots/
+
+# Claude Code local files (agent worktrees, settings)
+.claude/
