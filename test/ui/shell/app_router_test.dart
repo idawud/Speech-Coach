@@ -9,6 +9,7 @@ import 'package:speech_coach/app.dart';
 import 'package:speech_coach/core/contracts/contracts.dart';
 import 'package:speech_coach/core/fakes/fakes.dart';
 import 'package:speech_coach/core/models/models.dart';
+import 'package:speech_coach/ui/chat/patterns/speech_pattern_card.dart';
 import 'package:speech_coach/ui/chat/chat_routes.dart';
 import 'package:speech_coach/ui/chat/chat_screen.dart';
 import 'package:speech_coach/ui/chat/chat_session_screen.dart';
@@ -356,6 +357,15 @@ void main() {
     router.go('$chatPath/summary/nine');
     await tester.pumpAndSettle();
     expect(find.byType(MissingArgumentsScreen), findsOneWidget);
+  });
+
+  testWidgets('the speech-pattern help page is full screen', (tester) async {
+    final s = await seedEmpty();
+    final router = await pumpApp(tester, s);
+    router.go(chatSpeechHelpPath);
+    await tester.pumpAndSettle();
+    expect(find.byType(SpeechHelpScreen), findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
   });
 
   testWidgets('routes without arguments show a way back home', (tester) async {

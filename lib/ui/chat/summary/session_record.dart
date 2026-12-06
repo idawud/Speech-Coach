@@ -5,7 +5,9 @@ import 'dart:convert';
 
 import '../../../data/chat/chat_records.dart';
 import '../../../engine/chat/analysis/bands.dart';
+import '../../../engine/chat/analysis/metrics.dart';
 import '../../../engine/chat/analysis/metrics_calculator.dart';
+import '../../../engine/chat/analysis/speech_patterns.dart';
 import '../../../engine/chat/analysis/tokens.dart';
 import '../../../engine/chat/asr/sherpa_speech_transcriber.dart'
     show asrModelId;
@@ -15,12 +17,27 @@ import '../../coach/record/pace_stats.dart' show speechRegions;
 import '../session/chat_session_controller.dart';
 
 /// What the analysis needs of one answer.
-TurnInput turnInput(SessionTurn turn) {
+///
+/// [extraFillers] are filler sounds the recogniser wrote nothing for.
+TurnInput turnInput(SessionTurn turn, {int extraFillers = 0}) {
   final speech = speechRegions(turn.speech);
   return TurnInput(
     transcript: Transcript(turn.regions),
     speech: speech,
     openingLatency: speech.isEmpty ? Duration.zero : speech.first.start,
+    extraFillers: extraFillers,
+  );
+}
+
+/// The speech-pattern findings of an answer, or null when its sounds were not
+/// analysed.
+TurnPatterns? turnPatterns(SessionTurn turn) {
+  final events = turn.phonemes;
+  if (events == null) return null;
+  return analyseTurnPatterns(
+    events: events,
+    speech: speechRegions(turn.speech),
+    transcript: Transcript(turn.regions),
   );
 }
 
@@ -34,11 +51,22 @@ TurnInput turnInput(SessionTurn turn) {
   required DateTime startedAt,
   required DateTime endedAt,
   required List<SessionTurn> turns,
+  List<FluencyFlags> earlierFlags = const [],
 }) {
+  final answers = [
+    for (final t in turns)
+      if (t.role == ChatRole.user) t,
+  ];
+  final patterns = [for (final t in answers) turnPatterns(t)];
+  final found = [for (final p in patterns) ?p];
+  var flags = found.isEmpty ? null : sessionFlags(found);
+  if (flags != null) {
+    flags = flags.copyWith(shown: showPatternCard(flags, earlierFlags));
+  }
   final analysis = analyseSession(
     [
-      for (final t in turns)
-        if (t.role == ChatRole.user) turnInput(t),
+      for (var i = 0; i < answers.length; i++)
+        turnInput(answers[i], extraFillers: patterns[i]?.fillers.missed ?? 0),
     ],
     partnerWords: [
       for (final t in turns)
@@ -79,6 +107,7 @@ TurnInput turnInput(SessionTurn turn) {
       llmModelId: llmModelId,
       asrModelId: asrModelId,
       metricsJson: jsonEncode(analysis.session.toJson()),
+      flagsJson: flags == null ? null : encodeFlags(flags),
       analysisVersion: analysisVersion,
     ),
     records,

@@ -14,12 +14,15 @@ import '../../../data/chat/chat_settings.dart';
 import '../../../engine/chat/analysis/bands.dart';
 import '../../../engine/chat/analysis/metrics.dart';
 import '../../../engine/chat/analysis/priorities.dart';
+import '../../../engine/chat/analysis/speech_patterns.dart';
 import '../../../engine/chat/llm/conversation_model.dart';
 import '../../shell/state_views.dart';
 import '../../theme/theme.dart';
 import '../chat_history_list.dart' show chatDate;
 import '../chat_routes.dart';
 import '../chat_ui_providers.dart';
+import '../patterns/pattern_providers.dart';
+import '../patterns/speech_pattern_card.dart';
 import 'transcript_marks.dart';
 
 /// Opens a resource's web page. Only ever called from a tap.
@@ -189,6 +192,15 @@ class _SummaryBody extends ConsumerWidget {
       ),
     );
     final top = measured ? priorities(metrics) : const <Priority>[];
+    // Only with detection validated, the switch on, and findings that say so.
+    final flags = decodeFlags(session.flagsJson);
+    final notes = speechNotesOn(
+      validated: ref.watch(speechPatternDetectionProvider),
+      settings: ref.watch(chatSettingsProvider).value ?? ChatSettings.defaults,
+    );
+    final patternRate = notes && (flags?.shown ?? false)
+        ? (flags!.soundRepetitionsPer100Syll ?? 0).round()
+        : null;
     final children = <Widget>[
       Text(session.topicTitle, style: theme.textTheme.headlineSmall),
       Text(chatDate(session.startedAt), style: theme.textTheme.bodyMedium),
@@ -208,6 +220,10 @@ class _SummaryBody extends ConsumerWidget {
           'The bands are rules of thumb, not a judgement of your speaking.',
           style: theme.textTheme.bodySmall,
         ),
+      ],
+      if (patternRate != null) ...[
+        header('Speech patterns'),
+        SpeechPatternCard(per100: patternRate),
       ],
       header('Transcript'),
       const _Legend(),

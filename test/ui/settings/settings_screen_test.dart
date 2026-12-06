@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:speech_coach/ui/chat/chat_ui_providers.dart'
     show chatClipsProvider;
+import 'package:speech_coach/ui/chat/session/session_registry.dart';
 import 'package:speech_coach/core/contracts/navigation.dart';
 import 'package:speech_coach/core/fakes/fakes.dart';
 import 'package:speech_coach/core/models/models.dart';
@@ -599,6 +600,37 @@ void main() {
     });
   });
 
+  group('delete all data and open conversations', () {
+    testWidgets('they are stopped before anything is deleted', (tester) async {
+      await tall(tester);
+      final order = <String>[];
+      final history = _OrderedChatRepository(order);
+      await tester.pumpWidget(
+        testApp(
+          const SettingsScreen(),
+          overrides: [
+            ...overridesFor(repo: repo),
+            chatRepositoryProvider.overrideWithValue(history),
+            chatStoreProvider.overrideWithValue(InMemoryCoachStore()),
+            chatClipsProvider.overrideWithValue(RecordingClips()),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+      ProviderScope.containerOf(tester.element(find.byType(SettingsScreen)))
+          .read(chatSessionRegistryProvider)
+          .register(() async {
+            order.add('stopped');
+          });
+      await tester.tap(find.text('Delete all data'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete everything'));
+      await tester.pumpAndSettle();
+      expect(order, ['stopped', 'deleted']);
+      expect(find.text('All your data was deleted.'), findsOneWidget);
+    });
+  });
+
   group('delete all data and Chat clips', () {
     testWidgets('a clip that stays does not stop the rest', (tester) async {
       await tall(tester);
@@ -717,4 +749,16 @@ void main() {
   test('formatMegabytes', () {
     expect(formatMegabytes(320 * 1024 * 1024), '320 MB');
   });
+}
+
+class _OrderedChatRepository extends InMemoryChatRepository {
+  _OrderedChatRepository(this.order);
+
+  final List<String> order;
+
+  @override
+  Future<void> deleteAll() async {
+    order.add('deleted');
+    await super.deleteAll();
+  }
 }

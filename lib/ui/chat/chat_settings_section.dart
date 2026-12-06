@@ -5,6 +5,8 @@ import '../../data/chat/chat_providers.dart';
 import '../../data/chat/chat_settings.dart';
 import '../../engine/chat/models/chat_model_store.dart';
 import 'chat_model_card.dart';
+import 'patterns/pattern_providers.dart';
+import 'patterns/speech_pattern_card.dart';
 
 /// Saves one change to the Chat settings, saying so if it fails, and rereads
 /// them.
@@ -99,22 +101,26 @@ class ChatSettingsSection extends ConsumerWidget {
                 : null,
           ),
         ),
-        SwitchListTile(
-          secondary: const Icon(Icons.graphic_eq),
-          title: const Text('Speech-pattern notes'),
-          subtitle: const Text(
-            'Notes about repeated sounds in a summary. Not shown yet: they '
-            'arrive in a later version, and your choice is kept.',
+        // Hidden until the owner has validated the detection (spike S4).
+        if (ref.watch(speechPatternDetectionProvider)) ...[
+          SwitchListTile(
+            secondary: const Icon(Icons.graphic_eq),
+            title: const Text('Speech-pattern notes'),
+            subtitle: const Text(
+              'A note in a summary when sounds were repeated in several '
+              'conversations. Your recordings are not kept.',
+            ),
+            value: settings.fluencyNotes,
+            onChanged: ready
+                ? (v) => saveChatSettings(
+                    context,
+                    ref,
+                    (s) => s.copyWith(fluencyNotes: v),
+                  )
+                : null,
           ),
-          value: settings.fluencyNotes,
-          onChanged: ready
-              ? (v) => saveChatSettings(
-                  context,
-                  ref,
-                  (s) => s.copyWith(fluencyNotes: v),
-                )
-              : null,
-        ),
+          const SpeechHelpTile(),
+        ],
       ],
     );
   }

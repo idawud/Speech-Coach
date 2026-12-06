@@ -6,6 +6,8 @@ Phase 3 (conversation model, device gating): `docs/handoff/chat-phase3.md`.
 The Phase 1 sections below are as written then; where Phase 2 changed something, the
 Phase 2 sections are right.
 
+Phase 5 (speech patterns, behind a switch that is off): `docs/handoff/chat-phase5.md`.
+
 ## T1: navigation
 
 - Tabs are now Home, Practise, Progress, Coach, Chat (4), Dictionary (5).
@@ -211,3 +213,5 @@ Phase 2 sections are right.
   river"; see `docs/chat-spike.md`.
 - iOS is not built. The microphone usage text should mention Chat before an iOS
   release.
+
+Phase 4 (device checklist: audio focus, calls, headsets, long sessions, Wi-Fi wait, delete mid-session): see `docs/handoff/chat-phase4.md`.

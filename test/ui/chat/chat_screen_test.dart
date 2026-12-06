@@ -221,6 +221,46 @@ void main() {
     expect(_startEnabled(tester), isTrue);
   });
 
+  testWidgets('speech model: an interrupted download says it is kept', (
+    tester,
+  ) async {
+    final fakes = ChatFakes(downloaded: {ChatModelKind.llm});
+    await pump(tester, fakes);
+    fakes.models.emit(
+      ChatModelKind.asr,
+      ChatDownloadState.waitingForWifi,
+      receivedBytes: 80 * 1024 * 1024,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Waiting for Wi-Fi…'), findsOneWidget);
+    expect(
+      find.textContaining('It carries on by itself when you connect to Wi-Fi'),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining('Nothing is downloaded over mobile data'),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining('80 MB of 160 MB is already on the phone'),
+      findsOneWidget,
+    );
+
+    // Cancelled (or the app was closed): what was fetched stays, and says so.
+    fakes.models.emit(
+      ChatModelKind.asr,
+      ChatDownloadState.notDownloaded,
+      receivedBytes: 80 * 1024 * 1024,
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('Partly downloaded: 80 MB of 160 MB'),
+      findsOneWidget,
+    );
+    await tap(tester, find.text('Resume download over Wi-Fi'));
+    expect(fakes.models.downloads, [(ChatModelKind.asr, true)]);
+  });
+
   testWidgets('speech model: a failed download offers a retry', (tester) async {
     final fakes = ChatFakes(downloaded: {ChatModelKind.llm});
     await pump(tester, fakes);

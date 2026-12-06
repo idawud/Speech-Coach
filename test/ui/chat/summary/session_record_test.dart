@@ -54,7 +54,7 @@ void main() {
       turns: _turns,
     );
     expect(record.topicId, 'a-topic');
-    expect(record.analysisVersion, 1);
+    expect(record.analysisVersion, 2);
     expect(record.flagsJson, isNull);
     final session = SessionMetrics.fromJson(
       jsonDecode(record.metricsJson) as Map<String, dynamic>,

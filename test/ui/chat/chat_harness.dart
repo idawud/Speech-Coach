@@ -23,6 +23,7 @@ import 'package:speech_coach/engine/chat/models/chat_model_store.dart';
 import 'package:speech_coach/ui/chat/chat_routes.dart';
 import 'package:speech_coach/ui/chat/chat_screen.dart';
 import 'package:speech_coach/ui/chat/chat_ui_providers.dart';
+import 'package:speech_coach/ui/chat/patterns/pattern_providers.dart';
 import 'package:speech_coach/ui/theme/app_theme.dart';
 
 String _read(String name) =>
@@ -69,6 +70,7 @@ class ChatFakes {
     Set<ChatModelKind>? downloaded,
     bool canDownload = true,
     this.support = PartnerSupport.recommended,
+    this.detection = true,
   }) : models = FakeChatModelStore(
          downloaded: downloaded ?? ChatModelKind.values.toSet(),
          canDownload: canDownload,
@@ -86,6 +88,12 @@ class ChatFakes {
   late final FakeSpeechTranscriber speech;
   late final FakeConversationModel partner;
   final PartnerSupport support;
+
+  /// Whether speech-pattern detection is switched on (the owner's S4 constant).
+  final bool detection;
+
+  /// Where the content comes from; the committed content when null.
+  ChatContentRepository? content;
   FakeAudioRecorder recorder = FakeAudioRecorder();
   final voice = FakeVoiceService();
   InMemoryChatRepository history = InMemoryChatRepository();
@@ -94,7 +102,10 @@ class ChatFakes {
   int sideloadPrepared = 0;
 
   List<Override> get overrides => [
-    chatContentOverride(),
+    if (content case final repository?)
+      chatContentRepositoryProvider.overrideWithValue(repository)
+    else
+      chatContentOverride(),
     chatModelStoreProvider.overrideWithValue(models),
     speechTranscriberProvider.overrideWithValue(speech),
     conversationModelProvider.overrideWithValue(partner),
@@ -103,6 +114,7 @@ class ChatFakes {
     voiceServiceProvider.overrideWithValue(voice),
     chatRepositoryProvider.overrideWithValue(history),
     chatStoreProvider.overrideWithValue(store),
+    speechPatternDetectionProvider.overrideWithValue(detection),
     chatRandomProvider.overrideWithValue(Random(1)),
     chatClipsProvider.overrideWithValue(clips),
     chatSideloadPrepareProvider.overrideWithValue(
