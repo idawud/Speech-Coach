@@ -1,5 +1,7 @@
 package uk.speechcoach.speech_coach
 
+import android.app.ActivityManager
+import android.content.Context
 import android.os.StatFs
 import android.view.WindowManager
 import io.flutter.embedding.android.FlutterActivity
@@ -25,9 +27,17 @@ class MainActivity : FlutterActivity() {
                 }
             }
         // Free space, asked before a Chat model download
-        // (lib/engine/chat/models/free_space.dart).
+        // (lib/engine/chat/models/free_space.dart), and total memory, which decides
+        // whether the conversation model is offered (device_memory.dart).
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "speech_coach/storage")
             .setMethodCallHandler { call, result ->
+                if (call.method == "totalMemory") {
+                    val info = ActivityManager.MemoryInfo()
+                    (getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager)
+                        .getMemoryInfo(info)
+                    result.success(info.totalMem)
+                    return@setMethodCallHandler
+                }
                 val path = call.arguments as? String
                 if (call.method != "freeBytes" || path == null) {
                     result.notImplemented()

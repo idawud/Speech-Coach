@@ -15,25 +15,17 @@ import '../../engine/chat/fakes/fake_chat_model_store.dart';
 import '../../engine/chat/fakes/fake_conversation_model.dart';
 import '../../engine/chat/fakes/fake_speech_transcriber.dart';
 import '../../engine/chat/llm/conversation_model.dart';
+import '../../engine/chat/llm/device_gate.dart';
 import '../../engine/chat/llm/llama_conversation_model.dart';
 import '../../engine/chat/llm/llamadart_llm_engine.dart';
 import '../../engine/chat/llm/llm_model_files.dart';
+import '../../engine/chat/models/device_memory.dart';
 import '../../engine/chat/models/chat_model_store.dart';
 import '../../engine/chat/models/file_chat_model_store.dart';
 import '../../engine/chat/models/sideload_transport.dart';
 import '../../engine/chat/unavailable.dart';
 
-/// How well this phone can run the conversation model.
-enum PartnerSupport {
-  /// Fine.
-  recommended,
-
-  /// It works, but replies may take a while.
-  maySlow,
-
-  /// It cannot be used.
-  notAvailable,
-}
+export '../../engine/chat/llm/device_gate.dart' show PartnerSupport;
 
 /// Where Chat's clips live while an answer is being recognised.
 final chatClipsProvider = Provider<ChatClips>(
@@ -109,10 +101,24 @@ final chatModelStoreProvider = Provider<ChatModelStore>((ref) {
   return store;
 });
 
-/// What this phone supports. Real device gating comes with task T12.
-final partnerSupportProvider = Provider<PartnerSupport>(
-  (ref) => useFakes ? PartnerSupport.recommended : PartnerSupport.notAvailable,
+/// The phone's memory in MiB, or null when the platform cannot say.
+final deviceRamMbProvider = FutureProvider<int?>(
+  (ref) => useFakes ? Future.value(8000) : platformTotalRamMb(),
+  retry: (_, _) => null,
 );
+
+/// What this phone supports: by memory, see [partnerSupportFor]. Until the memory is
+/// known the model is not offered.
+final partnerSupportProvider = Provider<PartnerSupport>((ref) {
+  if (useFakes) return PartnerSupport.recommended;
+  return ref
+      .watch(deviceRamMbProvider)
+      .when(
+        data: partnerSupportFor,
+        loading: () => PartnerSupport.notAvailable,
+        error: (_, _) => PartnerSupport.maySlow,
+      );
+});
 
 /// A model's state now, then every change.
 final chatModelStatusProvider =

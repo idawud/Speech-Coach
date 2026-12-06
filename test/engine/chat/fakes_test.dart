@@ -176,6 +176,42 @@ void main() {
       );
     });
 
+    test('partner support follows the memory of the phone', () async {
+      debugUseFakesOverride = false;
+      addTearDown(() => debugUseFakesOverride = true);
+      for (final (mb, support) in [
+        (2000, PartnerSupport.notAvailable),
+        (4000, PartnerSupport.maySlow),
+        (11000, PartnerSupport.recommended),
+        (null, PartnerSupport.maySlow),
+      ]) {
+        final container = ProviderContainer(
+          overrides: [deviceRamMbProvider.overrideWith((ref) => mb)],
+        );
+        addTearDown(container.dispose);
+        await container.read(deviceRamMbProvider.future);
+        expect(container.read(partnerSupportProvider), support, reason: '$mb');
+      }
+    });
+
+    test(
+      'partner support waits for the memory, and survives its failure',
+      () async {
+        debugUseFakesOverride = false;
+        addTearDown(() => debugUseFakesOverride = true);
+        final failing = ProviderContainer(
+          overrides: [
+            deviceRamMbProvider.overrideWith((ref) => throw StateError('x')),
+          ],
+        );
+        addTearDown(failing.dispose);
+        await failing
+            .read(deviceRamMbProvider.future)
+            .then((_) {}, onError: (_) {});
+        expect(failing.read(partnerSupportProvider), PartnerSupport.maySlow);
+      },
+    );
+
     test('bind working fakes with fakes', () async {
       final container = ProviderContainer();
       addTearDown(container.dispose);
