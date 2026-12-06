@@ -210,3 +210,5 @@ Phase 2 sections are right.
   river"; see `docs/chat-spike.md`.
 - iOS is not built. The microphone usage text should mention Chat before an iOS
   release.
+
+Phase 4 (device checklist: audio focus, calls, headsets, long sessions, Wi-Fi wait, delete mid-session): see `docs/handoff/chat-phase4.md`.
