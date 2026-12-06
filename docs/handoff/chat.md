@@ -196,8 +196,9 @@ Phase 2 sections are right.
 
 ### Known gaps
 
-- A clip left by a crash or a killed app stays until the Chat tab is next opened, a
-  conversation starts, or "Delete all data".
+- A clip left by a crash or a killed app is removed only when the user next opens the
+  Chat tab, starts a conversation or uses "Delete all data" (Chat has no start-up
+  hook of its own). A clip folder that cannot be emptied is only logged.
 - A phone that fills up in the middle of a model download: A2's downloader
   (`lib/engine/runtime/model_downloader.dart`, not changed here) writes inside a
   stream callback, so that error is not caught there. The room is checked before

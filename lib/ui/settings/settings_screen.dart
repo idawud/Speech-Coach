@@ -277,7 +277,6 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
       }
       try {
         await ref.read(chatRepositoryProvider).deleteAll();
-        await ref.read(chatClipsProvider).clear();
         await ref.read(chatSettingsRepositoryProvider).clear();
         ref.invalidate(chatSettingsProvider);
       } on Exception catch (e) {
@@ -286,6 +285,9 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
         _say("Your conversations couldn't be deleted. Please try again.");
         return;
       }
+      // A leftover clip is removed at the next Chat start-up anyway, so it must
+      // not stop the rest of the deletion.
+      await ref.read(chatClipsProvider).tryClear();
       await ref.read(progressRepositoryProvider).deleteAll();
       _say('All your data was deleted.');
       // Settings is pushed over the tabs, so going back would not run the router's

@@ -105,6 +105,9 @@ class ListTranscriber extends FakeSpeechTranscriber {
 
   int unloads = 0;
 
+  /// Whether [unload] throws (after counting).
+  bool failUnload = false;
+
   String _next() => texts[(sessions.length - 1).clamp(0, texts.length - 1)];
 
   @override
@@ -130,6 +133,7 @@ class ListTranscriber extends FakeSpeechTranscriber {
   @override
   Future<void> unload() async {
     unloads++;
+    if (failUnload) throw const ChatModelException('unload failed');
     await super.unload();
   }
 }
@@ -153,6 +157,7 @@ class StubPartner implements ConversationModel {
   bool failReply = false;
   String answer = 'What would you do first?';
   Completer<void>? gate;
+  int unloads = 0;
 
   @override
   String get id => 'stub-llm';
@@ -173,7 +178,7 @@ class StubPartner implements ConversationModel {
   }
 
   @override
-  Future<void> unload() async {}
+  Future<void> unload() async => unloads++;
 
   @override
   Future<void> dispose() async {}

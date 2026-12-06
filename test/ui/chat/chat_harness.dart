@@ -45,6 +45,7 @@ class RecordingClips implements ChatClips {
 
   final bool failing;
   int cleared = 0;
+  int tried = 0;
 
   @override
   Future<Directory> create() async => Directory.systemTemp;
@@ -56,7 +57,10 @@ class RecordingClips implements ChatClips {
   }
 
   @override
-  Future<void> tryClear() => clear();
+  Future<void> tryClear() async {
+    tried++;
+    if (!failing) cleared++;
+  }
 }
 
 /// The fakes behind one test; tweak them before pumping.

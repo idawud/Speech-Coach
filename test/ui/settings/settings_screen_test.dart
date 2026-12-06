@@ -600,8 +600,9 @@ void main() {
   });
 
   group('delete all data and Chat clips', () {
-    testWidgets('does not claim success when a clip stays', (tester) async {
+    testWidgets('a clip that stays does not stop the rest', (tester) async {
       await tall(tester);
+      final clips = RecordingClips(failing: true);
       await tester.pumpWidget(
         testApp(
           const SettingsScreen(),
@@ -609,7 +610,7 @@ void main() {
             ...overridesFor(repo: repo),
             chatRepositoryProvider.overrideWithValue(InMemoryChatRepository()),
             chatStoreProvider.overrideWithValue(InMemoryCoachStore()),
-            chatClipsProvider.overrideWithValue(RecordingClips(failing: true)),
+            chatClipsProvider.overrideWithValue(clips),
           ],
         ),
       );
@@ -618,11 +619,13 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Delete everything'));
       await tester.pumpAndSettle();
+      expect(clips.tried, 1);
       expect(
         find.text("Your conversations couldn't be deleted. Please try again."),
-        findsOneWidget,
+        findsNothing,
       );
-      expect(find.text('All your data was deleted.'), findsNothing);
+      expect(find.text('All your data was deleted.'), findsOneWidget);
+      expect((await profile(tester)).level, 1);
     });
   });
 

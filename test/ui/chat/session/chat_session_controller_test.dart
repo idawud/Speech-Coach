@@ -360,6 +360,23 @@ void main() {
     expect(rig.transcriber.unloads, 1);
   });
 
+  _test('a model that will not unload does not keep the other loaded', (async) {
+    final partner = StubPartner();
+    final rig = _Rig(async, partner: partner)
+      ..transcriber.failUnload = true
+      ..toListening();
+    rig.controller.dispose();
+    rig.run();
+    expect(rig.transcriber.unloads, 1);
+    expect(partner.unloads, 1);
+    // And both were let go of, so the next controller holds them afresh.
+    final next = follower(rig)..start();
+    rig.run(micGuard);
+    next.dispose();
+    rig.run();
+    expect(rig.transcriber.unloads, 2);
+  });
+
   _test('old clips are removed before anything starts', (async) {
     final done = Completer<void>();
     final rig = _Rig(async);
