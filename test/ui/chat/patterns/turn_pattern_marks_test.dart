@@ -177,7 +177,7 @@ void main() {
       turns: _turns(_turnMetrics(0, 0)),
     );
     expect(find.byKey(const Key('turn-pattern-marks')), findsNothing);
-    expect(find.text(turnPatternMarksNote), findsOneWidget);
+    expect(find.text(turnPatternMarksNote), findsNothing);
   });
 
   test('saved counts decode, and bad data is no data', () {
@@ -192,7 +192,11 @@ void main() {
     expect(decodeTurnPatterns('{"patterns":5}'), isNull);
   });
 
-  test('role names used by the sample turns', () {
+  test('hasTurnMarks only when something was heard', () {
+    expect(hasTurnMarks(_turnMetrics(0, 1)), isTrue);
+    expect(hasTurnMarks(_turnMetrics(2, 0)), isTrue);
+    expect(hasTurnMarks(_turnMetrics(0, 0)), isFalse);
+    expect(hasTurnMarks(null), isFalse);
     expect(sampleTurns.last.role, ChatRole.user);
   });
 }

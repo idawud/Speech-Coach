@@ -25,6 +25,12 @@ const String turnPatternMarksNote =
     'Sound notes below an answer can be wrong: this app often mis-hears and '
     "can't diagnose anything.";
 
+/// Whether an answer with [metricsJson] gets any mark.
+bool hasTurnMarks(String? metricsJson) {
+  final found = decodeTurnPatterns(metricsJson);
+  return found != null && (found.repeatedSounds > 0 || found.extraFillers > 0);
+}
+
 /// The marks of one answer, built from its saved figures. Nothing (an empty box)
 /// when the answer has no pattern data or nothing was heard.
 class TurnPatternMarks extends StatelessWidget {

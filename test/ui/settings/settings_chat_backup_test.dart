@@ -2,12 +2,14 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:speech_coach/core/fakes/fakes.dart';
 import 'package:speech_coach/core/models/models.dart';
 import 'package:speech_coach/data/chat/chat_backup.dart';
 import 'package:speech_coach/data/chat/chat_providers.dart';
 import 'package:speech_coach/data/chat/chat_repository.dart';
+import 'package:speech_coach/ui/chat/session/session_registry.dart';
 import 'package:speech_coach/ui/settings/settings_screen.dart';
 
 import '../../data/chat/chat_samples.dart';
@@ -24,11 +26,13 @@ void main() {
   late InMemoryChatRepository chat;
   late MemoryBackupFiles files;
   late FakeProgressRepository progress;
+  var stopped = 0;
 
   setUp(() {
     chat = InMemoryChatRepository();
     files = MemoryBackupFiles();
     progress = FakeProgressRepository(clock: testClock);
+    stopped = 0;
   });
 
   Future<void> pump(WidgetTester tester) async {
@@ -45,6 +49,9 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    ProviderScope.containerOf(tester.element(find.byType(SettingsScreen)))
+        .read(chatSessionRegistryProvider)
+        .register(() async => stopped++);
   }
 
   Future<void> import(WidgetTester tester) async {
@@ -144,5 +151,45 @@ void main() {
     );
     expect(titles, ['Keep']);
     expect(await tester.runAsync(() => chat.turns(1)), sampleTurns);
+  });
+
+  testWidgets(
+    'a newer schema with a good chat section stops and changes nothing',
+    (tester) async {
+      await tester.runAsync(() async {
+        await chat.saveSession(sampleSession(title: 'Keep'), sampleTurns);
+        final base =
+            jsonDecode(await fileWithChat(['New'])) as Map<String, dynamic>;
+        base['schemaVersion'] = 99;
+        files.toPick = jsonEncode(base);
+      });
+      await pump(tester);
+      await import(tester);
+      expect(find.textContaining("isn't a progress backup"), findsOneWidget);
+      expect(stopped, 0);
+      final titles = await tester.runAsync(
+        () async => [for (final s in await chat.sessions()) s.topicTitle],
+      );
+      expect(titles, ['Keep']);
+    },
+  );
+
+  testWidgets('a good import stops an open conversation', (tester) async {
+    await tester.runAsync(() async {
+      files.toPick = await fileWithChat(['A']);
+    });
+    await pump(tester);
+    await import(tester);
+    expect(stopped, 1);
+  });
+
+  testWidgets('the confirmation says conversations are replaced', (
+    tester,
+  ) async {
+    await pump(tester);
+    await tester.tap(find.text('Import progress'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('saved conversations'), findsOneWidget);
+    expect(find.textContaining('stops a conversation'), findsOneWidget);
   });
 }

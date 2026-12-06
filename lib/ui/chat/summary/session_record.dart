@@ -95,10 +95,12 @@ const String turnPatternsKey = 'patterns';
         if (t.role == ChatRole.partner) tokenize(t.text).length,
     ].fold(0, (sum, words) => sum + words),
   );
-  var answer = 0;
-  var answerIndex = 0;
+  var count = 0;
+  final answerAt = [
+    for (final t in turns) t.role == ChatRole.user ? count++ : -1,
+  ];
   final records = [
-    for (final t in turns)
+    for (final (i, t) in turns.indexed)
       ChatTurnRecord(
         role: t.role,
         body: t.text,
@@ -116,9 +118,9 @@ const String turnPatternsKey = 'patterns';
             : null,
         metricsJson: t.role == ChatRole.user
             ? jsonEncode({
-                ...analysis.turns[answer++].toJson(),
+                ...analysis.turns[answerAt[i]].toJson(),
                 // Only when this answer's sounds were analysed (detection on).
-                if (patterns[answerIndex++] case final found?)
+                if (patterns[answerAt[i]] case final found?)
                   turnPatternsKey: {
                     'repeatedSounds': found.soundRepetitions,
                     'extraFillers': found.fillers.missed,

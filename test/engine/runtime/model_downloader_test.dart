@@ -356,5 +356,9 @@ class _FullDisk extends Fake implements RandomAccessFile {
   }
 
   @override
-  void closeSync() => _inner.closeSync();
+  void closeSync() {
+    _inner.closeSync();
+    // Closing a full disk can fail too; that must not hide the first error.
+    throw const FileSystemException('close failed', '/data/model.part');
+  }
 }

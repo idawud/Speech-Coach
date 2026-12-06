@@ -230,7 +230,11 @@ class _SummaryBody extends ConsumerWidget {
       const _Legend(),
       // Per-answer sound notes: only with detection validated, the switch on and
       // findings saved for this conversation.
-      if (notes && flags != null)
+      if (notes &&
+          flags != null &&
+          summary.turns.any(
+            (t) => t.role == ChatRole.user && hasTurnMarks(t.metricsJson),
+          ))
         Text(turnPatternMarksNote, style: theme.textTheme.bodySmall),
       for (final turn in summary.turns)
         _TurnText(turn: turn, soundNotes: notes && flags != null),

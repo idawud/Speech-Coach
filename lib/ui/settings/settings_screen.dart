@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -233,7 +235,8 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
       title: 'Import progress?',
       body:
           'This replaces all your current progress and settings with the '
-          'backup file.',
+          'backup file. It also replaces your saved conversations and stops '
+          'a conversation that is open.',
       action: 'Choose file',
     );
     if (!ok) return;
@@ -264,7 +267,10 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
   /// back, so a failed import changes nothing.
   Future<void> _importAll(String json) async {
     final repo = ref.read(progressRepositoryProvider);
+    // Check the whole file first, with the progress repository's own rules, so a
+    // rejected file stops nothing and changes nothing.
     final chat = ChatBackup.parse(json); // throws FormatException when wrong
+    _checkProgressPart(json);
     if (chat == null) {
       await repo.importJson(json);
       return;
@@ -278,10 +284,31 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
     } catch (_) {
       try {
         await chatRepo.replaceAll(previous ?? const []);
-      } on Exception catch (e) {
+      } on Object catch (e) {
         debugPrint('Import: conversations not put back ($e).');
       }
       rethrow;
+    }
+  }
+
+  /// The checks `importJson` makes before writing (a JSON object that decodes as a
+  /// backup, with a supported schema version), so they can come first.
+  static void _checkProgressPart(String json) {
+    final Object? decoded = jsonDecode(json);
+    if (decoded is! Map<String, dynamic>) {
+      throw const FormatException('Backup must be a JSON object');
+    }
+    final ProgressBackup backup;
+    try {
+      backup = ProgressBackup.fromJson(decoded);
+    } catch (e) {
+      throw FormatException('Invalid backup: $e');
+    }
+    if (backup.schemaVersion < 1 ||
+        backup.schemaVersion > ProgressBackup.currentSchemaVersion) {
+      throw FormatException(
+        'Unsupported backup schema ${backup.schemaVersion}',
+      );
     }
   }
 

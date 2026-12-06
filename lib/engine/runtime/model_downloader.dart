@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:isolate';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
 
 import '../../core/contracts/errors.dart';
 import '../../core/models/enums.dart';
@@ -277,7 +278,7 @@ class FullModelDownloader {
     void stop() {
       if (interrupted || finished.isCompleted) return;
       interrupted = true;
-      unawaited(sub.cancel());
+      unawaited(sub.cancel().catchError((Object _) {}));
       finished.complete();
     }
 
@@ -289,7 +290,7 @@ class FullModelDownloader {
           sink.writeFromSync(chunk);
         } on Object catch (e, s) {
           if (!finished.isCompleted) finished.completeError(e, s);
-          unawaited(sub.cancel());
+          unawaited(sub.cancel().catchError((Object _) {}));
           return;
         }
         received += chunk.length;
@@ -316,9 +317,16 @@ class FullModelDownloader {
     unawaited(lostWifi.future.then((_) => stop()));
     try {
       await finished.future;
-    } finally {
-      sink.closeSync();
+    } on Object {
+      // Closing may fail too (same full disk): it must not hide the first error.
+      try {
+        sink.closeSync();
+      } on Object catch (e) {
+        debugPrint('Model download: part file not closed cleanly ($e).');
+      }
+      rethrow;
     }
+    sink.closeSync();
     if (interrupted) throw _Interrupted(cancelled: cancel.isCompleted);
     _emit(
       ModelDownloadProgress(
