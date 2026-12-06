@@ -63,10 +63,81 @@ final RegExp _aimedAtUser = RegExp(
   caseSensitive: false,
 );
 
+/// Cyrillic and Greek letters that look like Latin ones, and what they look like.
+const Map<String, String> _lookalikes = {
+  'а': 'a',
+  'е': 'e',
+  'о': 'o',
+  'р': 'p',
+  'с': 'c',
+  'х': 'x',
+  'у': 'y',
+  'і': 'i',
+  'ј': 'j',
+  'ѕ': 's',
+  'к': 'k',
+  'м': 'm',
+  'н': 'h',
+  'т': 't',
+  'в': 'b',
+  'ԁ': 'd',
+  'ԛ': 'q',
+  'ɡ': 'g',
+  'А': 'A',
+  'В': 'B',
+  'Е': 'E',
+  'К': 'K',
+  'М': 'M',
+  'Н': 'H',
+  'О': 'O',
+  'Р': 'P',
+  'С': 'C',
+  'Т': 'T',
+  'Х': 'X',
+  'І': 'I',
+  'Ј': 'J',
+  'Ѕ': 'S',
+  'α': 'a',
+  'ε': 'e',
+  'ι': 'i',
+  'κ': 'k',
+  'ο': 'o',
+  'ρ': 'p',
+  'υ': 'u',
+  'ν': 'v',
+  'τ': 't',
+  'χ': 'x',
+  'γ': 'y',
+  'Α': 'A',
+  'Β': 'B',
+  'Ε': 'E',
+  'Ζ': 'Z',
+  'Η': 'H',
+  'Ι': 'I',
+  'Κ': 'K',
+  'Μ': 'M',
+  'Ν': 'N',
+  'Ο': 'O',
+  'Ρ': 'P',
+  'Τ': 'T',
+  'Υ': 'Y',
+  'Χ': 'X',
+};
+
+/// [text] with Cyrillic and Greek look-alike letters written as Latin ones, so that
+/// "аccent" (Cyrillic а) is still found by the word checks.
+String foldLookalikes(String text) {
+  final out = StringBuffer();
+  for (final c in text.split('')) {
+    out.write(_lookalikes[c] ?? c);
+  }
+  return out.toString();
+}
+
 /// Whether [text] talks about a speech or medical condition, or about how the user
 /// speaks or feels.
 bool mentionsDiagnosis(String text) {
-  final plain = text.replaceAll(_invisible, '');
+  final plain = foldLookalikes(text.replaceAll(_invisible, ''));
   return _bannedWords.hasMatch(plain) || _aimedAtUser.hasMatch(plain);
 }
 
@@ -134,6 +205,15 @@ final RegExp _openBracket = RegExp(r'\[[^\]]*$|\([^)]*$|<[a-z/]*$');
 /// Whether [sentence] ends with a question mark.
 bool endsWithQuestion(String sentence) =>
     _questionEnd.hasMatch(sentence.trim());
+
+/// Whether [text] ends a sentence for certain: not after an abbreviation ("Dr.") or
+/// a number ("3."), which may be followed by more of the same sentence.
+bool endsSentenceForSure(String text) =>
+    endsSentence(text) &&
+    !_abbreviation.hasMatch(text.trim()) &&
+    !_numberEnd.hasMatch(text.trim());
+
+final RegExp _numberEnd = RegExp(r'\d\.$');
 
 /// Whether [text] ends with the end of a sentence (. ! or ?).
 bool endsSentence(String text) => _terminalEnd.hasMatch(text.trim());
@@ -215,12 +295,24 @@ class ReplyStreamer {
 
   /// Takes the next piece of the reply; returns the sentences that may now be
   /// spoken.
+  static final RegExp _unfinishedWord = RegExp(
+    r"[\p{L}\p{N}']+$",
+    unicode: true,
+  );
+
   List<String> add(String delta) {
     if (_closed) return const [];
     _raw.write(delta);
     final text = _clean(_raw.toString(), partial: true);
     if (text.isEmpty) return const [];
-    if (mentionsDiagnosis(text) || mostlyForeign(text)) {
+    // The word still being written is not checked: "accent" may become
+    // "accentuate". It is checked once it is complete.
+    final checked = _unfinishedWord.hasMatch(text)
+        ? text.replaceFirst(_unfinishedWord, '')
+        : text;
+    if (mentionsDiagnosis(checked) ||
+        mostlyForeign(checked) ||
+        sentencesOf(checked).any(mostlyForeign)) {
       _failedCheck = true;
       _closed = true;
       return const [];
@@ -268,7 +360,10 @@ class ReplyStreamer {
     var modelText = _released.isNotEmpty;
     if (!_failedCheck && !failed) {
       final text = _clean(_raw.toString());
-      if (text.isNotEmpty && !mentionsDiagnosis(text) && !mostlyForeign(text)) {
+      if (text.isNotEmpty &&
+          !mentionsDiagnosis(text) &&
+          !mostlyForeign(text) &&
+          !sentencesOf(text).any(mostlyForeign)) {
         final kept = _keep(text);
         modelText = true;
         if (kept.length >= _released.length &&

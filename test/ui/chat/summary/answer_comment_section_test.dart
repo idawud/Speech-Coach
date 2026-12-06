@@ -31,9 +31,9 @@ class _Rig {
       sampleSession(metricsJson: '{}').copyWith(mode: mode),
       sampleTurns,
     );
-    if (settings != null) {
-      await ChatSettingsRepository(fakes.store).save(settings);
-    }
+    // The comment is off by default; most tests turn it on.
+    await ChatSettingsRepository(fakes.store)
+        .save(settings ?? const ChatSettings(contentComment: true));
     final router = GoRouter(
       initialLocation: chatSummaryPath(1),
       routes: [
@@ -159,8 +159,50 @@ void main() {
     expect(find.text(answerCommentLabel), findsNothing);
     expect(rig.fakes.partner.commented, isEmpty);
     expect(rig.fakes.partner.loaded, isFalse);
+    // A model the closing conversation left loaded is let go of, once.
+    expect(rig.fakes.partner.unloads, 1);
     // Taken even so: it is shown once or never.
     expect(rig.container.read(freshChatSessionsProvider), isEmpty);
+  });
+
+  testWidgets('nothing flashes while it is decided not to write one', (
+    tester,
+  ) async {
+    for (final off in [true, false]) {
+      final rig = _Rig();
+      if (!off) rig.fakes.partner.available = false;
+      await rig.open(
+        tester,
+        settings: off ? const ChatSettings(contentComment: false) : null,
+      );
+      for (var i = 0; i < 12; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(find.text('Skip'), findsNothing);
+        expect(find.byType(CircularProgressIndicator), findsNothing);
+        expect(find.text(answerCommentLabel), findsNothing);
+      }
+      expect(rig.fakes.partner.unloads, 1);
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets('the card is a live region, above the transcript', (
+    tester,
+  ) async {
+    final rig = _Rig();
+    await rig.open(tester);
+    await rig.settle(tester);
+    final live = find.ancestor(
+      of: find.text(answerCommentLabel),
+      matching: find.byWidgetPredicate(
+        (w) => w is Semantics && w.properties.liveRegion == true,
+      ),
+    );
+    expect(live, findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text(answerCommentLabel)).dy,
+      lessThan(tester.getTopLeft(find.text('Transcript')).dy),
+    );
   });
 
   testWidgets('not when the model is no longer on the phone', (tester) async {

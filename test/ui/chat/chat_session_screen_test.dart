@@ -763,6 +763,13 @@ void main() {
       await tester.runAsync(() => Future<void>.delayed(Duration.zero));
       await rig.settle(tester);
       expect(await rig.history.sessions(), hasLength(1));
+      // Saved after the user left: opening it later from History must not write
+      // the one-off comment.
+      expect(
+        ProviderScope.containerOf(tester.element(find.text('go')))
+            .read(freshChatSessionsProvider),
+        isEmpty,
+      );
     });
 
     testWidgets('a wipe during the wait saves nothing', (tester) async {

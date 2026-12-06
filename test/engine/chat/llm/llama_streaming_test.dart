@@ -225,4 +225,27 @@ void main() {
     expect(lines, ['One.', ' Two?']);
     expect(engine.generations, 0);
   });
+
+  _test('a cancelled waiter does not let the next generation start early', (
+    async,
+  ) {
+    listen(async);
+    flush(async);
+    engine.write('Hello there');
+    flush(async);
+    // The second cancel call is the first reply winding down.
+    final gate = engine.cancelGates[2] = Completer<void>();
+    final b = model.reply(_ctx()).listen((_) {});
+    flush(async);
+    b.cancel();
+    flush(async);
+    final c = model.reply(_ctx()).listen((_) {});
+    flush(async);
+    expect(engine.generations, 1);
+    gate.complete();
+    flush(async);
+    expect(engine.generations, 2);
+    c.cancel();
+    flush(async);
+  });
 }

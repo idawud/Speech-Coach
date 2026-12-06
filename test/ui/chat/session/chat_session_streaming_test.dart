@@ -332,6 +332,59 @@ void main() {
     expect(rig.controller.turns.last.text, 'Noted. Prepared two?');
   });
 
+  _test('chunks that break an abbreviation across a line do not crash', (
+    async,
+  ) {
+    final rig = _Rig(async)..toSecondQuestion();
+    rig.hand.current
+      ..add('I met Dr.\nSmith yesterday and ')
+      ..add('what is next?')
+      ..close();
+    rig.run(micGuard);
+    expect(rig.phase, ChatPhase.listening);
+    expect(
+      rig.controller.turns.last.text,
+      'I met Dr. Smith yesterday and what is next?',
+    );
+  });
+
+  _test('a chunk ending in Dr. or a number is not spoken as a sentence', (
+    async,
+  ) {
+    final rig = _Rig(async)..toSecondQuestion();
+    final reply = rig.hand.current..add('Dr.');
+    rig.run();
+    expect(rig.voice.said.where((s) => s == 'Dr.'), isEmpty);
+    reply.add(' Smith asked about version 3.');
+    rig.run();
+    expect(rig.voice.said.where((s) => s.endsWith('Dr.')), isEmpty);
+    expect(rig.voice.said.where((s) => s.endsWith('3.')), isEmpty);
+    reply
+      ..add('5 and the cost. Why?')
+      ..close();
+    rig.run(micGuard);
+    expect(rig.voice.said.skip(rig.voice.said.length - 2), [
+      'Dr. Smith asked about version 3.5 and the cost.',
+      'Why?',
+    ]);
+  });
+
+  _test('any chunking gives the same sentences', (async) {
+    const text = 'Thanks, that is clear. Dr. Lee asked about v3. What is next?';
+    for (final size in [1, 3, 7, text.length]) {
+      final rig = _Rig(async)..toSecondQuestion();
+      final reply = rig.hand.current;
+      for (var i = 0; i < text.length; i += size) {
+        reply.add(
+          text.substring(i, i + size > text.length ? text.length : i + size),
+        );
+      }
+      reply.close();
+      rig.run(micGuard);
+      expect(rig.controller.turns.last.text, text, reason: 'size $size');
+    }
+  });
+
   group('with the real model', () {
     late ManualLlmEngine engine;
     late LlamaConversationModel model;

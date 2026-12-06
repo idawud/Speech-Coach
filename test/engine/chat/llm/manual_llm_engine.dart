@@ -7,6 +7,10 @@ class ManualLlmEngine implements LlmEngine {
   StreamController<String>? out;
   var cancels = 0;
   var generations = 0;
+  var cancelCalls = 0;
+
+  /// Makes the nth call of [cancel] (from 1) wait for the completer.
+  final cancelGates = <int, Completer<void>>{};
 
   @override
   Future<void> load(String modelPath) async {}
@@ -20,9 +24,11 @@ class ManualLlmEngine implements LlmEngine {
   @override
   Future<void> cancel() async {
     cancels++;
+    final gate = cancelGates[++cancelCalls];
     final active = out;
     out = null;
     if (active != null && !active.isClosed) unawaited(active.close());
+    await gate?.future;
   }
 
   @override

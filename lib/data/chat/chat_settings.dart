@@ -15,7 +15,7 @@ class ChatSettings {
     this.questions = 5,
     this.persona = Persona.boardMember,
     this.fluencyNotes = true,
-    this.contentComment = true,
+    this.contentComment = false,
   });
 
   /// Reads stored settings; a missing or unknown value takes its default.

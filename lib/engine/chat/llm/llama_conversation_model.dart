@@ -343,9 +343,20 @@ class LlamaConversationModel
       }
     } finally {
       timer?.cancel();
-      subscription?.cancel().ignore();
-      await _quietly(engine.cancel);
-      mine.complete();
+      // Only a generation that really started is stopped: the engine's cancel is
+      // global, and while this one only waited, the one before it may be winding down.
+      if (subscription != null) {
+        // The engine first (that ends its stream), then the subscription: some
+        // streams only finish cancelling once they have ended.
+        await _quietly(engine.cancel);
+        try {
+          await subscription.cancel().timeout(const Duration(seconds: 5));
+        } on Object catch (e) {
+          debugPrint('Chat: the conversation model could not stop ($e).');
+        }
+      }
+      // The next generation starts only after the one before this has let go too.
+      unawaited(before.whenComplete(mine.complete));
     }
   }
 

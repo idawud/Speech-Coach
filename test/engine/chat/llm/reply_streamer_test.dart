@@ -170,5 +170,61 @@ void main() {
       expect(endsSentence('Yes.'), isTrue);
       expect(endsSentence('Yes'), isFalse);
     });
+
+    test('a word still being written is not judged', () {
+      final text = 'Can you accentuate the positives of the plan?';
+      final s = ReplyStreamer();
+      final out = <String>[];
+      for (final c in text.split('')) {
+        out.addAll(s.add(c));
+        expect(s.failedCheck, isFalse, reason: 'after "$c"');
+      }
+      expect(out, [text]);
+      final end = s.finish(probe: 'Next?');
+      expect(end.usable, isTrue);
+    });
+
+    test('a finished word is still judged, one letter at a time', () {
+      final s = ReplyStreamer();
+      for (final c in 'Your accent is fine, and the plan is good. Why?'.split(
+        '',
+      )) {
+        s.add(c);
+      }
+      expect(s.failedCheck, isTrue);
+      expect(s.released, isEmpty);
+    });
+
+    test('look-alike letters do not hide a banned word', () {
+      final s = ReplyStreamer();
+      // Cyrillic а in "аccent", Greek ο in "stammer"-like words.
+      _feed(s, [
+        'Thanks for the clear plan and the numbers. ',
+        'Your \u0430ccent is fine, really, and we should go on. ',
+        'Why?',
+      ]);
+      expect(s.failedCheck, isTrue);
+      expect(s.released, isEmpty);
+      expect(foldLookalikes('\u0430ccent'), 'accent');
+      expect(mentionsDiagnosis('You have a st\u0430mmer.'), isTrue);
+    });
+
+    test('one sentence in another script fails, even among much Latin', () {
+      final s = ReplyStreamer();
+      _feed(s, [
+        'This is a long first sentence about the rollout plan and the numbers for everyone. ',
+        '\u0414\u0430. ',
+        'What would you do first?',
+      ]);
+      expect(s.failedCheck, isTrue);
+      expect(s.released, isEmpty);
+    });
+
+    test('abbreviations and numbers do not end a sentence for certain', () {
+      expect(endsSentenceForSure('I met Dr.'), isFalse);
+      expect(endsSentenceForSure('We are on version 3.'), isFalse);
+      expect(endsSentenceForSure('That is all.'), isTrue);
+      expect(endsSentenceForSure('Why?'), isTrue);
+    });
   });
 }

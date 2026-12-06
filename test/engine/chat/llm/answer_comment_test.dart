@@ -100,6 +100,42 @@ void main() {
       }
     });
 
+    test('judgements of how the user speaks or comes across are refused', () {
+      const bad = [
+        'You sound like a native speaker and your English is excellent.',
+        'Your grammar was good throughout the answers.',
+        'You spoke clearly and well about the cache.',
+        'You came across as defensive and a little arrogant.',
+        'Your vocabulary was rich when you explained the design.',
+        'A well-spoken answer about the migration and its cost.',
+        'You are very articulate when you explain the trade-offs.',
+        'You spoke fluently about the queue and its limits.',
+        'Your Аccent is fine and the cache plan is clear to follow.',
+      ];
+      for (final point in bad) {
+        expect(commentBreaksRules(point), isTrue, reason: point);
+        expect(
+          cleanAnswerComment('1. A clear first step is named here.\n2. $point'),
+          isNull,
+          reason: point,
+        );
+      }
+    });
+
+    test('fine comments about content are not refused', () {
+      const good = [
+        'You clearly articulated the trade-off between cost and latency.',
+        'You named the symptoms of the outage and the fix.',
+      ];
+      for (final point in good) {
+        expect(commentBreaksRules(point), isFalse, reason: point);
+      }
+      expect(cleanAnswerComment('1. ${good[0]}\n2. ${good[1]}'), [
+        good[0],
+        good[1],
+      ]);
+    });
+
     test('a remark that runs across the two points is caught', () {
       expect(
         cleanAnswerComment(

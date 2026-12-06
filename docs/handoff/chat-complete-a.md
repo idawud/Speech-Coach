@@ -39,9 +39,10 @@ Plan: `docs/chat-plan.md` T11 ("sentence streaming"); `docs/handoff/chat-phase3.
   "partner failed" error). Skip: the voice stops, the rest of the reply is shown but not
   spoken, the mic opens after the stream ends. The `_listen` finally blocks, the
   `before`/`mine` ordering and the analysis hand-off are untouched.
-- Behaviour change to know: pausing in the middle of a reply discards the half-spoken
-  question (no turn is saved yet); Resume generates a new reply. Pausing after the whole
-  reply was written re-asks the saved one as before.
+- Behaviour change to know: the partner turn is added only after the last sentence has
+  been spoken, so **any pause or interruption while the partner is still speaking (or
+  writing) discards that question** (no turn is saved yet) and Resume generates a new
+  reply. A pause after that point, while listening, re-asks the saved question as before.
 - `holdModel` / `releaseModel` moved to `lib/ui/chat/session/model_users.dart` (same
   logic) so that the summary can share the model with a closing conversation.
 
@@ -71,10 +72,12 @@ shown first; the comment starts after the first frame and never delays it. Leavi
 screen, Skip and Delete all data cancel it at once.
 
 Setting: Settings > Chat > "AI opinion on your answers" (`ChatSettings.contentComment`,
-JSON key `contentComment`). **Default on**: the comment is made on the phone from text
-the plan already keeps (owner decision 3), uses no network, stores nothing, is labelled,
-skippable and one tap to turn off. It does cost a model load (about 1.1 GB) at the end
-of a model-mode conversation; the owner may prefer default off.
+JSON key `contentComment`). **Default off.** Why: comment quality from a 1.5B model is
+unmeasured, the comment costs a model load (about 1.1 GB) at the end of every model-mode
+conversation, and it is a new kind of output about the user's words. The owner can turn
+it on after reading a few comments on the phone (step 3 below). It is made on the phone
+from text the plan already keeps (owner decision 3), uses no network, stores nothing, is
+labelled and skippable.
 
 ### Rules kept
 
@@ -124,18 +127,18 @@ tests used `find.byType(SwitchListTile)`).
    check the gap between "I've finished" and the first word (target p50 under 3.5 s,
    `docs/chat-plan.md` S3) and that the microphone never opens over the voice. Press Skip
    mid-reply, press Home mid-reply, and Resume: it asks a fresh question.
-3. Phase 6: finish the conversation; the summary opens at once, the card appears, then
+3. Phase 6: first turn the Settings switch on. Finish the conversation; the summary opens at once, the card appears, then
    two points appear within 20 s (note the time; if it is often over 20 s the load
    dominates, consider reusing the loaded model longer). Press Skip: it disappears.
-   Reopen the summary from History: no card. Turn the Settings switch off: no card, no
-   model load. Airplane mode on: still works.
+   Reopen the summary from History: no card. Turn the Settings switch off again: no card, no
+   model load, and the model is unloaded when the summary opens. Airplane mode on: still works.
 4. Read three or four comments for tone: they must be about the content only.
 
 ## Known gaps
 
 - The sentence checks are word lists (as before); the six-word lookahead is a heuristic
   for the "you ... accent" window of the existing regex.
-- A pause in the middle of a reply produces a different question on Resume.
+- A pause while the partner is speaking produces a different question on Resume.
 - Comment quality from a 1.5B model is unmeasured. A model that numbers three points
   has its third dropped.
 - The comment is not saved: reopening the summary never shows it. Storing it would need a
@@ -155,3 +158,24 @@ tests used `find.byType(SwitchListTile)`).
 `lib/ui/chat/summary/chat_summary_screen.dart`, `lib/data/chat/chat_settings.dart`, and
 the tests listed above (`chat_settings_test`, `chat_settings_section_test`,
 `speech_pattern_ui_test`, `chat_session_screen_test`).
+
+## Review fixes (second commit)
+
+- Model unload: when the comment is not written (switch off, model gone, leaving before
+  the check), the runner lets go of the model **and unloads it** if it was the last user
+  (`decline()`, and `dispose()` before start). The runner starts `idle` and shows
+  nothing until it really starts (no spinner flash); a stop before the start never
+  loads the model.
+- The "fresh" marker is added just before the summary opens, so a conversation saved
+  after the user left never shows the comment on a later visit.
+- Comment checker: also rejects native speaker, English, grammar, vocabulary, well-spoken,
+  spoke clearly / well / fluently, came across as, articulate / eloquent; no longer rejects
+  "articulated the ..." or "symptoms". Look-alike Cyrillic and Greek letters are folded to
+  Latin before the word checks (replies and comments).
+- Reply checks: the word still being written is not judged ("accentuate"); every
+  complete sentence also gets the non-Latin check; a chunk ending in an abbreviation or a
+  number ("Dr.", "3.") is held until the next chunk or the end of the stream; a
+  line break inside an abbreviation no longer crashes the controller.
+- `_generate`: a cancelled waiter no longer cancels the engine or frees the queue early;
+  the next generation starts only after the one before has finished winding down.
+- The comment card is a live region and sits above the Figures.

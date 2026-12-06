@@ -53,13 +53,14 @@ void main() {
           .value,
       true,
     );
-    // The AI opinion is on by default and says what it is.
+    // The AI opinion is off by default and says what it is.
     expect(
       tester
           .widget<SwitchListTile>(find.byKey(const Key('chat-content-comment')))
           .value,
-      true,
+      false,
     );
+    expect(find.textContaining('Off by default'), findsOneWidget);
     expect(find.textContaining('shown once and not saved'), findsOneWidget);
   });
 
@@ -68,12 +69,12 @@ void main() {
     await pump(tester, fakes);
     await tap(tester, find.byKey(const Key('chat-content-comment')));
     final saved = await ChatSettingsRepository(fakes.store).load();
-    expect(saved.contentComment, isFalse);
+    expect(saved.contentComment, isTrue);
     expect(saved.fluencyNotes, isTrue);
     await tap(tester, find.byKey(const Key('chat-content-comment')));
     expect(
       (await ChatSettingsRepository(fakes.store).load()).contentComment,
-      isTrue,
+      isFalse,
     );
   });
 

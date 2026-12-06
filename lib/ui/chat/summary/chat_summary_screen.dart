@@ -213,6 +213,14 @@ class _SummaryBody extends ConsumerWidget {
       for (final priority in top)
         if (content.tip(priority.tipId) case final tip?)
           _PriorityCard(tip: tip, resources: content.resourcesFor(tip)),
+      // Above the figures, so it is found without scrolling past them.
+      AnswerCommentSection(
+        key: const ValueKey('answer-comment'),
+        sessionId: session.id ?? -1,
+        topicTitle: session.topicTitle,
+        modelMode: session.mode == ChatMode.llm,
+        turns: summary.turns,
+      ),
       if (measured) ...[
         header('Figures'),
         for (final metric in MetricId.values)
@@ -226,13 +234,6 @@ class _SummaryBody extends ConsumerWidget {
         header('Speech patterns'),
         SpeechPatternCard(per100: patternRate),
       ],
-      AnswerCommentSection(
-        key: const ValueKey('answer-comment'),
-        sessionId: session.id ?? -1,
-        topicTitle: session.topicTitle,
-        modelMode: session.mode == ChatMode.llm,
-        turns: summary.turns,
-      ),
       header('Transcript'),
       const _Legend(),
       for (final turn in summary.turns) _TurnText(turn: turn),

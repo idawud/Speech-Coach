@@ -106,9 +106,9 @@ class ChatSettingsSection extends ConsumerWidget {
           secondary: const Icon(Icons.smart_toy_outlined),
           title: const Text('AI opinion on your answers'),
           subtitle: const Text(
-            'After a conversation with the conversation model, a short comment '
-            'on what you said, from the transcript alone. It is made on this '
-            'phone, shown once and not saved, and may be wrong.',
+            'Off by default. After a conversation with the conversation model, a '
+            'short comment on what you said, from the transcript alone. It is '
+            'made on this phone, shown once and not saved, and may be wrong.',
           ),
           value: settings.contentComment,
           onChanged: ready

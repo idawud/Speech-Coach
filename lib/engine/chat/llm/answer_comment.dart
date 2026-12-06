@@ -64,7 +64,12 @@ const String _feeling =
 final RegExp _aboutSpeaking = RegExp(
   r'\b(?:accent\w*|pronunc\w+|pronounc\w+|fluen\w+|disfluen\w+|fillers?|'
   r'filler\s+words?|stammer\w*|stutter\w*|lisp\w*|mumbl\w+|slur\w*|'
-  r'intonation|enunciat\w+|articulat\w+|diction|vocali[sz]\w+|'
+  r'intonation|enunciat\w+|diction|vocali[sz]\w+|native(?:\s+speaker)?|'
+  r'(?:your\s+)?english|grammar\w*|vocabulary|well[- ]spoken|eloquen\w+|'
+  r'(?:spoke|speak|speaks|spoken)\s+(?:very\s+|quite\s+|really\s+)?'
+  r'(?:clearly|well|fluently|eloquently|confidently|beautifully)|'
+  r'(?:came|come|comes)\s+across\s+as|'
+  r"you(?:'re|\s+are)\s+(?:very\s+|quite\s+|really\s+)?(?:articulate|eloquent)|"
   r'speaking\s+(?:style|pace|rate|speed)|speech\s+(?:pattern|rate|pace|style)s?|'
   r'(?:speak|spoke|talk|talked|talks)\s+(?:too\s+|very\s+|rather\s+)?'
   r'(?:fast|slow|slowly|quickly|quietly|loudly|softly)|pacing|pauses?|'
@@ -78,7 +83,7 @@ final RegExp _aboutHealth = RegExp(
   r'\b(?:mental\s+health|health\s+(?:problems?|issues?|conditions?|concerns?)|'
   r'your\s+health|medical\w*|medication\w*|medicine|therap\w+|diagnos\w*|'
   r'disorders?|illness\w*|disabilit\w+|dyslexi\w*|autis\w*|adhd|depress\w+|'
-  r'doctors?|clinician\w*|symptoms?|patholog\w+|speech[- ]language)\b',
+  r'doctors?|clinician\w*|patholog\w+|speech[- ]language)\b',
   caseSensitive: false,
 );
 
@@ -93,12 +98,14 @@ final RegExp _aboutFeelings = RegExp(
 /// Whether [text] says something a comment must never say: a remark on how the user
 /// speaks (accent, pronunciation, fluency, fillers, pace), on their health, or on
 /// their feelings, a speech or medical condition, or not in Latin letters.
-bool commentBreaksRules(String text) =>
-    mentionsDiagnosis(text) ||
-    mostlyForeign(text) ||
-    _aboutSpeaking.hasMatch(text) ||
-    _aboutHealth.hasMatch(text) ||
-    _aboutFeelings.hasMatch(text);
+bool commentBreaksRules(String text) {
+  final plain = foldLookalikes(text);
+  return mentionsDiagnosis(text) ||
+      mostlyForeign(text) ||
+      _aboutSpeaking.hasMatch(plain) ||
+      _aboutHealth.hasMatch(plain) ||
+      _aboutFeelings.hasMatch(plain);
+}
 
 final RegExp _pointMarker = RegExp(
   r'^\s*(?:(?:point\s*)?\d+\s*[.):\-]|[-*•]|\(\d+\))\s+',

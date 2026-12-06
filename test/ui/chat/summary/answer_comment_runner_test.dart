@@ -18,7 +18,6 @@ class _Model extends FakeConversationModel {
   Duration loadTime = Duration.zero;
   bool failLoad = false;
   int loads = 0;
-  int unloads = 0;
 
   @override
   Future<void> load() async {
@@ -26,12 +25,6 @@ class _Model extends FakeConversationModel {
     await Future<void>.delayed(loadTime);
     if (failLoad) throw const ChatModelException('no memory');
     await super.load();
-  }
-
-  @override
-  Future<void> unload() async {
-    unloads++;
-    await super.unload();
   }
 }
 
@@ -46,6 +39,55 @@ void _flush(FakeAsync async, [Duration time = Duration.zero]) => async
   ..flushMicrotasks();
 
 void main() {
+  _test('declining lets go of the model and unloads it, once', (async) {
+    final model = _Model();
+    final runner = _runner(model);
+    expect(runner.phase, AnswerCommentPhase.idle);
+    runner.decline();
+    _flush(async);
+    expect(runner.phase, AnswerCommentPhase.none);
+    expect(model.unloads, 1);
+    expect(model.loads, 0);
+    runner
+      ..decline()
+      ..start();
+    runner.dispose();
+    _flush(async);
+    expect(model.unloads, 1);
+    expect(model.loads, 0);
+  });
+
+  _test('declining leaves a model another user holds loaded', (async) {
+    final model = _Model();
+    holdModel(model);
+    _runner(model).decline();
+    _flush(async);
+    expect(model.unloads, 0);
+    expect(releaseModel(model), isTrue);
+  });
+
+  _test('disposed before it starts, the model is unloaded', (async) {
+    final model = _Model();
+    _runner(model).dispose();
+    _flush(async);
+    expect(model.unloads, 1);
+  });
+
+  _test('stopped before it starts, it never loads or shows anything', (async) {
+    final model = _Model();
+    final runner = _runner(model);
+    var calls = 0;
+    runner.addListener(() => calls++);
+    runner.cancel();
+    runner.start();
+    _flush(async);
+    expect(runner.phase, AnswerCommentPhase.none);
+    expect(model.loads, 0);
+    expect(model.commented, isEmpty);
+    expect(model.unloads, 1);
+    expect(calls, lessThanOrEqualTo(1));
+  });
+
   _test('writes the comment, then unloads the model it loaded', (async) {
     final model = _Model();
     final runner = _runner(model)..start();
@@ -166,7 +208,7 @@ void main() {
       ..start();
     _flush(async);
     expect(model.commented, hasLength(1));
-    expect(calls, 1);
+    expect(calls, 2);
     runner.dispose();
   });
 

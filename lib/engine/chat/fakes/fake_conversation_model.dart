@@ -63,6 +63,9 @@ class FakeConversationModel implements ConversationModel, CommentsOnAnswers {
   /// Whether [load] has succeeded since the last [unload].
   bool loaded = false;
 
+  /// How often [unload] was called.
+  int unloads = 0;
+
   @override
   String get id => 'fake-llm';
 
@@ -85,7 +88,10 @@ class FakeConversationModel implements ConversationModel, CommentsOnAnswers {
   }
 
   @override
-  Future<void> unload() async => loaded = false;
+  Future<void> unload() async {
+    unloads++;
+    loaded = false;
+  }
 
   @override
   Future<void> dispose() async => loaded = false;

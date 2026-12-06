@@ -866,14 +866,20 @@ class ChatSessionController extends ChangeNotifier {
         if (!more) break;
         pending += iterator.current;
         final found = sentencesOf(pending);
-        // The last one is whole when it ends a sentence; the rest wait for more.
-        final rest = found.isNotEmpty && !endsSentence(found.last)
+        // The last one is whole when it certainly ends a sentence (not after
+        // "Dr." or "3."); otherwise it waits for the next piece or the end.
+        final rest = found.isNotEmpty && !endsSentenceForSure(found.last)
             ? found.removeLast()
             : '';
-        // Kept as it came, spaces included: pieces may be single words.
-        pending = rest.isEmpty
-            ? ''
-            : pending.substring(pending.lastIndexOf(rest));
+        if (rest.isEmpty) {
+          pending = '';
+        } else {
+          // Kept as it came, spaces included: pieces may be single words. The
+          // text may have been joined across a line break, so it may not be found.
+          final at = pending.lastIndexOf(rest);
+          final tail = RegExp(r'\s$').hasMatch(pending) ? ' ' : '';
+          pending = at < 0 ? '$rest$tail' : pending.substring(at);
+        }
         for (final sentence in found) {
           if (!await utter(sentence)) return _Thought.over;
         }

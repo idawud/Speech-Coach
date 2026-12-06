@@ -92,8 +92,9 @@ class _AnswerCommentSectionState extends ConsumerState<AnswerCommentSection> {
       if (available) {
         runner.start();
       } else {
-        // Switched off or not on the phone: nothing is loaded, nothing shown.
-        runner.cancel();
+        // Switched off or not on the phone: nothing is loaded, nothing shown, and a
+        // model a closing conversation left loaded is unloaded.
+        runner.decline();
       }
     });
   }
@@ -112,7 +113,8 @@ class _AnswerCommentSectionState extends ConsumerState<AnswerCommentSection> {
     return ListenableBuilder(
       listenable: runner,
       builder: (context, _) => switch (runner.phase) {
-        AnswerCommentPhase.none => const SizedBox.shrink(),
+        AnswerCommentPhase.none ||
+        AnswerCommentPhase.idle => const SizedBox.shrink(),
         AnswerCommentPhase.working => _Card(
           child: Row(
             children: [
@@ -163,26 +165,32 @@ class _Card extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 24, bottom: 8),
-          child: Semantics(
-            header: true,
-            child: Row(
-              children: [
-                const ExcludeSemantics(child: Icon(Icons.smart_toy_outlined)),
-                const SizedBox(width: 8),
-                Text(answerCommentLabel, style: theme.textTheme.titleMedium),
-              ],
+    // A live region: a screen reader announces the card when it appears and when the
+    // two points replace the waiting text.
+    return Semantics(
+      liveRegion: true,
+      container: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 24, bottom: 8),
+            child: Semantics(
+              header: true,
+              child: Row(
+                children: [
+                  const ExcludeSemantics(child: Icon(Icons.smart_toy_outlined)),
+                  const SizedBox(width: 8),
+                  Text(answerCommentLabel, style: theme.textTheme.titleMedium),
+                ],
+              ),
             ),
           ),
-        ),
-        Card(
-          child: Padding(padding: const EdgeInsets.all(16), child: child),
-        ),
-      ],
+          Card(
+            child: Padding(padding: const EdgeInsets.all(16), child: child),
+          ),
+        ],
+      ),
     );
   }
 }

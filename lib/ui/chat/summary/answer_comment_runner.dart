@@ -8,6 +8,9 @@ import '../session/model_users.dart';
 
 /// Where the comment on the answers is.
 enum AnswerCommentPhase {
+  /// Not started: nothing is shown.
+  idle,
+
   /// Being written; the user may skip it.
   working,
 
@@ -49,7 +52,7 @@ class AnswerCommentRunner extends ChangeNotifier {
   /// Time allowed.
   final Duration budget;
 
-  AnswerCommentPhase _phase = AnswerCommentPhase.working;
+  AnswerCommentPhase _phase = AnswerCommentPhase.idle;
   List<String> _points = const [];
   final _stop = Completer<void>();
   bool _started = false;
@@ -69,7 +72,35 @@ class AnswerCommentRunner extends ChangeNotifier {
   void start() {
     if (_started) return;
     _started = true;
+    // Stopped before it began (Delete all, leaving): nothing is shown or loaded.
+    if (!_stop.isCompleted) {
+      _phase = AnswerCommentPhase.working;
+      notifyListeners();
+    }
     _closed = _run();
+  }
+
+  /// Decides not to write a comment (the switch is off, the model is gone): lets go
+  /// of the model at once, unloading it if nobody else uses it, and shows nothing.
+  void decline() {
+    _stopNow();
+    if (_started) return;
+    _started = true;
+    _closed = _letGo();
+  }
+
+  bool _letGone = false;
+
+  /// Gives the hold on the model back, once; unloads it when this was the last user.
+  Future<void> _letGo() async {
+    if (_letGone) return;
+    _letGone = true;
+    if (!releaseModel(model)) return;
+    try {
+      await model.unload();
+    } on Object catch (e) {
+      debugPrint('Chat: unloading the model failed (${e.runtimeType}).');
+    }
   }
 
   /// The user does not want it: stops at once and shows nothing.
@@ -101,7 +132,7 @@ class AnswerCommentRunner extends ChangeNotifier {
     AnswerCommentJob? job;
     try {
       final commenter = model;
-      if (commenter is! CommentsOnAnswers) return;
+      if (_stop.isCompleted || commenter is! CommentsOnAnswers) return;
       await Future.any<void>([model.load(), _stop.future]);
       if (_stop.isCompleted) return;
       job = (commenter as CommentsOnAnswers).commentOnAnswers(
@@ -122,20 +153,18 @@ class AnswerCommentRunner extends ChangeNotifier {
       job?.cancel();
       if (!_stop.isCompleted) _stop.complete();
       _set(AnswerCommentPhase.none);
-      if (releaseModel(model)) {
-        try {
-          await model.unload();
-        } on Object catch (e) {
-          debugPrint('Chat: unloading the model failed (${e.runtimeType}).');
-        }
-      }
+      await _letGo();
     }
   }
 
   @override
   void dispose() {
-    // Never started: the hold was never given back.
-    if (!_started && !_disposed) releaseModel(model);
+    // Never started: the hold is given back, and the model unloaded if it was the
+    // last user.
+    if (!_started) {
+      _started = true;
+      _closed = _letGo();
+    }
     _disposed = true;
     if (!_stop.isCompleted) _stop.complete();
     super.dispose();

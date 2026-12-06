@@ -176,12 +176,13 @@ class _ChatSessionScreenState extends ConsumerState<ChatSessionScreen> {
         earlierFlags: earlierFlags,
       );
       final id = await repository.saveSession(record, turns);
-      // The summary may write its one-off comment on this conversation.
-      fresh.add(id);
       // Not when the user is already on the way out.
       if (_wiped || !mounted || !(ModalRoute.of(context)?.isCurrent ?? false)) {
         return;
       }
+      // The summary may write its one-off comment on this conversation, only if it
+      // is opened now: never on a later visit from History.
+      fresh.add(id);
       context.pushReplacement(chatSummaryPath(id));
     } on Object catch (e) {
       debugPrint('Chat: saving failed ($e).');
