@@ -579,6 +579,7 @@ class ChatSessionController extends ChangeNotifier {
         return;
       }
       while (!run.stopped) {
+        _applyLength();
         if (_turns.isEmpty || _turns.last.role == ChatRole.user) {
           if (!await _think(run)) return;
         }
@@ -599,6 +600,31 @@ class ChatSessionController extends ChangeNotifier {
       debugPrint('Chat: the conversation failed ($e)\n$s');
       if (!run.stopped) _fail(ChatSessionError.recording);
     }
+  }
+
+  /// Checks the conversation's length before a question is (re)asked, so that
+  /// answers that are never recognised cannot go on for ever: past the limit the
+  /// unanswered question is dropped and the closing line is said.
+  void _applyLength() {
+    final level = _long.level(clock());
+    if (level == LongSessionLevel.ok) return;
+    if (!_state.wrapUp) _set(_state.copyWith(wrapUp: true));
+    if (level != LongSessionLevel.mustFinish ||
+        _turns.isEmpty ||
+        _turns.last.role != ChatRole.partner ||
+        _turns.last.text == scriptedClosingLine) {
+      return;
+    }
+    _turns
+      ..removeLast()
+      ..add(
+        SessionTurn(
+          role: ChatRole.partner,
+          text: scriptedClosingLine,
+          offset: _elapsed,
+        ),
+      );
+    _apologise = false;
   }
 
   /// Waits [micGuard], or until the run is stopped (leaving no timer behind).
@@ -835,6 +861,9 @@ class ChatSessionController extends ChangeNotifier {
         if (recording) await recorder.cancel();
         if (clip != null) await recorder.discard(clip);
       } finally {
+        // Only after the one before us has finished too, so that a waiter that
+        // gave up early cannot let a third conversation overtake it.
+        if (before != null) await before;
         mine.complete();
       }
     }

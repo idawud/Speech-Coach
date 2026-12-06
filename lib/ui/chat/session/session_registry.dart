@@ -16,11 +16,13 @@ class ChatSessionRegistry {
   }
 
   /// Stops every open conversation and waits until each has let go of the
-  /// microphone and any save in progress. Never throws.
-  Future<void> stopAll() async {
+  /// microphone and any save in progress, for at most [timeout] each. Never
+  /// throws.
+  Future<void> stopAll({Duration timeout = const Duration(seconds: 10)}) async {
     for (final stop in List.of(_open)) {
       try {
-        await stop();
+        // A stuck conversation must not make deleting the data wait for ever.
+        await stop().timeout(timeout);
       } on Object catch (e) {
         debugPrint('Chat: could not stop a conversation ($e).');
       }

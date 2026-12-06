@@ -42,8 +42,20 @@ void main() {
       expect(machine.inCall, isTrue);
       expect(machine.canResume, isFalse);
       machine.onEvent(DeviceEvent.callEnded);
-      // The other app may still hold the audio; asking for it settles that.
-      expect(machine.current, PauseReason.otherAppAudio);
+      // The call took the audio and gave it back: nothing else to wait for
+      // (resuming asks for the audio anyway, which settles any doubt).
+      expect(machine.current, isNull);
+      expect(machine.canResume, isTrue);
+    });
+
+    test('focus lost, then a call, then its end, resolves to the call', () {
+      machine
+        ..onEvent(DeviceEvent.focusLost)
+        ..onEvent(DeviceEvent.callStarted);
+      expect(machine.current, PauseReason.phoneCall);
+      machine.onEvent(DeviceEvent.callEnded);
+      // Nothing left to wait for; the card keeps saying "the call has ended".
+      expect(machine.current, isNull);
       expect(machine.canResume, isTrue);
     });
 

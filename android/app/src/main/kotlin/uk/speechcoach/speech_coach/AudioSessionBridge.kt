@@ -26,7 +26,7 @@ import io.flutter.plugin.common.MethodChannel
  * and "speech_coach/audio_session/events" (strings: focusLost, focusGained,
  * callStarted, callEnded, route:builtIn|wired|bluetooth).
  */
-class AudioSessionBridge(context: Context, messenger: BinaryMessenger) :
+class AudioSessionBridge(context: Context, private val messenger: BinaryMessenger) :
     MethodChannel.MethodCallHandler, EventChannel.StreamHandler {
 
     private val audio = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
@@ -36,6 +36,12 @@ class AudioSessionBridge(context: Context, messenger: BinaryMessenger) :
     private var lastRoute: String = currentRoute()
     private var lastInCall: Boolean = isInCall()
     private val mainExecutor = context.mainExecutor
+
+    // Each register is undone only if it was done: unregistering what is not
+    // registered throws (IllegalArgumentException), and the activity can be
+    // destroyed without Chat ever having listened.
+    private var watching = false
+    private var disposed = false
 
     init {
         MethodChannel(messenger, "speech_coach/audio_session").setMethodCallHandler(this)
@@ -47,8 +53,8 @@ class AudioSessionBridge(context: Context, messenger: BinaryMessenger) :
             AudioManager.AUDIOFOCUS_LOSS,
             AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> send("focusLost")
             AudioManager.AUDIOFOCUS_GAIN -> send("focusGained")
-            // Ducking: a navigation prompt, a notification, or this app's own voice
-            // (flutter_tts asks for focus for every sentence). Not an interruption.
+            // Ducking: a navigation prompt or a notification. Not an interruption.
+            // (flutter_tts does not ask for focus unless speak(focus: true).)
             else -> {}
         }
         checkCall()
@@ -81,6 +87,8 @@ class AudioSessionBridge(context: Context, messenger: BinaryMessenger) :
 
     // Events are watched only while Dart listens (a conversation is open).
     override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
+        if (disposed) return
+        if (watching) stopWatching()
         sink = events
         lastRoute = currentRoute()
         lastInCall = isInCall()
@@ -88,20 +96,46 @@ class AudioSessionBridge(context: Context, messenger: BinaryMessenger) :
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             modeListener?.let { audio.addOnModeChangedListener(mainExecutor, it) }
         }
+        watching = true
     }
 
     override fun onCancel(arguments: Any?) {
         sink = null
-        audio.unregisterAudioDeviceCallback(deviceCallback)
+        stopWatching()
+    }
+
+    private fun stopWatching() {
+        if (!watching) return
+        watching = false
+        try {
+            audio.unregisterAudioDeviceCallback(deviceCallback)
+        } catch (e: IllegalArgumentException) {
+            // Already gone.
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            modeListener?.let { audio.removeOnModeChangedListener(it) }
+            try {
+                modeListener?.let { audio.removeOnModeChangedListener(it) }
+            } catch (e: IllegalArgumentException) {
+                // Already gone.
+            }
         }
     }
 
-    /** Frees everything; called when the activity goes. */
+    /** Frees everything; called when the activity goes. Safe to call twice. */
     fun dispose() {
-        onCancel(null)
-        release()
+        if (disposed) return
+        disposed = true
+        try {
+            stopWatching()
+            sink = null
+            release()
+        } catch (e: RuntimeException) {
+            // Closing down must never stop the activity from closing.
+        }
+        messenger.let {
+            MethodChannel(it, "speech_coach/audio_session").setMethodCallHandler(null)
+            EventChannel(it, "speech_coach/audio_session/events").setStreamHandler(null)
+        }
     }
 
     private fun send(event: String) {
@@ -127,7 +161,11 @@ class AudioSessionBridge(context: Context, messenger: BinaryMessenger) :
     }
 
     private fun release() {
-        request?.let { audio.abandonAudioFocusRequest(it) }
+        // Abandoning a request that is not held is harmless; never let it throw.
+        try {
+            request?.let { audio.abandonAudioFocusRequest(it) }
+        } catch (e: RuntimeException) {
+        }
     }
 
     /** A phone call, a video call or ringing. Needs no permission. */
@@ -136,7 +174,10 @@ class AudioSessionBridge(context: Context, messenger: BinaryMessenger) :
         return mode == AudioManager.MODE_IN_CALL ||
             mode == AudioManager.MODE_IN_COMMUNICATION ||
             mode == AudioManager.MODE_RINGTONE ||
-            mode == AudioManager.MODE_CALL_SCREENING
+            mode == AudioManager.MODE_CALL_SCREENING ||
+            (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                (mode == AudioManager.MODE_CALL_REDIRECT ||
+                    mode == AudioManager.MODE_COMMUNICATION_REDIRECT))
     }
 
     private fun checkCall() {
@@ -154,7 +195,9 @@ class AudioSessionBridge(context: Context, messenger: BinaryMessenger) :
             when (device.type) {
                 AudioDeviceInfo.TYPE_WIRED_HEADSET,
                 AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
-                AudioDeviceInfo.TYPE_USB_HEADSET -> wired = true
+                AudioDeviceInfo.TYPE_USB_HEADSET,
+                AudioDeviceInfo.TYPE_USB_DEVICE,
+                AudioDeviceInfo.TYPE_USB_ACCESSORY -> wired = true
                 AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
                 AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
                 AudioDeviceInfo.TYPE_HEARING_AID -> bluetooth = true

@@ -158,7 +158,9 @@ class _ChatSessionScreenState extends ConsumerState<ChatSessionScreen> {
           .read(chatRepositoryProvider)
           .saveSession(record, turns);
       // Not when the user is already on the way out.
-      if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? false)) return;
+      if (_wiped || !mounted || !(ModalRoute.of(context)?.isCurrent ?? false)) {
+        return;
+      }
       context.pushReplacement(chatSummaryPath(id));
     } on Object catch (e) {
       debugPrint('Chat: saving failed ($e).');

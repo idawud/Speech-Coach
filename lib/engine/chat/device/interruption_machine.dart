@@ -59,6 +59,10 @@ class InterruptionMachine {
       case DeviceEventKind.callStarted:
         if (_inCall) return null;
         _inCall = true;
+        // A call takes the audio and gives it back without telling us: whoever
+        // held it before is no longer the story, so the card says "call", then
+        // "the call has ended", not "another app".
+        _focusLost = false;
         return PauseReason.phoneCall;
       case DeviceEventKind.callEnded:
         _inCall = false;

@@ -104,6 +104,38 @@ void main() {
     });
   });
 
+  group('RecordMicSource interruption', () {
+    Future<rec.AudioInterruptionMode> modeOf(
+      RecordMicSource mic,
+      _MockRecord r,
+    ) async {
+      when(() => r.startStream(any()))
+          .thenAnswer((_) async => const Stream.empty());
+      await mic.start(sampleRate: 16000);
+      final config =
+          verify(() => r.startStream(captureAny())).captured.single
+              as rec.RecordConfig;
+      return config.audioInterruption;
+    }
+
+    test('Read keeps the plug-in pausing on focus loss', () async {
+      final r = _MockRecord();
+      expect(
+        await modeOf(RecordMicSource(r), r),
+        rec.AudioInterruptionMode.pause,
+      );
+    });
+
+    test('Chat, which watches focus itself, turns it off', () async {
+      final r = _MockRecord();
+      final mic = RecordMicSource.interrupted(
+        rec.AudioInterruptionMode.none,
+        r,
+      );
+      expect(await modeOf(mic, r), rec.AudioInterruptionMode.none);
+    });
+  });
+
   group('FixtureMicSource', () {
     test('delivers the whole clip at once when not real time', () async {
       final mic = FixtureMicSource(

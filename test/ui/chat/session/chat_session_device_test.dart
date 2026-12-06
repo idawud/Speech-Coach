@@ -6,6 +6,7 @@ import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:speech_coach/data/chat/chat_records.dart';
 import 'package:speech_coach/engine/chat/device/device_events.dart';
+import 'package:speech_coach/engine/chat/device/long_session_guard.dart';
 import 'package:speech_coach/engine/chat/fakes/fake_chat_audio_session.dart';
 import 'package:speech_coach/engine/chat/llm/conversation_model.dart';
 import 'package:speech_coach/engine/chat/llm/scripted_conversation_model.dart';
@@ -19,6 +20,7 @@ class _Rig {
     int questions = 2,
     LiveRecorder? recorder,
     FakeChatAudioSession? audio,
+    this.guard,
   }) : live = recorder ?? LiveRecorder(),
        audio = audio ?? FakeChatAudioSession() {
     controller = make(questions);
@@ -27,6 +29,7 @@ class _Rig {
   final FakeAsync async;
   final LiveRecorder live;
   final FakeChatAudioSession audio;
+  final LongSessionGuard? guard;
   final voice = GatedVoice();
   final transcriber = ListTranscriber();
   late ChatSessionController controller;
@@ -49,6 +52,7 @@ class _Rig {
       autoFinishMs: 3000,
       clock: clock.now,
       audio: audio,
+      longSession: guard,
     );
   }
 
@@ -233,6 +237,26 @@ void main() {
       rig.controller.dispose();
     });
 
+    _test(
+      'focus lost, then a call and its end: the call card, not another app',
+      (async) {
+        final rig = _Rig(async)..toListening();
+        rig.audio.emit(DeviceEvent.focusLost);
+        rig.run();
+        expect(rig.reason, PauseReason.otherAppAudio);
+        rig.audio.callOn = true;
+        rig.audio.emit(DeviceEvent.callStarted);
+        rig.run();
+        expect(rig.reason, PauseReason.phoneCall);
+        rig.audio.callOn = false;
+        rig.audio.emit(DeviceEvent.callEnded);
+        rig.audio.emit(DeviceEvent.focusGained);
+        rig.run();
+        expect(rig.reason, PauseReason.phoneCall);
+        expect(rig.controller.canResume, isTrue);
+      },
+    );
+
     _test('a call already on when the conversation starts records nothing', (
       async,
     ) {
@@ -376,16 +400,68 @@ void main() {
       expect(rig.audio.held, isFalse);
     });
 
-    _test('time spent paused does not count', (async) {
-      final rig = _Rig(async, questions: 40)..toListening();
-      rig.run(const Duration(minutes: 10));
+    // Six active minutes, three hours paused, then five more minutes: the next
+    // question is asked (and the guard consulted) after the pause.
+    ({bool wrapUp, bool finished}) pausedScenario(
+      FakeAsync async,
+      LongSessionGuard? guard,
+    ) {
+      final rig = _Rig(async, questions: 40, guard: guard)..toListening();
+      rig.run(const Duration(minutes: 6));
       rig.audio.emit(DeviceEvent.focusLost);
       rig.run(const Duration(hours: 3));
       rig.audio.emit(DeviceEvent.focusGained);
       rig.controller.resume();
-      rig.run(const Duration(minutes: 3));
-      expect(rig.controller.state.wrapUp, isFalse);
-      expect(rig.phase, isNot(ChatPhase.finished));
+      rig.run(const Duration(minutes: 5));
+      return (
+        wrapUp: rig.controller.state.wrapUp,
+        finished: rig.phase == ChatPhase.finished,
+      );
+    }
+
+    _test('time spent paused does not count', (async) {
+      final result = pausedScenario(async, null);
+      expect(result.wrapUp, isFalse);
+      expect(result.finished, isFalse);
+    });
+
+    _test('positive control: a guard that counted the pause would fail it', (
+      async,
+    ) {
+      final result = pausedScenario(async, _CountsPauses());
+      expect(result.wrapUp, isTrue);
+      expect(result.finished, isTrue);
+    });
+
+    _test('answers that are never recognised still end the conversation', (
+      async,
+    ) {
+      final rig = _Rig(async, questions: 40);
+      rig.transcriber.texts = [''];
+      rig.toListening();
+      rig.run(const Duration(minutes: 20));
+      expect(rig.controller.state.wrapUp, isTrue);
+      expect(rig.controller.answers, 0);
+      rig.run(const Duration(minutes: 21));
+      expect(rig.phase, ChatPhase.finished);
+      expect(rig.controller.turns.last.text, scriptedClosingLine);
+      expect(rig.audio.held, isFalse);
+    });
+
+    _test('past the limit, resuming does not ask the question again', (async) {
+      final rig = _Rig(async, questions: 40);
+      rig.transcriber.texts = [''];
+      rig.toListening();
+      rig.run(const Duration(minutes: 29));
+      rig.audio.emit(DeviceEvent.focusLost);
+      rig.run();
+      rig.run(const Duration(minutes: 5));
+      expect(rig.phase, ChatPhase.paused);
+      // Still under the limit: the active time paused for 5 minutes was not counted.
+      rig.audio.emit(DeviceEvent.focusGained);
+      rig.controller.resume();
+      rig.run(const Duration(minutes: 4));
+      expect(rig.phase, ChatPhase.finished);
     });
   });
 
@@ -418,4 +494,10 @@ void main() {
       second.run();
     });
   });
+}
+
+/// A broken guard: pausing does not stop the clock.
+class _CountsPauses extends LongSessionGuard {
+  @override
+  void pause(DateTime now) {}
 }

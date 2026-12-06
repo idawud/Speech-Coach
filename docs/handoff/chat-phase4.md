@@ -30,12 +30,12 @@ tests on a fake phone; the Kotlin compiles (one release build, see the end). Sec
 
 | Item | What happens |
 | --- | --- |
-| Audio focus | The conversation asks for focus (transient, speech, assistant usage) when it starts or resumes and holds it until it pauses, fails, finishes, is abandoned or disposed (released on every one of those paths). Another app taking it (loss, or transient loss) pauses with "another app is using the sound". Ducking requests are ignored: Android sends one for every sentence our own voice (`flutter_tts`) speaks, and for notifications. Chat's microphone plug-in no longer handles focus itself on Android (`audioInterruption: none`), because two handlers would pause each other. |
+| Audio focus | The conversation asks for focus (transient, speech, assistant usage) when it starts or resumes and holds it until it pauses, fails, finishes, is abandoned or disposed (released on every one of those paths). Another app taking it (loss, or transient loss) pauses with "another app is using the sound". Ducking requests (navigation prompts, notifications) are ignored. (`flutter_tts` does not ask for focus unless `speak(focus: true)`, which Chat does not use, so our own voice causes none.) Chat's microphone plug-in no longer handles focus itself on Android (`audioInterruption: none`), because two handlers would pause each other. |
 | Bluetooth and headsets | Output kind is watched. External to phone-only pauses ("headphones disconnected", so the voice does not suddenly play out loud). Phone to external, or one external kind to another, pauses ("audio device changed"). Resume takes the route as it is then. A Bluetooth headset adding its call channel when the microphone opens stays "bluetooth" and is not a change. The microphone is routed by the system and the `record` plug-in (it manages Bluetooth SCO itself, as before for Read); this phase does not route it by hand. |
-| Phone calls | Call state (`AudioManager.mode`: call, VoIP call, ringing, screening; no permission) is checked when a conversation starts or resumes and **again just before every recording**. A call pauses ("Paused for a call"); Resume is disabled until the call ends; after it ends the card says so and the user taps Resume. Nothing resumes by itself. Nothing is recorded during a call, including one that started without any event reaching the app. |
+| Phone calls | Call state (`AudioManager.mode`: call, VoIP call, ringing, screening; no permission) is checked when a conversation starts or resumes and **again just before every recording**. A call pauses ("Paused for a call"; call-redirect modes count as calls); a focus loss that came with the call is forgotten, so the card says "The call has ended" afterwards, never "another app". Resume is disabled until the call ends; after it ends the card says so and the user taps Resume. Nothing resumes by itself. Nothing is recorded during a call, including one that started without any event reaching the app. |
 | Backgrounding, screen lock | Reviewed: pause on `hidden` and `paused` is right (Android screen lock goes inactive, hidden, paused; the notification shade is inactive only and does not pause). It now also records that the app is hidden, so Resume is disabled while off screen, and a call or focus loss while hidden updates the pause reason. The microphone is closed and the unfinished answer discarded as before. |
 | Wake lock | The keep-screen-on flag is now set only while the conversation runs; cleared when paused, on error, when finished/saving, when closed by deletion and when the screen goes. (Before, it stayed on while paused.) |
-| Long session | After 15 minutes of active time (pauses not counted) the screen shows "You've been talking for a while..." with a Wrap up button (opens the existing End confirmation). After 30 minutes the partner ends at the next question with the closing line and the summary is saved. This also stops a conversation that never recognises anything from asking for ever. |
+| Long session | The limit is checked before every question is asked or re-asked (also after a pause and when nothing was recognised), so answers that never recognise cannot go on for ever. After 15 minutes of active time (pauses not counted) the screen shows "You've been talking for a while..." with a Wrap up button (opens the existing End confirmation). After 30 minutes the partner ends at the next question with the closing line and the summary is saved. This also stops a conversation that never recognises anything from asking for ever. |
 | Wi-Fi wait and resume | The downloader (A2, unchanged) already waits for Wi-Fi, goes back to waiting if Wi-Fi is lost, resumes from the part file and verifies SHA-256. The card now says: while waiting, "It carries on by itself when you connect to Wi-Fi. Nothing is downloaded over mobile data." plus how much is kept; after a cancel, failure or app restart, "Partly downloaded: X of Y. It carries on where it stopped"; button "Resume download over Wi-Fi" (or "Try again" after a failure). `lib/ui/chat/download_wording.dart`. A download does not carry on if the app is killed: the user taps Resume. |
 | Delete data mid-session | `ChatSessionRegistry` (`session/session_registry.dart`): every open conversation screen registers a stop function. Settings "Delete all data" calls `stopAll()` before it touches Chat data. The conversation is abandoned (microphone closed, clip discarded), a save in progress is waited for (so the deletion removes it), nothing is saved afterwards, and the screen shows "Conversation closed: Your data was deleted..." with Back. |
 | iOS microphone text | `ios/Runner/Info.plist` now reads: "The microphone records you reading aloud so the app can score your pronunciation, and your spoken answers in Chat conversations. Recordings stay on your phone and are never uploaded. Chat audio is turned into text on your phone and is not kept." Same text in `store/appstore/privacy-label.md` (one line, R1's folder). |
@@ -136,7 +136,9 @@ question again.
 14. **Delete all data while a conversation is open** (only reachable through multi-window
     or a second task; if you cannot reach it, skip): the conversation shows "Conversation
     closed", nothing appears in history afterwards.
-15. Watch the status-bar microphone indicator in every case above: it must never stay on
+15. **Back out of the app from Home without using Chat** (never open the Chat tab): no
+    crash, no "app stopped" dialog (the audio bridge is torn down in `onDestroy`).
+16. Watch the status-bar microphone indicator in every case above: it must never stay on
     when the app is paused or left.
 
 ## Known gaps
@@ -156,8 +158,25 @@ question again.
 - A paused conversation holds the loaded speech model (and, in Phase 3, the conversation
   model) until the user leaves; nothing times it out.
 - Device naming is not shown ("Bluetooth headset"): that would need `BLUETOOTH_CONNECT`.
+- Delete all waits at most 10 seconds for each open conversation to stop, then goes on.
+- A resumed download may still refetch a file when the server ignores Range requests or a checksum fails; the card does not promise otherwise.
 - A wipe cannot stop a conversation in a different process or one that has already left
   the screen but is still saving; saves are awaited only for open screens.
+
+## Test results and the build (corrected)
+
+- Full `flutter test --coverage` on Windows: **22 failures**, none in code this phase
+  changed: 14 CI-variant goldens, 4 timing benchmarks, 2 `sherpa_host_test.dart`
+  timeouts under load, `test/e2e/fixture_clips_test.dart`, and
+  `test/ui/settings/licences_screen_test.dart`.
+- `BRITFONE_LICENSE.txt` is **not** missing. `licences_screen_test` fails because
+  `core.autocrlf` gives `pubspec.yaml` CRLF line endings on Windows and the test
+  searches for `- assets/content/
+`.
+- The one release build (55.1 MB) only proved the Kotlin compiles. The worktree lacks the
+  git-ignored `assets/models/light-model.onnx` and `light-vocab.json`, so that APK is
+  **not valid for the size gate, for Read scoring or for the device checklist**. The
+  owner must build from a checkout that contains `assets/models/light-model.onnx`.
 
 ## Goldens
 

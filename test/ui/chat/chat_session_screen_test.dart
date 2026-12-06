@@ -503,6 +503,9 @@ void main() {
       await rig.settle(tester);
       expect(done, isTrue);
       expect(await slow.sessions(), hasLength(1));
+      // The deleted record's summary is never opened.
+      expect(find.text('summary 1'), findsNothing);
+      expect(find.text('Conversation closed'), findsOneWidget);
     });
   });
 

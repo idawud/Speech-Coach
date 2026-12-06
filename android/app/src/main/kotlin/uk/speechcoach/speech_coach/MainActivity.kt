@@ -10,9 +10,12 @@ class MainActivity : FlutterActivity() {
     private var audioSession: AudioSessionBridge? = null
 
     override fun onDestroy() {
-        audioSession?.dispose()
-        audioSession = null
-        super.onDestroy()
+        try {
+            audioSession?.dispose()
+        } finally {
+            audioSession = null
+            super.onDestroy()
+        }
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {

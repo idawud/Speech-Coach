@@ -32,7 +32,7 @@ String waitingForWifiNote(ChatModelStatus status) {
 String? partialDownloadNote(ChatModelStatus status) {
   if (!hasPartialDownload(status)) return null;
   return 'Partly downloaded: ${_kept(status)}. It carries on where it '
-      'stopped, so nothing is fetched twice.';
+      'stopped.';
 }
 
 /// The label of the download button; [size] is the formatted model size, if known.
