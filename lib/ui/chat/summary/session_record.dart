@@ -41,6 +41,28 @@ TurnPatterns? turnPatterns(SessionTurn turn) {
   );
 }
 
+/// Key, in an answer's saved figures, of its speech-pattern counts
+/// (`repeatedSounds`, `extraFillers`). Absent when the sounds were not analysed.
+const String turnPatternsKey = 'patterns';
+
+/// The saved speech-pattern counts of an answer: (repeated sounds, extra filler
+/// sounds), or null when it has none.
+({int repeatedSounds, int extraFillers})? decodeTurnPatterns(
+  String? metricsJson,
+) {
+  if (metricsJson == null) return null;
+  try {
+    final map = jsonDecode(metricsJson);
+    final found = map is Map ? map[turnPatternsKey] : null;
+    if (found is! Map) return null;
+    final repeated = found['repeatedSounds'], extra = found['extraFillers'];
+    if (repeated is! int || extra is! int) return null;
+    return (repeatedSounds: repeated, extraFillers: extra);
+  } on Object {
+    return null;
+  }
+}
+
 /// The records of a conversation that finished.
 (ChatSessionRecord, List<ChatTurnRecord>) buildSessionRecord({
   required String? topicId,
@@ -74,6 +96,7 @@ TurnPatterns? turnPatterns(SessionTurn turn) {
     ].fold(0, (sum, words) => sum + words),
   );
   var answer = 0;
+  var answerIndex = 0;
   final records = [
     for (final t in turns)
       ChatTurnRecord(
@@ -92,7 +115,15 @@ TurnPatterns? turnPatterns(SessionTurn turn) {
               ])
             : null,
         metricsJson: t.role == ChatRole.user
-            ? jsonEncode(analysis.turns[answer++].toJson())
+            ? jsonEncode({
+                ...analysis.turns[answer++].toJson(),
+                // Only when this answer's sounds were analysed (detection on).
+                if (patterns[answerIndex++] case final found?)
+                  turnPatternsKey: {
+                    'repeatedSounds': found.soundRepetitions,
+                    'extraFillers': found.fillers.missed,
+                  },
+              })
             : null,
       ),
   ];

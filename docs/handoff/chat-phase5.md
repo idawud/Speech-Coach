@@ -220,8 +220,8 @@ Chat summary or help screens in a golden.
 - Light-tier quality (PER 24.5%) may make filler precision poor; S4 should be run on both
   tiers.
 - A cancelled or given-up analysis keeps the recogniser busy until its current piece
-  finishes; the next answer is simply not analysed meanwhile (see T14). The light model
-  is always used when none is loaded, even if the phone is advised the full tier.
+  finishes; the next answer is simply not analysed meanwhile (see T14). Fixed in chat-complete-b: with no model loaded the tier Read would use is loaded
+  (Settings' choice, else the full model when it is on the phone, else light).
 - Fillers per 100 words divide by the transcript's word count; acoustic fillers are not
   words in it, so the rate can read slightly high.
 - The Chat summary shows no per-answer marks for acoustic fillers or repeated sounds.

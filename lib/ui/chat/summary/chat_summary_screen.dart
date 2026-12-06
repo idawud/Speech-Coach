@@ -23,6 +23,7 @@ import '../chat_routes.dart';
 import '../chat_ui_providers.dart';
 import '../patterns/pattern_providers.dart';
 import '../patterns/speech_pattern_card.dart';
+import '../patterns/turn_pattern_marks.dart';
 import 'transcript_marks.dart';
 
 /// Opens a resource's web page. Only ever called from a tap.
@@ -227,7 +228,12 @@ class _SummaryBody extends ConsumerWidget {
       ],
       header('Transcript'),
       const _Legend(),
-      for (final turn in summary.turns) _TurnText(turn: turn),
+      // Per-answer sound notes: only with detection validated, the switch on and
+      // findings saved for this conversation.
+      if (notes && flags != null)
+        Text(turnPatternMarksNote, style: theme.textTheme.bodySmall),
+      for (final turn in summary.turns)
+        _TurnText(turn: turn, soundNotes: notes && flags != null),
       const SizedBox(height: 16),
       Text(
         'Counts come from automatic transcription on your phone and can be '
@@ -378,9 +384,10 @@ class _Legend extends StatelessWidget {
 }
 
 class _TurnText extends StatelessWidget {
-  const _TurnText({required this.turn});
+  const _TurnText({required this.turn, required this.soundNotes});
 
   final ChatTurnRecord turn;
+  final bool soundNotes;
 
   @override
   Widget build(BuildContext context) {
@@ -407,6 +414,8 @@ class _TurnText extends StatelessWidget {
             )
           else
             Text(turn.body, style: theme.textTheme.bodyMedium),
+          if (mine && soundNotes)
+            TurnPatternMarks(metricsJson: turn.metricsJson),
         ],
       ),
     );
