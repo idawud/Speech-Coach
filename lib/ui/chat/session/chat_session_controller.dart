@@ -674,11 +674,16 @@ class ChatSessionController extends ChangeNotifier {
     _interrupt();
     // Free the models' memory once the last step has cleaned up.
     _work = _work.then((_) async {
+      // Each model is let go of whatever happens to the other.
       try {
         if (_release(transcriber)) await transcriber.unload();
+      } on Object catch (e) {
+        debugPrint('Chat: unloading speech recognition failed ($e).');
+      }
+      try {
         if (_release(_ownPartner)) await _ownPartner.unload();
       } on Object catch (e) {
-        debugPrint('Chat: unloading failed ($e).');
+        debugPrint('Chat: unloading the partner failed ($e).');
       }
     });
     super.dispose();
