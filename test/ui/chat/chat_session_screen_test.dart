@@ -15,12 +15,16 @@ import 'package:speech_coach/data/chat/chat_providers.dart';
 import 'package:speech_coach/data/chat/chat_records.dart';
 import 'package:speech_coach/data/chat/chat_repository.dart';
 import 'package:speech_coach/data/coach/coach_store.dart';
+import 'package:speech_coach/engine/chat/device/device_events.dart';
+import 'package:speech_coach/engine/chat/fakes/fake_chat_audio_session.dart';
 import 'package:speech_coach/engine/chat/llm/conversation_model.dart';
 import 'package:speech_coach/engine/chat/llm/scripted_conversation_model.dart';
 import 'package:speech_coach/ui/chat/chat_routes.dart';
 import 'package:speech_coach/ui/chat/chat_session_screen.dart';
 import 'package:speech_coach/ui/chat/chat_ui_providers.dart';
+import 'package:speech_coach/ui/chat/session/device_providers.dart';
 import 'package:speech_coach/ui/chat/session/keep_screen_on.dart';
+import 'package:speech_coach/ui/chat/session/session_registry.dart';
 import 'package:speech_coach/ui/theme/app_theme.dart';
 
 import 'chat_harness.dart';
@@ -49,6 +53,16 @@ class _FailingOnce extends InMemoryChatRepository {
   }
 }
 
+class _SlowSave extends InMemoryChatRepository {
+  final release = Completer<void>();
+
+  @override
+  Future<int> saveSession(record, turns) async {
+    await release.future;
+    return super.saveSession(record, turns);
+  }
+}
+
 class _Rig {
   final recorder = LiveRecorder();
   final voice = GatedVoice();
@@ -56,6 +70,8 @@ class _Rig {
   final partner = StubPartner();
   InMemoryChatRepository history = InMemoryChatRepository();
   final awake = <Object?>[];
+  final audio = FakeChatAudioSession();
+  DateTime now = DateTime(2026, 12, 6, 9);
   final clips = RecordingClips();
   ChatContentRepository content = InMemoryChatContentRepository(chatContent);
 
@@ -90,6 +106,8 @@ class _Rig {
           chatRepositoryProvider.overrideWithValue(history),
           chatStoreProvider.overrideWithValue(InMemoryCoachStore()),
           chatClipsProvider.overrideWithValue(clips),
+          chatAudioSessionProvider.overrideWithValue(audio),
+          clockProvider.overrideWithValue(() => now),
         ],
         child: MaterialApp.router(
           theme: AppTheme.light(),
@@ -139,6 +157,15 @@ class _Rig {
 
   Future<void> tap(WidgetTester tester, String label) async {
     await tester.tap(find.text(label));
+    await settle(tester);
+  }
+
+  /// Stops every open conversation, as Delete all data does.
+  Future<void> wipe(WidgetTester tester) async {
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(ChatSessionScreen)),
+    );
+    await tester.runAsync(container.read(chatSessionRegistryProvider).stopAll);
     await settle(tester);
   }
 
@@ -296,6 +323,202 @@ void main() {
     await rig.tap(tester, 'Resume');
     expect(find.text('Listening'), findsOneWidget);
     expect(rig.recorder.startCount, 2);
+  });
+
+  group('interruptions', () {
+    bool resumeEnabled(WidgetTester tester) =>
+        tester.widget<FilledButton>(find.byType(FilledButton)).onPressed !=
+        null;
+
+    testWidgets('a call: its own card, Resume off until it ends', (
+      tester,
+    ) async {
+      final rig = _Rig();
+      await rig.open(tester);
+      rig.audio.callOn = true;
+      rig.audio.emit(DeviceEvent.callStarted);
+      await rig.settle(tester);
+      expect(find.text('Paused for a call'), findsOneWidget);
+      expect(
+        find.textContaining('Nothing is recorded during a call'),
+        findsOneWidget,
+      );
+      expect(find.text('Resume'), findsOneWidget);
+      expect(resumeEnabled(tester), isFalse);
+      expect(rig.recorder.isRecording, isFalse);
+      // The screen no longer needs to stay on.
+      expect(rig.awake, [true, false]);
+
+      rig.audio.callOn = false;
+      rig.audio.emit(DeviceEvent.callEnded);
+      await rig.settle(tester);
+      expect(find.text('The call has ended'), findsOneWidget);
+      expect(find.text('Listening'), findsNothing);
+      expect(resumeEnabled(tester), isTrue);
+      await rig.tap(tester, 'Resume');
+      expect(find.text('Listening'), findsOneWidget);
+      expect(rig.awake, [true, false, true]);
+    });
+
+    testWidgets('another app taking the sound', (tester) async {
+      final rig = _Rig();
+      await rig.open(tester);
+      rig.audio.emit(DeviceEvent.focusLost);
+      await rig.settle(tester);
+      expect(
+        find.text('Paused: another app is using the sound'),
+        findsOneWidget,
+      );
+      expect(resumeEnabled(tester), isTrue);
+      rig.audio.emit(DeviceEvent.focusGained);
+      await rig.settle(tester);
+      expect(find.text('Listening'), findsNothing);
+      await rig.tap(tester, 'Resume');
+      expect(find.text('Listening'), findsOneWidget);
+    });
+
+    testWidgets('headphones off, then a new device', (tester) async {
+      final rig = _Rig();
+      rig.audio.currentRoute = AudioRoute.bluetooth;
+      await rig.open(tester);
+      rig.audio.emit(const DeviceEvent.route(AudioRoute.builtIn));
+      await rig.settle(tester);
+      expect(find.text('Paused: headphones disconnected'), findsOneWidget);
+      await rig.tap(tester, 'Resume');
+      rig.audio.emit(const DeviceEvent.route(AudioRoute.wired));
+      await rig.settle(tester);
+      expect(find.text('Paused: audio device changed'), findsOneWidget);
+    });
+
+    testWidgets('the pause is announced to a screen reader', (tester) async {
+      final handle = tester.ensureSemantics();
+      final rig = _Rig();
+      await rig.open(tester);
+      rig.audio.emit(DeviceEvent.focusLost);
+      await rig.settle(tester);
+      final node = tester.getSemantics(
+        find.text('Paused: another app is using the sound'),
+      );
+      // Title and explanation are read together, as soon as they appear.
+      expect(node.label, contains('Paused: another app is using the sound'));
+      expect(node.label, contains('Tap Resume'));
+      expect(node.flagsCollection.isLiveRegion, isTrue);
+      handle.dispose();
+    });
+
+    testWidgets('the screen may sleep while paused and is let go of on exit', (
+      tester,
+    ) async {
+      final rig = _Rig();
+      await rig.open(tester);
+      await _lifecycle(tester, [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+      ]);
+      await rig.settle(tester);
+      expect(rig.awake, [true, false]);
+      await _lifecycle(tester, [
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]);
+      await rig.tap(tester, 'Resume');
+      expect(rig.awake, [true, false, true]);
+      await tester.pageBack();
+      await rig.settle(tester);
+      await rig.tap(tester, 'Leave');
+      expect(rig.awake.last, false);
+      expect(rig.audio.held, isFalse);
+    });
+
+    testWidgets('a long conversation offers to wrap up, then ends itself', (
+      tester,
+    ) async {
+      final rig = _Rig();
+      await rig.open(tester, questions: 8);
+      expect(find.text('Wrap up'), findsNothing);
+      rig.now = rig.now.add(const Duration(minutes: 16));
+      await rig.answer(tester);
+      expect(
+        find.text(
+          "You've been talking for a while. You can end now and see your "
+          'summary.',
+        ),
+        findsOneWidget,
+      );
+      await rig.tap(tester, 'Wrap up');
+      expect(find.text('End and see your summary?'), findsOneWidget);
+      await rig.tap(tester, 'Keep going');
+
+      rig.now = rig.now.add(const Duration(minutes: 20));
+      await rig.answer(tester);
+      expect(find.text('summary 1'), findsOneWidget);
+      expect((await rig.history.sessions()).single.mode, ChatMode.scripted);
+    });
+  });
+
+  group('delete all data while a conversation is open', () {
+    testWidgets('stops it, discards the clip and saves nothing', (
+      tester,
+    ) async {
+      final rig = _Rig();
+      await rig.open(tester);
+      await rig.answer(tester);
+      rig.recorder.hear(500);
+      await rig.wipe(tester);
+      expect(find.text('Conversation closed'), findsOneWidget);
+      expect(find.textContaining('Your data was deleted'), findsOneWidget);
+      expect(rig.recorder.isRecording, isFalse);
+      expect(rig.audio.held, isFalse);
+      expect(rig.awake.last, false);
+      expect(await rig.history.sessions(), isEmpty);
+      // Leaving needs no question: there is nothing to lose.
+      await rig.tap(tester, 'Back');
+      expect(find.byType(ChatSessionScreen), findsNothing);
+      expect(await rig.history.sessions(), isEmpty);
+    });
+
+    testWidgets(
+      'nothing is saved afterwards, whatever recognition still returns',
+      (tester) async {
+        final rig = _Rig();
+        await rig.open(tester, questions: 1);
+        await rig.wipe(tester);
+        // Whatever the conversation does next, it keeps nothing.
+        rig.speech.texts = ['too late'];
+        await rig.settle(tester);
+        expect(await rig.history.sessions(), isEmpty);
+      },
+    );
+
+    testWidgets('waits for a save in progress, so that the deletion has it', (
+      tester,
+    ) async {
+      final rig = _Rig();
+      final slow = rig.history = _SlowSave();
+      await rig.open(tester, questions: 1);
+      await rig.answer(tester);
+      expect(find.text('Saving your summary'), findsOneWidget);
+      var done = false;
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(ChatSessionScreen)),
+      );
+      final stopped = container
+          .read(chatSessionRegistryProvider)
+          .stopAll()
+          .then((_) => done = true);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(done, isFalse);
+      slow.release.complete();
+      await tester.runAsync(() => stopped);
+      await rig.settle(tester);
+      expect(done, isTrue);
+      expect(await slow.sessions(), hasLength(1));
+      // The deleted record's summary is never opened.
+      expect(find.text('summary 1'), findsNothing);
+      expect(find.text('Conversation closed'), findsOneWidget);
+    });
   });
 
   testWidgets('Back asks before leaving and saves nothing', (tester) async {

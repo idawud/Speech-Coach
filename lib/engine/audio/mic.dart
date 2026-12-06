@@ -39,12 +39,27 @@ abstract interface class MicPermissions {
 class RecordMicSource implements MicSource {
   /// Wraps [recorder] (a new `record` recorder by default).
   RecordMicSource([rec.AudioRecorder? recorder])
-    : _recorder = recorder ?? rec.AudioRecorder();
+    : _recorder = recorder ?? rec.AudioRecorder(),
+      _interruption = rec.AudioInterruptionMode.pause;
+
+  /// A source that does [interruption] when another app takes the audio.
+  RecordMicSource.interrupted(
+    rec.AudioInterruptionMode interruption, [
+    rec.AudioRecorder? recorder,
+  ]) : _recorder = recorder ?? rec.AudioRecorder(),
+       _interruption = interruption;
 
   final rec.AudioRecorder _recorder;
 
+  /// What the plug-in does when another app takes the audio. Chat sets `none`
+  /// because it watches audio focus itself, and two watchers would pause each other.
+  final rec.AudioInterruptionMode _interruption;
+
   /// The `record` configuration used for [sampleRate].
-  static rec.RecordConfig configFor(int sampleRate) => rec.RecordConfig(
+  static rec.RecordConfig configFor(
+    int sampleRate, {
+    rec.AudioInterruptionMode interruption = rec.AudioInterruptionMode.pause,
+  }) => rec.RecordConfig(
     encoder: rec.AudioEncoder.pcm16bits,
     sampleRate: sampleRate,
     numChannels: 1,
@@ -52,12 +67,12 @@ class RecordMicSource implements MicSource {
       audioSource: rec.AndroidAudioSource.voiceRecognition,
     ),
     // A phone call or Siri stops the recording; the user re-records.
-    audioInterruption: rec.AudioInterruptionMode.pause,
+    audioInterruption: interruption,
   );
 
   @override
   Future<Stream<Uint8List>> start({required int sampleRate}) =>
-      _recorder.startStream(configFor(sampleRate));
+      _recorder.startStream(configFor(sampleRate, interruption: _interruption));
 
   @override
   Future<void> stop() async {

@@ -8,6 +8,7 @@ import '../../core/providers.dart';
 import '../../data/chat/chat_providers.dart';
 import '../chat/chat_settings_section.dart';
 import '../chat/chat_ui_providers.dart' show chatClipsProvider;
+import '../chat/session/session_registry.dart';
 import '../dictionary/dictionary_providers.dart';
 import '../dictionary/word_of_day/word_of_day_controller.dart';
 import '../dictionary/word_of_day/word_of_day_settings_section.dart';
@@ -275,6 +276,9 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
       } on Exception catch (e) {
         debugPrint('Delete all: dictionary settings not cleared ($e).');
       }
+      // An open conversation stops first: it must not go on recording, or save
+      // itself, over what is deleted next.
+      await ref.read(chatSessionRegistryProvider).stopAll();
       try {
         await ref.read(chatRepositoryProvider).deleteAll();
         await ref.read(chatSettingsRepositoryProvider).clear();

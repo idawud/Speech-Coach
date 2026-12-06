@@ -8,7 +8,11 @@ work on. Plan: `docs/chat-plan.md`. Handoff: `docs/handoff/chat.md`.
 | `chat_screen.dart` | Chat home: model cards, topic, partner, length, Start, history |
 | `chat_session_screen.dart` | The conversation: one view per phase, End and Back |
 | `session/chat_session_controller.dart` | The conversation itself, with no widgets: speak, record, recognise, discard the clip |
-| `session/keep_screen_on.dart` | Keeps the screen on (Android) |
+| `session/keep_screen_on.dart` | Keeps the screen on (Android), only while a conversation runs |
+| `session/pause_card.dart` | The words and card for each pause reason (`PauseReason`) |
+| `session/session_registry.dart` | Open conversations, stopped before Delete all data |
+| `download_wording.dart` | What the model card says about a Wi-Fi wait or a part download |
+| `../../engine/chat/device/` | Audio focus, calls, headsets: events, the pure `InterruptionMachine`, `LongSessionGuard`, the Android channel |
 | `summary/` | What is saved (`session_record`), the summary screen, the underlining |
 | `chat_ui_providers.dart` | Which transcriber, partner, model store and recorder are used |
 

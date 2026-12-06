@@ -10,8 +10,22 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
+    private var audioSession: AudioSessionBridge? = null
+
+    override fun onDestroy() {
+        try {
+            audioSession?.dispose()
+        } finally {
+            audioSession = null
+            super.onDestroy()
+        }
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        // Audio focus, calls and headsets during a Chat conversation
+        // (lib/engine/chat/device/).
+        audioSession = AudioSessionBridge(this, flutterEngine.dartExecutor.binaryMessenger)
         // Chat conversations keep the screen on: nobody touches it while talking
         // (lib/ui/chat/session/keep_screen_on.dart).
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "speech_coach/screen")
