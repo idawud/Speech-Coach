@@ -227,4 +227,4 @@ Chat summary or help screens in a golden.
 - The Chat summary shows no per-answer marks for acoustic fillers or repeated sounds.
 - The help page and card text have not been reviewed by a speech and language therapist.
   They should be before the switch is flipped.
-- Export/import does not carry the flags (contract request 2 in `chat.md` still open).
+- Export/import carries the flags inside each conversation's `flagsJson` (contract request 2, done).

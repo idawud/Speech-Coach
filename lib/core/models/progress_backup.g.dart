@@ -38,6 +38,7 @@ _ProgressBackup _$ProgressBackupFromJson(Map<String, dynamic> json) =>
               ?.map((e) => PracticeSession.fromJson(e as Map<String, dynamic>))
               .toList() ??
           const <PracticeSession>[],
+      chat: json['chat'] as Map<String, dynamic>?,
     );
 
 Map<String, dynamic> _$ProgressBackupToJson(
@@ -51,4 +52,5 @@ Map<String, dynamic> _$ProgressBackupToJson(
   'reviewQueue': instance.reviewQueue.map((e) => e.toJson()).toList(),
   'levelHistory': instance.levelHistory.map((e) => e.toJson()).toList(),
   'practiceSessions': instance.practiceSessions.map((e) => e.toJson()).toList(),
+  'chat': instance.chat,
 };
