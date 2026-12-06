@@ -74,7 +74,8 @@ void main() {
     await tester.pumpAndSettle();
     final text = files.saved.values.single;
     final section = (jsonDecode(text) as Map)['chat'] as Map;
-    expect((section['sessions'] as List).single['topicTitle'], 'Mine');
+    final sessions = section['sessions'] as List<dynamic>;
+    expect((sessions.single as Map<String, dynamic>)['topicTitle'], 'Mine');
     expect(text.toLowerCase(), isNot(contains('audio')));
   });
 

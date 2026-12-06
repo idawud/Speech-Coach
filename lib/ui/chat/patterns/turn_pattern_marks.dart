@@ -22,7 +22,7 @@ String extraFillersText(int count) => count == 1
 
 /// One line under the transcript legend that says the marks can be wrong.
 const String turnPatternMarksNote =
-    "Sound notes below an answer can be wrong: this app often mis-hears and "
+    'Sound notes below an answer can be wrong: this app often mis-hears and '
     "can't diagnose anything.";
 
 /// The marks of one answer, built from its saved figures. Nothing (an empty box)
