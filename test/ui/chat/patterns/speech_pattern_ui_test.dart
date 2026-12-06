@@ -416,7 +416,7 @@ void main() {
     ) async {
       await settings(tester, ChatFakes());
       expect(find.text('Speech-pattern notes'), findsOneWidget);
-      expect(find.byType(SwitchListTile), findsOneWidget);
+      expect(find.byKey(const Key('chat-fluency-notes')), findsOneWidget);
       await tester.tap(find.text('About speech-pattern notes'));
       await tester.pumpAndSettle();
       expect(find.byType(SpeechHelpScreen), findsOneWidget);
@@ -426,7 +426,7 @@ void main() {
       tester,
     ) async {
       await settings(tester, ChatFakes(detection: false));
-      expect(find.byType(SwitchListTile), findsNothing);
+      expect(find.byKey(const Key('chat-fluency-notes')), findsNothing);
       expect(find.text('Speech-pattern notes'), findsNothing);
       expect(find.text('About speech-pattern notes'), findsNothing);
     });

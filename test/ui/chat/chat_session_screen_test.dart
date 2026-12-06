@@ -35,6 +35,7 @@ import 'package:speech_coach/ui/chat/patterns/pattern_providers.dart';
 import 'package:speech_coach/ui/chat/session/device_providers.dart';
 import 'package:speech_coach/ui/chat/session/keep_screen_on.dart';
 import 'package:speech_coach/ui/chat/session/session_registry.dart';
+import 'package:speech_coach/ui/chat/summary/answer_comment_section.dart';
 import 'package:speech_coach/ui/theme/app_theme.dart';
 
 import '../../data/chat/chat_samples.dart';
@@ -271,6 +272,12 @@ void main() {
     expect(saved.topicTitle, 'Rust');
     expect(saved.mode, ChatMode.scripted);
     expect(await rig.history.turns(saved.id!), hasLength(7));
+    // The summary may write its one-off comment on this conversation, and only on
+    // this one.
+    final container = ProviderScope.containerOf(
+      tester.element(find.text('summary 1')),
+    );
+    expect(container.read(freshChatSessionsProvider), {saved.id});
   });
 
   testWidgets('with detection off no sounds are analysed or saved', (

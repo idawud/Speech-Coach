@@ -15,12 +15,13 @@ class ChatSettings {
     this.questions = 5,
     this.persona = Persona.boardMember,
     this.fluencyNotes = true,
+    this.contentComment = true,
   });
 
   /// Reads stored settings; a missing or unknown value takes its default.
   factory ChatSettings.fromJson(Map<String, Object?> json) {
     final autoFinish = json['autoFinishMs'], questions = json['questions'];
-    final notes = json['fluencyNotes'];
+    final notes = json['fluencyNotes'], comment = json['contentComment'];
     return ChatSettings(
       autoFinishMs: autoFinish is int && autoFinishChoices.contains(autoFinish)
           ? autoFinish
@@ -32,6 +33,7 @@ class ChatSettings {
           Persona.values.where((p) => p.name == json['persona']).firstOrNull ??
           defaults.persona,
       fluencyNotes: notes is bool ? notes : defaults.fluencyNotes,
+      contentComment: comment is bool ? comment : defaults.contentComment,
     );
   }
 
@@ -50,17 +52,23 @@ class ChatSettings {
   /// Whether to show speech-pattern notes.
   final bool fluencyNotes;
 
+  /// Whether a finished conversation with the model gets a short AI comment on what
+  /// the answers said (shown once, never saved).
+  final bool contentComment;
+
   /// A copy with the given fields replaced.
   ChatSettings copyWith({
     int? autoFinishMs,
     int? questions,
     Persona? persona,
     bool? fluencyNotes,
+    bool? contentComment,
   }) => ChatSettings(
     autoFinishMs: autoFinishMs ?? this.autoFinishMs,
     questions: questions ?? this.questions,
     persona: persona ?? this.persona,
     fluencyNotes: fluencyNotes ?? this.fluencyNotes,
+    contentComment: contentComment ?? this.contentComment,
   );
 
   /// For storage.
@@ -69,6 +77,7 @@ class ChatSettings {
     'questions': questions,
     'persona': persona.name,
     'fluencyNotes': fluencyNotes,
+    'contentComment': contentComment,
   };
 
   @override
@@ -77,11 +86,17 @@ class ChatSettings {
       other.autoFinishMs == autoFinishMs &&
       other.questions == questions &&
       other.persona == persona &&
-      other.fluencyNotes == fluencyNotes;
+      other.fluencyNotes == fluencyNotes &&
+      other.contentComment == contentComment;
 
   @override
-  int get hashCode =>
-      Object.hash(autoFinishMs, questions, persona, fluencyNotes);
+  int get hashCode => Object.hash(
+    autoFinishMs,
+    questions,
+    persona,
+    fluencyNotes,
+    contentComment,
+  );
 
   @override
   String toString() => 'ChatSettings(${toJson()})';

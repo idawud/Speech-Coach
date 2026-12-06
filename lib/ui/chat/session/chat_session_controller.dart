@@ -25,6 +25,7 @@ import '../../../engine/chat/llm/conversation_model.dart';
 import '../../../engine/chat/llm/reply_cleaner.dart';
 import '../../../engine/chat/llm/scripted_conversation_model.dart';
 import '../../../engine/chat/patterns/turn_pattern_source.dart';
+import 'model_users.dart';
 
 /// Pause between the partner's last word and the microphone opening, so the phone
 /// does not record the end of its own voice.
@@ -50,21 +51,12 @@ const Duration patternAnalysisLimit = Duration(seconds: 30);
 const String didNotCatchLine =
     "Sorry, I didn't catch that. Could you say it again?";
 
-/// How many controllers use each model, so that one still closing down cannot unload
-/// a model from under the conversation that followed it.
-final Expando<int> _users = Expando<int>('chat-model-users');
-
 /// The last cleanup of each recorder's microphone, so that a conversation that is
 /// still closing it (or still opening it: "leave, then start at once") is waited for
 /// before the next one opens it. The recorder allows one recording at a time.
 final Expando<Future<void>> _microphone = Expando<Future<void>>(
   'chat-microphone',
 );
-
-void _hold(Object model) => _users[model] = (_users[model] ?? 0) + 1;
-
-/// True when nobody else holds [model].
-bool _release(Object model) => (_users[model] = _users[model]! - 1) == 0;
 
 /// Where the conversation is.
 enum ChatPhase {
@@ -305,8 +297,8 @@ class ChatSessionController extends ChangeNotifier {
     this.patterns,
   }) : _ownPartner = _partner,
        _long = longSession ?? LongSessionGuard() {
-    _hold(transcriber);
-    _hold(_ownPartner);
+    holdModel(transcriber);
+    holdModel(_ownPartner);
   }
 
   /// Audio focus, calls and headsets; null when the platform reports none.
@@ -1141,12 +1133,12 @@ class ChatSessionController extends ChangeNotifier {
     _work = _work.then((_) async {
       // Each model is let go of whatever happens to the other.
       try {
-        if (_release(transcriber)) await transcriber.unload();
+        if (releaseModel(transcriber)) await transcriber.unload();
       } on Object catch (e) {
         debugPrint('Chat: unloading speech recognition failed ($e).');
       }
       try {
-        if (_release(_ownPartner)) await _ownPartner.unload();
+        if (releaseModel(_ownPartner)) await _ownPartner.unload();
       } on Object catch (e) {
         debugPrint('Chat: unloading the partner failed ($e).');
       }

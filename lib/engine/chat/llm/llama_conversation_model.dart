@@ -6,6 +6,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../chat_errors.dart';
+import 'answer_comment.dart';
 import 'conversation_model.dart';
 import 'llm_engine.dart';
 import 'prompts.dart';
@@ -37,7 +38,7 @@ abstract interface class AcceptsGuidedFallback {
 /// supplies. After [maxFailuresInARow] failed turns in a row the model is not asked
 /// again until [load] runs.
 class LlamaConversationModel
-    implements ConversationModel, AcceptsGuidedFallback {
+    implements ConversationModel, AcceptsGuidedFallback, CommentsOnAnswers {
   /// Creates the model. [locate] gives the model file, or null when it is not on the
   /// phone. [createEngine] makes the engine each [load] uses. [scripted] is replaced by
   /// [attachGuided] for each conversation.
@@ -200,11 +201,18 @@ class LlamaConversationModel
     final streamer = ReplyStreamer();
     var failed = false;
     try {
-      await _generate(engine, ctx, run, (delta) {
-        say(streamer.add(delta));
-        // Nothing more is wanted after the first question or the third sentence.
-        return streamer.isClosed || streamer.rawEndsWithQuestion;
-      });
+      await _generate(
+        engine,
+        buildMessages(ctx, noThink: noThink),
+        sampling,
+        replyTimeout,
+        run,
+        (delta) {
+          say(streamer.add(delta));
+          // Nothing more is wanted after the first question or the third sentence.
+          return streamer.isClosed || streamer.rawEndsWithQuestion;
+        },
+      );
     } on Object catch (e) {
       // Only the kind of failure: the reply itself holds what the user said.
       debugPrint(
@@ -232,6 +240,50 @@ class LlamaConversationModel
     if (epoch == _epoch && generation == _generation) _failures++;
   }
 
+  /// Writes the comment on the answers (Phase 6). The engine is shared with the
+  /// replies, one generation at a time; this never counts as a failed turn and never
+  /// throws: a model that is not loaded, fails, is cancelled or writes something that
+  /// fails the checks gives null.
+  @override
+  AnswerCommentJob commentOnAnswers({
+    required String topicTitle,
+    required List<ChatTurn> turns,
+  }) {
+    final run = _ReplyRun();
+    final result = _comment(topicTitle, turns, run);
+    return _CommentJob(result, run);
+  }
+
+  Future<List<String>?> _comment(
+    String topicTitle,
+    List<ChatTurn> turns,
+    _ReplyRun run,
+  ) async {
+    final engine = _engine;
+    if (engine == null) return null;
+    final raw = StringBuffer();
+    try {
+      await _generate(
+        engine,
+        buildCommentMessages(topicTitle, turns, noThink: noThink),
+        answerCommentSampling,
+        answerCommentBudget,
+        run,
+        (delta) {
+          raw.write(delta);
+          return false;
+        },
+      );
+    } on Object catch (e) {
+      debugPrint('Chat: the comment failed (${e.runtimeType}).');
+      return null;
+    } finally {
+      run.finish();
+    }
+    if (run.cancelled) return null;
+    return cleanAnswerComment(raw.toString());
+  }
+
   Future<String> _fallback(ConversationContext ctx) {
     fallbackTurns++;
     return _scriptedText(ctx);
@@ -242,7 +294,9 @@ class LlamaConversationModel
   /// cancelled. One generation at a time; an abandoned one is cut short first.
   Future<void> _generate(
     LlmEngine engine,
-    ConversationContext ctx,
+    List<LlmMessage> messages,
+    LlmSampling sampling,
+    Duration replyTimeout,
     _ReplyRun run,
     bool Function(String delta) onDelta,
   ) async {
@@ -270,7 +324,7 @@ class LlamaConversationModel
         if (!done.isCompleted) done.complete();
       });
       subscription = engine
-          .generate(buildMessages(ctx, noThink: noThink), sampling)
+          .generate(messages, sampling)
           .listen(
             (delta) {
               if (done.isCompleted) return;
@@ -339,4 +393,16 @@ class _ReplyRun {
   void finish() {
     if (!_finished.isCompleted) _finished.complete();
   }
+}
+
+class _CommentJob implements AnswerCommentJob {
+  _CommentJob(this.result, this._run);
+
+  @override
+  final Future<List<String>?> result;
+
+  final _ReplyRun _run;
+
+  @override
+  void cancel() => _run.cancel().ignore();
 }

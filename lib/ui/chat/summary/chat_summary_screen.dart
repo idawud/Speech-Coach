@@ -23,6 +23,7 @@ import '../chat_routes.dart';
 import '../chat_ui_providers.dart';
 import '../patterns/pattern_providers.dart';
 import '../patterns/speech_pattern_card.dart';
+import 'answer_comment_section.dart';
 import 'transcript_marks.dart';
 
 /// Opens a resource's web page. Only ever called from a tap.
@@ -225,6 +226,13 @@ class _SummaryBody extends ConsumerWidget {
         header('Speech patterns'),
         SpeechPatternCard(per100: patternRate),
       ],
+      AnswerCommentSection(
+        key: const ValueKey('answer-comment'),
+        sessionId: session.id ?? -1,
+        topicTitle: session.topicTitle,
+        modelMode: session.mode == ChatMode.llm,
+        turns: summary.turns,
+      ),
       header('Transcript'),
       const _Legend(),
       for (final turn in summary.turns) _TurnText(turn: turn),

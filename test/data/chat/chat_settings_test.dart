@@ -28,6 +28,23 @@ class _SlowStore extends InMemoryCoachStore {
 }
 
 void main() {
+  test('the AI opinion switch: default on, read, copied and compared', () {
+    expect(ChatSettings.defaults.contentComment, isTrue);
+    expect(
+      ChatSettings.fromJson(const {'contentComment': false}).contentComment,
+      isFalse,
+    );
+    // A stored value that is not a bool takes the default.
+    expect(
+      ChatSettings.fromJson(const {'contentComment': 'no'}).contentComment,
+      isTrue,
+    );
+    final off = ChatSettings.defaults.copyWith(contentComment: false);
+    expect(off.contentComment, isFalse);
+    expect(off, isNot(ChatSettings.defaults));
+    expect(off.copyWith().contentComment, isFalse);
+  });
+
   test('defaults are 3 s, 5 questions, board member, notes on', () async {
     final settings = await ChatSettingsRepository(InMemoryCoachStore()).load();
     expect(settings, ChatSettings.defaults);
@@ -36,6 +53,7 @@ void main() {
       'questions': 5,
       'persona': 'boardMember',
       'fluencyNotes': true,
+      'contentComment': true,
     });
   });
 
@@ -53,6 +71,7 @@ void main() {
       questions: 8,
       persona: Persona.curiousColleague,
       fluencyNotes: false,
+      contentComment: false,
     );
     await repository().save(settings);
     expect(File('${dir.path}/chat_store.json').existsSync(), isTrue);
