@@ -46,7 +46,8 @@ class ChatClips {
   Future<void> tryClear() async {
     try {
       await clear();
-    } on Exception catch (e) {
+    } catch (e) {
+      // Never throws, whatever went wrong (also errors from a failing folder).
       debugPrint('Chat: old clips not removed ($e).');
     }
   }
