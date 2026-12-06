@@ -14,6 +14,17 @@ final speechPatternDetectionProvider = Provider<bool>(
 );
 
 /// Finds the sounds in an answer's recording, on the app's phoneme model.
-final turnPatternSourceProvider = Provider<TurnPatternSource>(
-  (ref) => PhonemeEventSource(ref.watch(phonemeRecognizerProvider)),
-);
+///
+/// With no model loaded it uses the tier Read would (Settings' choice, else the full
+/// model when it is on the phone), never `recommendedTier()`, which can run a
+/// benchmark.
+final turnPatternSourceProvider = Provider<TurnPatternSource>((ref) {
+  final recognizer = ref.watch(phonemeRecognizerProvider);
+  return PhonemeEventSource(
+    recognizer,
+    preferredTier: () async => preferredTier(
+      recognizer,
+      await ref.read(progressRepositoryProvider).profile(),
+    ),
+  );
+});
