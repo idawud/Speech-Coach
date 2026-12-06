@@ -14,6 +14,9 @@ const String chatSessionPath = '/chat-session';
 /// Route pattern of [chatSummaryPath].
 const String chatSummaryRoute = '$chatPath/summary/:id';
 
+/// What the speech-pattern notes are and are not, and where to get help.
+const String chatSpeechHelpPath = '$chatPath/speech-help';
+
 /// The summary of the saved session [id].
 String chatSummaryPath(int id) => '$chatPath/summary/$id';
 

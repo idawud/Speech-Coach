@@ -8,6 +8,7 @@ import '../../core/providers.dart';
 import '../chat/chat_routes.dart';
 import '../chat/chat_screen.dart';
 import '../chat/chat_session_screen.dart';
+import '../chat/patterns/speech_pattern_card.dart';
 import '../chat/summary/chat_summary_screen.dart';
 import '../coach/coach_hub_screen.dart';
 import '../coach/coach_routes.dart';
@@ -173,6 +174,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           final ChatSessionArgs args => ChatSessionScreen(args: args),
           _ => const MissingArgumentsScreen(),
         },
+      ),
+      GoRoute(
+        path: chatSpeechHelpPath,
+        builder: (context, state) => const SpeechHelpScreen(),
       ),
       GoRoute(
         path: chatSummaryRoute,

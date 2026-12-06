@@ -14,6 +14,7 @@ import '../../../core/contracts/voice_service.dart';
 import '../../../core/models/audio_clip.dart';
 import '../../../core/models/segment.dart';
 import '../../../data/chat/chat_records.dart';
+import '../../../engine/chat/analysis/phoneme_events.dart';
 import '../../../engine/chat/asr/speech_transcriber.dart';
 import '../../../engine/chat/chat_errors.dart';
 import '../../../engine/chat/device/chat_audio_session.dart';
@@ -22,6 +23,7 @@ import '../../../engine/chat/device/interruption_machine.dart';
 import '../../../engine/chat/device/long_session_guard.dart';
 import '../../../engine/chat/llm/conversation_model.dart';
 import '../../../engine/chat/llm/scripted_conversation_model.dart';
+import '../../../engine/chat/patterns/turn_pattern_source.dart';
 
 /// Pause between the partner's last word and the microphone opening, so the phone
 /// does not record the end of its own voice.
@@ -33,6 +35,13 @@ const Duration answerLimit = Duration(seconds: 180);
 /// Speech heard before trailing silence can end an answer.
 const int _minSpeechMs = 250;
 const double _speechThreshold = 0.5;
+
+/// Longest an answer's clip is kept for sound analysis, counted from the moment the
+/// recording stops. The clip lives until recognition AND the analysis have both
+/// finished (the analysis starts at once and runs beside recognition, and the next
+/// question does not wait for it); after this long the analysis is given up and the
+/// clip deleted. On pause, end, dispose and every error the clip is deleted at once.
+const Duration patternAnalysisLimit = Duration(seconds: 30);
 
 /// Said when nothing was recognised.
 const String didNotCatchLine =
@@ -107,6 +116,7 @@ class SessionTurn {
     this.duration = Duration.zero,
     this.regions = const [],
     this.speech = const [],
+    this.phonemes,
   });
 
   /// Who spoke.
@@ -126,6 +136,35 @@ class SessionTurn {
 
   /// The recorder's speech segments, padding included (answers only).
   final List<Segment> speech;
+
+  /// The sounds heard in the recording (answers only); null when sound analysis was
+  /// off or failed. No audio.
+  final List<PhonemeEvent>? phonemes;
+
+  /// This turn with [phonemes] filled in.
+  SessionTurn withPhonemes(List<PhonemeEvent>? phonemes) => SessionTurn(
+    role: role,
+    text: text,
+    offset: offset,
+    duration: duration,
+    regions: regions,
+    speech: speech,
+    phonemes: phonemes,
+  );
+}
+
+/// The sound analysis of one answer, and the clip it needs.
+class _Analysis {
+  _Analysis(this.clip);
+
+  final AudioClip clip;
+  final settled = Completer<void>();
+  Future<List<PhonemeEvent>?> work = Future.value();
+
+  /// Read by the source between pieces: stop and give up.
+  bool cancelled = false;
+  bool clipGone = false;
+  int? turn;
 }
 
 /// What the session screen shows.
@@ -247,6 +286,7 @@ class ChatSessionController extends ChangeNotifier {
     this.prepare,
     this.audio,
     LongSessionGuard? longSession,
+    this.patterns,
   }) : _ownPartner = _partner,
        _long = longSession ?? LongSessionGuard() {
     _hold(transcriber);
@@ -258,6 +298,10 @@ class ChatSessionController extends ChangeNotifier {
 
   /// Done once before anything else, such as removing old clips. Must not throw.
   final Future<void> Function()? prepare;
+
+  /// Finds the sounds in each answer's recording, or null when speech-pattern
+  /// detection is off. The recording is kept until it has answered.
+  final TurnPatternSource? patterns;
 
   /// The partner this controller started with, which it unloads.
   final ConversationModel _ownPartner;
@@ -314,6 +358,11 @@ class ChatSessionController extends ChangeNotifier {
 
   /// Whether the conversation wants the audio focus; see [_takeAudio].
   bool _wantFocus = false;
+  final _analyses = <_Analysis>[];
+
+  /// True from the start of an analysis until its work has really stopped (a timeout
+  /// or a cancel does not stop it at once), so at most one runs at a time.
+  bool _analysisBusy = false;
 
   /// What to show.
   ChatSessionState get state => _state;
@@ -339,6 +388,12 @@ class ChatSessionController extends ChangeNotifier {
   /// Whether the paused conversation may be resumed now: not during a call, not
   /// while the app is off screen.
   bool get canResume => _interruptions.canResume;
+
+  /// Completes when every answer's sound analysis is finished or given up (each
+  /// after at most [patternAnalysisLimit]). Await it before reading [turns] to
+  /// save them.
+  Future<void> get analysesDone =>
+      Future.wait([for (final a in _analyses.toList()) a.settled.future]);
 
   /// Completes when nothing is running any more (tests and [end]).
   Future<void> get idle => _work;
@@ -383,6 +438,7 @@ class ChatSessionController extends ChangeNotifier {
     _interrupt();
     _stopCounting();
     _dropAudio();
+    _cancelAnalyses();
     _set(
       _state.copyWith(
         phase: ChatPhase.paused,
@@ -459,6 +515,7 @@ class ChatSessionController extends ChangeNotifier {
   /// not answered is dropped.
   Future<void> end() async {
     _interrupt();
+    _cancelAnalyses();
     if (_turns.isNotEmpty &&
         _turns.last.role == ChatRole.partner &&
         _turns.last.text != scriptedClosingLine) {
@@ -473,6 +530,73 @@ class ChatSessionController extends ChangeNotifier {
     _interrupt();
     _stopCounting();
     _dropAudio();
+    _cancelAnalyses();
+  }
+
+  /// Starts finding the sounds in [clip]; null when detection is off or the last
+  /// answer's analysis is still running.
+  _Analysis? _startAnalysis(AudioClip clip) {
+    final source = patterns;
+    if (source == null || _analysisBusy) return null;
+    final analysis = _Analysis(clip);
+    _analysisBusy = true;
+    analysis.work =
+        Future.sync(
+            () => source.eventsFor(clip, isCancelled: () => analysis.cancelled),
+          ).then<List<PhonemeEvent>?>(
+            (events) => events,
+            onError: (Object e) {
+              debugPrint('Chat: sound analysis failed ($e).');
+              return null;
+            },
+          )
+          ..whenComplete(() => _analysisBusy = false).ignore();
+    return analysis;
+  }
+
+  /// Gives [analysis] the turn it belongs to; it ends when its work does or at the
+  /// limit. The clip goes then.
+  void _track(_Analysis analysis, int turn) {
+    analysis.turn = turn;
+    _analyses.add(analysis);
+    analysis.work
+        .timeout(
+          patternAnalysisLimit,
+          onTimeout: () {
+            analysis.cancelled = true;
+            return null;
+          },
+        )
+        .then((events) => _settle(analysis, events))
+        .ignore();
+  }
+
+  /// Ends [analysis]: keeps its [events] (if wanted) and deletes the clip.
+  Future<void> _settle(_Analysis analysis, List<PhonemeEvent>? events) async {
+    if (analysis.settled.isCompleted) return;
+    if (events != null && !analysis.cancelled && analysis.turn != null) {
+      final turn = analysis.turn!;
+      _turns[turn] = _turns[turn].withPhonemes(events);
+    }
+    analysis.cancelled = true;
+    _analyses.remove(analysis);
+    await _discardClip(analysis);
+    if (!analysis.settled.isCompleted) analysis.settled.complete();
+  }
+
+  Future<void> _discardClip(_Analysis analysis) async {
+    if (analysis.clipGone) return;
+    analysis.clipGone = true;
+    await recorder.discard(analysis.clip);
+  }
+
+  /// Stops every analysis now and deletes its clip; the answers stay, without
+  /// sounds.
+  void _cancelAnalyses() {
+    for (final analysis in _analyses.toList()) {
+      analysis.cancelled = true;
+      unawaited(_settle(analysis, null));
+    }
   }
 
   void _finish() {
@@ -724,6 +848,8 @@ class ChatSessionController extends ChangeNotifier {
     final subscriptions = <StreamSubscription<Object?>>[];
     Timer? countdown;
     AudioClip? clip;
+    _Analysis? analysis;
+    var handedOff = false;
     var recording = false;
     var finished = false;
     var live = false;
@@ -812,6 +938,8 @@ class ChatSessionController extends ChangeNotifier {
       _set(_state.copyWith(phase: ChatPhase.transcribing, level: 0));
       clip = await recorder.stop();
       recording = false;
+      // Started now, beside recognition; the next question does not wait for it.
+      analysis = _startAnalysis(clip);
       if (run.stopped) return false;
       final segments = await recorder.speechSegments(clip);
       if (run.stopped) return false;
@@ -843,6 +971,10 @@ class ChatSessionController extends ChangeNotifier {
             speech: segments,
           ),
         );
+        if (analysis != null) {
+          _track(analysis, _turns.length - 1);
+          handedOff = true;
+        }
         _set(_state.copyWith(missed: 0, partial: text));
       }
       return true;
@@ -859,12 +991,23 @@ class ChatSessionController extends ChangeNotifier {
       // No audio is kept, whatever happened.
       try {
         if (recording) await recorder.cancel();
-        if (clip != null) await recorder.discard(clip);
       } finally {
-        // Only after the one before us has finished too, so that a waiter that
-        // gave up early cannot let a third conversation overtake it.
-        if (before != null) await before;
-        mine.complete();
+        try {
+          // Handed on, the clip goes when its analysis ends; otherwise now.
+          if (!handedOff) {
+            if (analysis != null) {
+              analysis.cancelled = true;
+              await _settle(analysis, null);
+            } else if (clip != null) {
+              await recorder.discard(clip);
+            }
+          }
+        } finally {
+          // Only after the one before us has finished too, so that a waiter that
+          // gave up early cannot let a third conversation overtake it.
+          if (before != null) await before;
+          mine.complete();
+        }
       }
     }
   }
@@ -877,6 +1020,7 @@ class ChatSessionController extends ChangeNotifier {
     _dropAudio();
     _callWatch?.cancel();
     _deviceEvents?.cancel().ignore();
+    _cancelAnalyses();
     // Free the models' memory once the last step has cleaned up.
     _work = _work.then((_) async {
       // Each model is let go of whatever happens to the other.
