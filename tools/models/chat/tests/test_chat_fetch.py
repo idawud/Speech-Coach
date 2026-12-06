@@ -129,6 +129,30 @@ def test_fetch_llm_downloads_verifies_and_stages(tmp_path):
     assert len(sums) == 2
 
 
+def test_fetch_llm_uses_a_file_placed_in_upstream_llm(tmp_path):
+    placed = tmp_path / "upstream-llm"
+    placed.mkdir()
+    for name, data in LLM_CONTENT.items():
+        (placed / name).write_bytes(data)
+    calls: list[str] = []
+    args = dict(files=LLM_FILES, base_url="https://hf.test/repo")
+    folder = cf.fetch_llm(tmp_path, downloader=llm_downloader(LLM_CONTENT, calls), **args)
+    assert calls == []
+    assert (folder / "m.gguf").read_bytes() == b"gguf bytes"
+    assert (tmp_path / "release" / f"{cf.LLM_MODEL}-m.gguf").exists()
+
+
+def test_fetch_llm_ignores_a_wrong_placed_file(tmp_path):
+    placed = tmp_path / "upstream-llm"
+    placed.mkdir()
+    (placed / "m.gguf").write_bytes(b"truncated")
+    calls: list[str] = []
+    args = dict(files=LLM_FILES, base_url="https://hf.test/repo")
+    folder = cf.fetch_llm(tmp_path, downloader=llm_downloader(LLM_CONTENT, calls), **args)
+    assert calls[0] == "https://hf.test/repo/m.gguf"
+    assert (folder / "m.gguf").read_bytes() == b"gguf bytes"
+
+
 def test_fetch_llm_rejects_a_wrong_file(tmp_path):
     bad = {**LLM_CONTENT, "m.gguf": b"tampered"}
     with pytest.raises(ValueError, match="m.gguf"):

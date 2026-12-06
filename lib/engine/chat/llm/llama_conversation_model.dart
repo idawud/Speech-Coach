@@ -80,6 +80,14 @@ class LlamaConversationModel
   final bool noThink;
 
   LlmEngine? _engine;
+  Future<void>? _loading;
+  LlmEngine? _opening;
+
+  /// Bumped by [unload]: a load or a reply that began earlier is abandoned.
+  int _epoch = 0;
+
+  /// Bumped by every reply that asks the engine; an older one was superseded.
+  int _generation = 0;
   int _failures = 0;
   Future<void> _previous = Future<void>.value();
 
@@ -92,24 +100,34 @@ class LlamaConversationModel
   @override
   Future<bool> isAvailable() async => await locate() != null;
 
+  /// Loads the model; calls made while it is loading share that one load.
   @override
-  Future<void> load() async {
-    if (_engine != null) return;
+  Future<void> load() {
+    if (_engine != null) return Future.value();
+    return _loading ??= _load().whenComplete(() => _loading = null);
+  }
+
+  Future<void> _load() async {
+    final epoch = _epoch;
     final path = await locate();
     if (path == null) {
       throw const ChatModelException(
         'The conversation model is not on this phone.',
       );
     }
-    final engine = createEngine();
+    final engine = _opening = createEngine();
     try {
       await engine.load(path).timeout(loadTimeout);
+      if (epoch != _epoch) throw StateError('Unloaded while loading.');
     } on Object catch (e) {
       debugPrint('Chat: the conversation model did not load ($e).');
+      // A load that is only late is freed by the engine when it arrives.
       await _quietly(engine.unload);
       throw const ChatModelException(
         "The conversation model couldn't be loaded.",
       );
+    } finally {
+      if (identical(_opening, engine)) _opening = null;
     }
     _engine = engine;
     _failures = 0;
@@ -134,11 +152,16 @@ class LlamaConversationModel
     if (engine == null || _failures >= maxFailuresInARow) {
       return _fallback(ctx);
     }
+    final epoch = _epoch;
+    final generation = ++_generation;
     try {
       final raw = await _generate(engine, ctx);
-      final probe = raw.contains('?') ? null : await _scriptedText(ctx);
-      final text = cleanReply(raw, probe: probe);
-      if (text == null) throw const ChatModelException('Unusable reply');
+      // Every spoken reply ends with a question: the prepared one if the model's
+      // own did not survive the cleaning.
+      final text = cleanReply(raw, probe: await _scriptedText(ctx));
+      if (text == null || !text.contains('?')) {
+        throw const ChatModelException('Unusable reply');
+      }
       _failures = 0;
       return text;
     } on Object catch (e) {
@@ -146,7 +169,8 @@ class LlamaConversationModel
       debugPrint(
         'Chat: the conversation model failed a turn (${e.runtimeType}).',
       );
-      _failures++;
+      // A reply that was cancelled, superseded or unloaded is not the model's fault.
+      if (epoch == _epoch && generation == _generation) _failures++;
       return _fallback(ctx);
     }
   }
@@ -203,7 +227,7 @@ class LlamaConversationModel
     }
   }
 
-  static final RegExp _questionAtEnd = RegExp(r'\?["’”)]*\s*$');
+  static final RegExp _questionAtEnd = RegExp(r'\?["’”]*\s*$');
 
   /// Whether the text so far finishes with a question: nothing more is wanted.
   static bool _endsWithQuestion(String text) => _questionAtEnd.hasMatch(text);
@@ -218,8 +242,12 @@ class LlamaConversationModel
 
   @override
   Future<void> unload() async {
+    _epoch++;
     final engine = _engine;
+    final opening = _opening;
     _engine = null;
+    // An engine still loading is told to free itself when it arrives.
+    if (opening != null) await _quietly(opening.unload);
     if (engine == null) return;
     await _quietly(engine.cancel);
     await _quietly(engine.unload);

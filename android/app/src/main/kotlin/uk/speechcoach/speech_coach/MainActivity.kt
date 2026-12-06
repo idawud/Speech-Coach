@@ -2,6 +2,7 @@ package uk.speechcoach.speech_coach
 
 import android.app.ActivityManager
 import android.content.Context
+import android.os.Build
 import android.os.StatFs
 import android.view.WindowManager
 import io.flutter.embedding.android.FlutterActivity
@@ -36,6 +37,10 @@ class MainActivity : FlutterActivity() {
                     (getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager)
                         .getMemoryInfo(info)
                     result.success(info.totalMem)
+                    return@setMethodCallHandler
+                }
+                if (call.method == "primaryAbi") {
+                    result.success(Build.SUPPORTED_ABIS.firstOrNull())
                     return@setMethodCallHandler
                 }
                 val path = call.arguments as? String

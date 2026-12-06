@@ -19,6 +19,28 @@ void main() {
     expect(partnerSupportFor(11300), PartnerSupport.recommended);
   });
 
+  test('only arm64-v8a runs the model, whatever the memory', () {
+    expect(
+      partnerSupportFor(8000, abi: 'arm64-v8a'),
+      PartnerSupport.recommended,
+    );
+    expect(
+      partnerSupportFor(8000, abi: 'armeabi-v7a'),
+      PartnerSupport.notAvailable,
+    );
+    expect(partnerSupportFor(8000, abi: 'x86_64'), PartnerSupport.notAvailable);
+    expect(partnerSupportFor(null, abi: 'x86'), PartnerSupport.notAvailable);
+    // An unknown instruction set is not held against the phone.
+    expect(partnerSupportFor(8000, abi: null), PartnerSupport.recommended);
+  });
+
+  test('it is not offered off Android', () {
+    expect(
+      partnerSupportFor(12000, androidPhone: false),
+      PartnerSupport.notAvailable,
+    );
+  });
+
   test('unknown memory gets the warning, not a recommendation', () {
     expect(partnerSupportFor(null), PartnerSupport.maySlow);
   });

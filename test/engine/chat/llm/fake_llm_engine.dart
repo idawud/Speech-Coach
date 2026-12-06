@@ -22,13 +22,16 @@ class FakeLlmEngine implements LlmEngine {
 
   final prompts = <List<LlmMessage>>[];
   final loadedPaths = <String>[];
+  var loadCalls = 0;
   var cancels = 0;
+  StreamController<String>? _active;
   var unloads = 0;
   var delivered = 0;
   bool loaded = false;
 
   @override
   Future<void> load(String modelPath) async {
+    loadCalls++;
     if (loadDelay != null) await Future<void>.delayed(loadDelay!);
     if (failLoad) throw StateError('no memory');
     loadedPaths.add(modelPath);
@@ -58,11 +61,18 @@ class FakeLlmEngine implements LlmEngine {
       },
       onCancel: () => cancelled = true,
     );
+    _active = controller;
     return controller.stream;
   }
 
   @override
-  Future<void> cancel() async => cancels++;
+  Future<void> cancel() async {
+    cancels++;
+    // A cancelled generation ends, as the real engine's does.
+    final active = _active;
+    _active = null;
+    if (active != null && !active.isClosed) await active.close();
+  }
 
   @override
   Future<void> unload() async {

@@ -86,3 +86,4 @@ hooks:
       llamadart_native_backends:
         platforms:
           android-arm64: [cpu]
+          android-x64: [cpu]

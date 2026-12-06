@@ -1,6 +1,8 @@
 // The Phase 1 fakes and the stand-ins a real build binds.
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, debugDefaultTargetPlatformOverride;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:speech_coach/core/contracts/live_recognition.dart';
@@ -193,6 +195,36 @@ void main() {
         expect(container.read(partnerSupportProvider), support, reason: '$mb');
       }
     });
+
+    test(
+      'a phone that is not arm64-v8a, or not Android, has no model',
+      () async {
+        debugUseFakesOverride = false;
+        addTearDown(() {
+          debugUseFakesOverride = true;
+          debugDefaultTargetPlatformOverride = null;
+        });
+        Future<PartnerSupport> supportOn(String? abi) async {
+          final container = ProviderContainer(
+            overrides: [
+              deviceRamMbProvider.overrideWith((ref) => 12000),
+              deviceAbiProvider.overrideWith((ref) => abi),
+            ],
+          );
+          addTearDown(container.dispose);
+          await container.read(deviceRamMbProvider.future);
+          await container.read(deviceAbiProvider.future);
+          return container.read(partnerSupportProvider);
+        }
+
+        debugDefaultTargetPlatformOverride = TargetPlatform.android;
+        expect(await supportOn('arm64-v8a'), PartnerSupport.recommended);
+        expect(await supportOn('armeabi-v7a'), PartnerSupport.notAvailable);
+        expect(await supportOn('x86_64'), PartnerSupport.notAvailable);
+        debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+        expect(await supportOn('arm64-v8a'), PartnerSupport.notAvailable);
+      },
+    );
 
     test(
       'partner support waits for the memory, and survives its failure',

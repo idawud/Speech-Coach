@@ -22,6 +22,20 @@ void main() {
     expect(asked, 'totalMemory');
   });
 
+  test('asks the platform for the instruction set', () async {
+    String? asked;
+    answer((call) async {
+      asked = call.method;
+      return 'arm64-v8a';
+    });
+    expect(await platformPrimaryAbi(), 'arm64-v8a');
+    expect(asked, 'primaryAbi');
+    answer(null);
+    expect(await platformPrimaryAbi(), isNull);
+    answer((call) async => throw PlatformException(code: 'x'));
+    expect(await platformPrimaryAbi(), isNull);
+  });
+
   test('is null when the platform has no answer', () async {
     answer(null);
     expect(await platformTotalRamMb(), isNull);

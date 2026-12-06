@@ -19,30 +19,93 @@ final RegExp _emoji = RegExp(
   unicode: true,
 );
 final RegExp _terminalEnd = RegExp(r'[.!?]["’”)]*$');
-final RegExp _questionEnd = RegExp(r'\?["’”)]*$');
+final RegExp _questionEnd = RegExp(r'\?["’”]*$');
 final RegExp _sentenceEnd = RegExp(r'(?<=[.!?]["”’)]?)\s+');
 final RegExp _speakerTag = RegExp(
   r'^\s*(partner|assistant|interviewer|board member|hiring manager|colleague)\s*:\s*',
   caseSensitive: false,
 );
 
-/// Words that would make the partner diagnose or label the speaker's speech or
-/// health. A reply with one is thrown away.
-final RegExp _diagnosis = RegExp(
-  r'\b(stammer\w*|stutter\w*|disorders?|diagnos\w*|dyslexi\w*|lisping|'
-  r'speech impediment|impediment|medical condition|mental health|anxiety disorder|'
-  r'you (?:seem|appear|sound) (?:to )?(?:have|suffer)|you suffer)\b',
+/// Characters that show nothing and could hide a word from the checks.
+final RegExp _invisible = RegExp(
+  '[\u00AD\u200B-\u200F\u202A-\u202E\u2060-\u2064\uFEFF]',
+);
+
+/// Words that are never fit for the partner to say, about anyone.
+final RegExp _bannedWords = RegExp(
+  r'\b(?:stammer\w*|stutter\w*|lisp(?:s|ing|ed)?)\b',
   caseSensitive: false,
 );
 
-/// Whether [text] talks about a speech or medical condition.
-bool mentionsDiagnosis(String text) => _diagnosis.hasMatch(text);
+/// Words about the user ("you", "your", ...), but not "your team", "your system"
+/// and the like, which are about their work.
+const String _user =
+    r'(?:you|you\x27re|you\x27ve|you\x27d|you\x27ll|yourself|your(?!\s+(?:team|teams|'
+    r'system|systems|service|services|users?|customers?|clients?|engineers?|'
+    r'developers?|code|company|org|organi[sz]ation|colleagues?|stack|apps?|'
+    r'platform|infrastructure|on-call|oncall|pipeline|product|data|models?|'
+    r'servers?|network|database|architecture)\b))';
 
-/// The sentences of [text].
-List<String> sentencesOf(String text) => [
-  for (final s in text.trim().split(_sentenceEnd))
-    if (s.trim().isNotEmpty) s.trim(),
-];
+/// How someone speaks or feels, or a condition.
+const String _aboutPerson =
+    r'(?:disorders?|mental health|anxious|anxiety|nervous\w*|accent|'
+    r'pronunciation|speech\s+(?:problems?|issues?|impediments?|difficult\w*)|'
+    r'impediments?|medical condition|dyslexi\w*|trip(?:s|ped|ping)?\s+over)';
+
+/// Remarks on the user's speech, state or health: a word from [_aboutPerson] close
+/// after "you" or "your" (about a person, not their team or system), "your speech",
+/// "diagnose you", "your diagnosis" and "you have been diagnosed" (but not "how did
+/// you diagnose the outage").
+final RegExp _aimedAtUser = RegExp(
+  '\\b$_user\\b(?:\\W+(?!your\\b)\\w+){0,4}?\\W+$_aboutPerson\\b'
+  r'|\byour\s+speech\b|\byour\s+diagnos\w*|\bdiagnos\w*\s+(?:you|yourself)\b'
+  '|\\b$_user\\s+(?:have|had|were|are|got|been)\\b[^.?!]{0,25}?diagnos(?:is|ed)\\b',
+  caseSensitive: false,
+);
+
+/// Whether [text] talks about a speech or medical condition, or about how the user
+/// speaks or feels.
+bool mentionsDiagnosis(String text) {
+  final plain = text.replaceAll(_invisible, '');
+  return _bannedWords.hasMatch(plain) || _aimedAtUser.hasMatch(plain);
+}
+
+/// Whether more than a small share of the letters are not Latin (the model sometimes
+/// slips into Chinese or Russian).
+bool mostlyForeign(String text) {
+  var letters = 0;
+  var foreign = 0;
+  for (final rune in text.runes) {
+    if (!_letter.hasMatch(String.fromCharCode(rune))) continue;
+    letters++;
+    final latin = rune < 0x250 || (rune >= 0x1E00 && rune <= 0x1EFF);
+    if (!latin) foreign++;
+  }
+  return letters > 0 && foreign / letters > 0.1;
+}
+
+final RegExp _letter = RegExp(r'\p{L}', unicode: true);
+final RegExp _abbreviation = RegExp(
+  r'(?:^|\s)(?:mr|mrs|ms|dr|prof|st|vs|etc|approx|e\.g|i\.e)\.$',
+  caseSensitive: false,
+);
+
+/// The sentences of [text]; "Dr." and the like do not end one.
+List<String> sentencesOf(String text) {
+  final pieces = [
+    for (final s in text.trim().split(_sentenceEnd))
+      if (s.trim().isNotEmpty) s.trim(),
+  ];
+  final merged = <String>[];
+  for (final piece in pieces) {
+    if (merged.isNotEmpty && _abbreviation.hasMatch(merged.last)) {
+      merged[merged.length - 1] = '${merged.last} $piece';
+    } else {
+      merged.add(piece);
+    }
+  }
+  return merged;
+}
 
 /// [raw] as the partner should say it, or null when it cannot be used (nothing left
 /// after cleaning, or it mentions a speech or medical condition).
@@ -53,6 +116,7 @@ List<String> sentencesOf(String text) => [
 /// appended.
 String? cleanReply(String raw, {String? probe}) {
   var text = raw
+      .replaceAll(_invisible, '')
       .replaceAll(_thinkBlock, ' ')
       .replaceAll(_openThink, ' ')
       .replaceAll(_stray, ' ')
@@ -61,9 +125,13 @@ String? cleanReply(String raw, {String? probe}) {
       .replaceAll(_inlineMarkers, '')
       .replaceAll(_emoji, '')
       .replaceAll(_speakerTag, '')
+      .replaceAll(RegExp(r'\?{2,}'), '?')
+      .replaceAll(RegExp(r'!{2,}'), '!')
       .replaceAll(RegExp(r'\s+'), ' ')
       .trim();
-  if (text.isEmpty || mentionsDiagnosis(text)) return null;
+  if (text.isEmpty || mentionsDiagnosis(text) || mostlyForeign(text)) {
+    return null;
+  }
   final kept = <String>[];
   for (final sentence in sentencesOf(text)) {
     if (kept.length == maxReplySentences) break;

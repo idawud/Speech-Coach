@@ -107,14 +107,22 @@ final deviceRamMbProvider = FutureProvider<int?>(
   retry: (_, _) => null,
 );
 
-/// What this phone supports: by memory, see [partnerSupportFor]. Until the memory is
-/// known the model is not offered.
+/// The phone's preferred instruction set, or null when the platform cannot say.
+final deviceAbiProvider = FutureProvider<String?>(
+  (ref) => useFakes ? Future.value(supportedAbi) : platformPrimaryAbi(),
+  retry: (_, _) => null,
+);
+
+/// What this phone supports: by memory and instruction set, and only on Android, see
+/// [partnerSupportFor]. Until the memory is known the model is not offered.
 final partnerSupportProvider = Provider<PartnerSupport>((ref) {
   if (useFakes) return PartnerSupport.recommended;
+  final abi = ref.watch(deviceAbiProvider).asData?.value;
+  final android = defaultTargetPlatform == TargetPlatform.android;
   return ref
       .watch(deviceRamMbProvider)
       .when(
-        data: partnerSupportFor,
+        data: (mb) => partnerSupportFor(mb, abi: abi, androidPhone: android),
         loading: () => PartnerSupport.notAvailable,
         error: (_, _) => PartnerSupport.maySlow,
       );

@@ -74,21 +74,83 @@ void main() {
       expect(cleanReply('😀 [smiles]'), isNull);
       for (final remark in [
         'You have a stammer. Why?',
-        'It sounds like a speech disorder.',
+        'It sounds like a stutter.',
         'You are lisping a little.',
-        'I would diagnose that as nerves.',
+        'That is a mild lisp.',
+        'You may have a speech disorder.',
         'You seem to have anxiety disorder.',
         'Your speech impediment is clear.',
-        'You suffer from this?',
+        'Your diagnosis is clear.',
+        'I would diagnose you with nerves.',
+        'You have been diagnosed with something.',
+        'Your mental health matters here.',
+        'Your accent is very clear.',
+        'Your pronunciation is excellent!',
+        'You sound nervous.',
+        'You are clearly anxious.',
+        'You seem to trip over your words.',
+        'You have a speech problem.',
+        'Your speech is fast.',
       ]) {
         expect(cleanReply(remark), isNull, reason: remark);
         expect(mentionsDiagnosis(remark), isTrue, reason: remark);
       }
+    });
+
+    test('lets talk about work through, even with the same words', () {
+      for (final fine in [
+        'How did you diagnose the root cause of the outage?',
+        "How do you protect your team's mental health during on-call?",
+        'What is the disorderly queue costing you?',
+        'Which accent colour did your system use?',
+        'The diagnosis took a week. What would you change?',
+      ]) {
+        expect(mentionsDiagnosis(fine), isFalse, reason: fine);
+        expect(cleanReply(fine), fine, reason: fine);
+      }
+    });
+
+    test('is not fooled by invisible characters', () {
+      expect(cleanReply('You have a stam​mer. Why?'), isNull);
+      expect(cleanReply('You sound ner­vous.'), isNull);
+      expect(cleanReply('Good​ point. Why?'), 'Good point. Why?');
+    });
+
+    test('gives up on a reply in another script', () {
+      expect(cleanReply('这是一个很好的问题。你的风险是什么？'), isNull);
+      expect(cleanReply('Какой главный риск этого решения?'), isNull);
       expect(
-        mentionsDiagnosis('We should discuss the disorderly queue?'),
+        mostlyForeign('Fine. 你好 and more text here to dilute it?'),
         isFalse,
       );
+      expect(mostlyForeign('Fine. 你好'), isTrue);
+      expect(mostlyForeign('Café résumé naïve? Ça va.'), isFalse);
+      expect(mostlyForeign('123 ?!'), isFalse);
     });
+
+    test('collapses repeated question and exclamation marks', () {
+      expect(cleanReply('Why???'), 'Why?');
+      expect(cleanReply('Great!! Why?'), 'Great! Why?');
+    });
+  });
+
+  test('a reply that ends with a question when the probe is added', () {
+    expect(
+      cleanReply('Good. Fine. Right. What is the risk?', probe: 'Why?'),
+      'Good. Fine. Right. Why?',
+    );
+    expect(
+      cleanReply('Interesting. (Is this clear?)', probe: 'Why?'),
+      'Interesting. Why?',
+    );
+  });
+
+  test('sentencesOf keeps titles and abbreviations together', () {
+    expect(sentencesOf('Ask Dr. Smith about it. Why? Mr. Jones e.g. agrees.'), [
+      'Ask Dr. Smith about it.',
+      'Why?',
+      'Mr. Jones e.g. agrees.',
+    ]);
   });
 
   test('sentencesOf splits after . ! ?', () {

@@ -72,6 +72,26 @@ void main() {
       expect(engine.unloads, 2);
     });
 
+    test('two loads at once make one engine', () async {
+      engine.loadDelay = const Duration(milliseconds: 20);
+      await Future.wait([model.load(), model.load()]);
+      expect(engine.loadCalls, 1);
+      expect(engine.loaded, isTrue);
+    });
+
+    test('an unload during a load leaves nothing loaded', () async {
+      engine.loadDelay = const Duration(milliseconds: 30);
+      final loading = model.load();
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      await model.unload();
+      await expectLater(loading, throwsA(isA<ChatModelException>()));
+      expect(engine.loaded, isFalse);
+      expect(engine.unloads, greaterThan(0));
+      // Nothing is held: the next turn is the prepared one.
+      expect(await say(_ctx()), 'Second one?');
+      expect(engine.prompts, isEmpty);
+    });
+
     test('says so when the file is missing', () async {
       path = null;
       await expectLater(model.load(), throwsA(isA<ChatModelException>()));
@@ -188,6 +208,48 @@ void main() {
       engine.failGenerate = true;
       await say(_ctx());
       engine.failGenerate = false;
+      expect(await say(_ctx()), 'Ok. Why?');
+    });
+
+    test('every reply ends with a question', () async {
+      engine.deltas = ['Good. ', 'Fine. ', 'Right. ', 'What is the risk?'];
+      expect(await say(_ctx()), 'Good. Fine. Right. Second one?');
+      engine.deltas = ['Interesting. ', '(Is this clear?)'];
+      expect(await say(_ctx()), 'Interesting. Second one?');
+      engine.deltas = ['Right. ', 'Why do you think so?'];
+      expect(await say(_ctx()), 'Right. Why do you think so?');
+      expect(model.fallbackTurns, 0);
+    });
+
+    test(
+      'a reply cut short by an unload is not counted as a failure',
+      () async {
+        for (var i = 0; i < 3; i++) {
+          engine.hang = true;
+          final reply = say(_ctx());
+          await Future<void>.delayed(const Duration(milliseconds: 5));
+          await model.unload();
+          expect(await reply, 'Second one?');
+          await model.load();
+        }
+        engine
+          ..hang = false
+          ..deltas = ['Ok. Why?'];
+        expect(await say(_ctx()), 'Ok. Why?');
+      },
+    );
+
+    test('a reply superseded by a newer one is not counted either', () async {
+      for (var i = 0; i < 3; i++) {
+        engine.hang = true;
+        final first = say(_ctx());
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+        engine.hang = false;
+        engine.deltas = ['Ok. Why?'];
+        final second = await say(_ctx());
+        expect(second, 'Ok. Why?');
+        expect(await first, 'Second one?');
+      }
       expect(await say(_ctx()), 'Ok. Why?');
     });
 

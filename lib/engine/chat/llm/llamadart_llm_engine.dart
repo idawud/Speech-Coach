@@ -6,6 +6,7 @@ library;
 import 'package:llamadart/llamadart.dart';
 
 import '../chat_errors.dart';
+import 'guarded_load.dart';
 import 'llm_engine.dart';
 
 /// Threads for generation: the big and medium cores of a current phone.
@@ -16,28 +17,30 @@ class LlamadartLlmEngine implements LlmEngine {
   /// Creates an engine with nothing loaded.
   LlamadartLlmEngine();
 
-  LlamaEngine? _engine;
+  /// A model whose opening finishes after [unload] is disposed on arrival.
+  final _held = GuardedLoad<LlamaEngine>(close: (e) => e.dispose());
 
   @override
   Future<void> load(String modelPath) async {
-    await unload();
     // No log output at all: it could hold the prompt.
     await LlamaLogging.configure();
-    _engine = await LlamaEngine.load(
-      // A file path only: nothing is downloaded or opened over the network.
-      LlamaModel(ModelSource.path(modelPath)),
-      params: const ModelParams(
-        contextSize: llmContextSize,
-        device: ComputeDevice.cpu,
-        numberOfThreads: llmThreads,
-        numberOfThreadsBatch: llmThreads,
+    await _held.load(
+      () => LlamaEngine.load(
+        // A file path only: nothing is downloaded or opened over the network.
+        LlamaModel(ModelSource.path(modelPath)),
+        params: const ModelParams(
+          contextSize: llmContextSize,
+          device: ComputeDevice.cpu,
+          numberOfThreads: llmThreads,
+          numberOfThreadsBatch: llmThreads,
+        ),
       ),
     );
   }
 
   @override
   Stream<String> generate(List<LlmMessage> messages, LlmSampling sampling) {
-    final engine = _engine;
+    final engine = _held.handle;
     if (engine == null) {
       return Stream.error(const ChatModelException('The model is not loaded.'));
     }
@@ -67,12 +70,8 @@ class LlamadartLlmEngine implements LlmEngine {
   }
 
   @override
-  Future<void> cancel() async => _engine?.cancelGeneration();
+  Future<void> cancel() async => _held.handle?.cancelGeneration();
 
   @override
-  Future<void> unload() async {
-    final engine = _engine;
-    _engine = null;
-    await engine?.dispose();
-  }
+  Future<void> unload() => _held.unload();
 }

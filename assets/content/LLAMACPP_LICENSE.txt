@@ -19,3 +19,7 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+llama.cpp's libraries also contain two small MIT-licensed libraries, under the same
+terms as above: cpp-httplib (Copyright (c) Yuji Hirose) and JSON for Modern C++
+(nlohmann/json, Copyright (c) Niels Lohmann).

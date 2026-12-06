@@ -8,6 +8,7 @@ pinned by SHA-256 too. Everything is written to a cache folder outside git:
     <cache>/upstream/<archive>          as downloaded
     <cache>/moonshine-base-en-int8/     the files the app uses (host tests, the spike)
     <cache>/qwen2.5-1.5b-instruct-q4_k_m/   the conversation model (--llm only, 1.1 GB)
+    <cache>/upstream-llm/<file>         a file downloaded by hand, used before downloading
     <cache>/release/                    the same files under their release asset names,
                                         with SHA256SUMS, ready to publish
 
@@ -220,6 +221,10 @@ def fetch_llm(
     release.mkdir(parents=True, exist_ok=True)
     for f in files:
         target = model_dir / f.name
+        # A file already downloaded by hand can be put in `<cache>/upstream-llm/`.
+        placed = cache / "upstream-llm" / f.name
+        if not matches(target, f) and matches(placed, f):
+            shutil.copyfile(placed, target)
         if not matches(target, f):
             print(f"downloading {f.name} ({f.size / 1e6:.0f} MB)")
             downloader(f"{base_url}/{f.name}", target)
