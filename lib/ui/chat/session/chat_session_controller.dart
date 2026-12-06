@@ -40,7 +40,9 @@ const double _speechThreshold = 0.5;
 /// recording stops. The clip lives until recognition AND the analysis have both
 /// finished (the analysis starts at once and runs beside recognition, and the next
 /// question does not wait for it); after this long the analysis is given up and the
-/// clip deleted. On pause, end, dispose and every error the clip is deleted at once.
+/// clip deleted. On pause, end, abandon and dispose the clip is deleted at once; on
+/// a recording or recognition error the failing answer's clip is, and earlier
+/// answers' clips go when their own analyses end (at most this long).
 const Duration patternAnalysisLimit = Duration(seconds: 30);
 
 /// Said when nothing was recognised.
@@ -164,6 +166,7 @@ class _Analysis {
   /// Read by the source between pieces: stop and give up.
   bool cancelled = false;
   bool clipGone = false;
+  bool settling = false;
   int? turn;
 }
 
@@ -530,6 +533,8 @@ class ChatSessionController extends ChangeNotifier {
     _interrupt();
     _stopCounting();
     _dropAudio();
+    _callWatch?.cancel();
+    _callWatch = null;
     _cancelAnalyses();
   }
 
@@ -573,15 +578,22 @@ class ChatSessionController extends ChangeNotifier {
 
   /// Ends [analysis]: keeps its [events] (if wanted) and deletes the clip.
   Future<void> _settle(_Analysis analysis, List<PhonemeEvent>? events) async {
-    if (analysis.settled.isCompleted) return;
+    if (analysis.settling) {
+      await analysis.settled.future;
+      return;
+    }
+    analysis.settling = true;
     if (events != null && !analysis.cancelled && analysis.turn != null) {
       final turn = analysis.turn!;
       _turns[turn] = _turns[turn].withPhonemes(events);
     }
     analysis.cancelled = true;
     _analyses.remove(analysis);
-    await _discardClip(analysis);
-    if (!analysis.settled.isCompleted) analysis.settled.complete();
+    try {
+      await _discardClip(analysis);
+    } finally {
+      if (!analysis.settled.isCompleted) analysis.settled.complete();
+    }
   }
 
   Future<void> _discardClip(_Analysis analysis) async {
@@ -600,6 +612,8 @@ class ChatSessionController extends ChangeNotifier {
   }
 
   void _finish() {
+    _callWatch?.cancel();
+    _callWatch = null;
     _endedAt ??= clock();
     _stopCounting();
     _dropAudio();
@@ -920,6 +934,8 @@ class ChatSessionController extends ChangeNotifier {
         pause(PauseReason.phoneCall);
         return false;
       }
+      // Stopped while asking about the call: the microphone must not open.
+      if (run.stopped) return false;
       await recorder.start();
       recording = true;
       if (run.stopped) return false;
@@ -938,9 +954,9 @@ class ChatSessionController extends ChangeNotifier {
       _set(_state.copyWith(phase: ChatPhase.transcribing, level: 0));
       clip = await recorder.stop();
       recording = false;
+      if (run.stopped) return false;
       // Started now, beside recognition; the next question does not wait for it.
       analysis = _startAnalysis(clip);
-      if (run.stopped) return false;
       final segments = await recorder.speechSegments(clip);
       if (run.stopped) return false;
       final Transcript? transcript;

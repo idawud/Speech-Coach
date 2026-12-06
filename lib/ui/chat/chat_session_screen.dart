@@ -143,6 +143,9 @@ class _ChatSessionScreenState extends ConsumerState<ChatSessionScreen> {
   Future<void> _save() async {
     if (_wiped) return;
     final controller = _controller!;
+    // Read now: the user may leave during the wait below, and the save must still
+    // complete then.
+    final repository = ref.read(chatRepositoryProvider);
     setState(() {
       _saving = true;
       _saveFailed = false;
@@ -150,7 +153,8 @@ class _ChatSessionScreenState extends ConsumerState<ChatSessionScreen> {
     try {
       // The last answers' sounds may still be being found (at most 30 s).
       await controller.analysesDone;
-      final repository = ref.read(chatRepositoryProvider);
+      // Everything was deleted meanwhile: nothing may be saved.
+      if (_wiped) return;
       // Earlier conversations matter only when this one's sounds were analysed.
       final earlierFlags = controller.turns.any((t) => t.phonemes != null)
           ? [

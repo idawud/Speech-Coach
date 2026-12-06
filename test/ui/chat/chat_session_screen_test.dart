@@ -77,12 +77,16 @@ class _SlowSave extends InMemoryChatRepository {
 class _CountingSource implements TurnPatternSource {
   int calls = 0;
 
+  /// When set, the analysis waits for it.
+  Completer<void>? gate;
+
   @override
   Future<List<PhonemeEvent>?> eventsFor(
     AudioClip clip, {
     bool Function()? isCancelled,
   }) async {
     calls++;
+    await gate?.future;
     return const [PhonemeEvent('ə', 0, 100), PhonemeEvent('m', 100, 160)];
   }
 }
@@ -735,6 +739,36 @@ void main() {
     await keepScreenOn(false);
     TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger
         .setMockMethodCallHandler(screenChannel, null);
+  });
+  group('leaving or deleting while the sounds are still analysed', () {
+    testWidgets('Back during the wait still saves the conversation', (
+      tester,
+    ) async {
+      final rig = _Rig()..detection = true;
+      rig.source.gate = Completer<void>();
+      await rig.open(tester, questions: 1);
+      await rig.answer(tester);
+      expect(find.text('Saving your summary'), findsOneWidget);
+      GoRouter.of(tester.element(find.byType(ChatSessionScreen))).pop();
+      await rig.settle(tester);
+      expect(find.byType(ChatSessionScreen), findsNothing);
+      await tester.pump(const Duration(seconds: 31));
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await rig.settle(tester);
+      expect(await rig.history.sessions(), hasLength(1));
+    });
+
+    testWidgets('a wipe during the wait saves nothing', (tester) async {
+      final rig = _Rig()..detection = true;
+      rig.source.gate = Completer<void>();
+      await rig.open(tester, questions: 1);
+      await rig.answer(tester);
+      await rig.wipe(tester);
+      await tester.pump(const Duration(seconds: 31));
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await rig.settle(tester);
+      expect(await rig.history.sessions(), isEmpty);
+    });
   });
 }
 

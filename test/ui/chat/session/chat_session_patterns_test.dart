@@ -59,6 +59,17 @@ class _FileRecorder extends LiveRecorder {
   }
 }
 
+/// Answers the in-call question only when told.
+class _SlowCallCheck extends FakeChatAudioSession {
+  final gate = Completer<void>();
+
+  @override
+  Future<bool> inCall() async {
+    await gate.future;
+    return false;
+  }
+}
+
 /// A source that answers when told, or throws.
 class _Source implements TurnPatternSource {
   final calls = <String>[];
@@ -471,6 +482,49 @@ void main() {
       expect(theAnswer(r.controller).phonemes, isNull);
       r.controller.dispose();
       run(async);
+      expect(left(), isEmpty);
+    });
+  });
+
+  for (final how in ['pause', 'abandon', 'dispose']) {
+    test('$how while asking about a call never opens the microphone', () {
+      fakeAsync((async) {
+        final phone = _SlowCallCheck();
+        final r = rig(async, null, audio: phone);
+        r.controller.start();
+        run(async, micGuard);
+        expect(r.recorder.startCount, 0);
+        switch (how) {
+          case 'pause':
+            r.controller.pause();
+          case 'abandon':
+            r.controller.abandon();
+          default:
+            r.controller.dispose();
+        }
+        run(async);
+        phone.gate.complete();
+        run(async);
+        expect(r.recorder.startCount, 0);
+        expect(r.recorder.isRecording, isFalse);
+        expect(left(), isEmpty);
+      });
+    });
+  }
+
+  test('pausing while the recording stops starts no analysis', () {
+    fakeAsync((async) {
+      final source = _Source();
+      final r = rig(async, source);
+      listen(async, r.controller);
+      final gate = r.recorder.stopGate = Completer<void>();
+      r.recorder.hear(1000);
+      r.controller.finishAnswer();
+      run(async);
+      r.controller.pause();
+      gate.complete();
+      run(async, micGuard);
+      expect(source.calls, isEmpty);
       expect(left(), isEmpty);
     });
   });
