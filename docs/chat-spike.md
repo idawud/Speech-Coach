@@ -257,8 +257,41 @@ The APK holds these llama.cpp libraries (all arm64): `libllama.so` (4.7 MB),
 `libllama-common.so` (4.5 MB), `libmtmd.so` (2.1 MB), `libggml.so`, `libggml-base.so`,
 `libllamadart.so` and seven `libggml-cpu-android_armv*` variants (about 1.7 MB each;
 llama.cpp picks the best one for the phone at run time). No LiteRT-LM, Vulkan or WebGPU
-library is present. Only the arm64 APK was built (the other ABIs are not shipped for
-release; their llamadart settings were not tried). iOS was not built.
+library is present.
+
+**Instruction sets.** `release.yml` also ships an AAB and an armeabi-v7a APK, so the
+block now names `android-arm64` and `android-x64` (the x86_64 build of the emulator
+and Chromebooks). llamadart has no 32-bit Arm build: on armeabi-v7a the app carries no
+llama.cpp library, and `partnerSupportFor` (the `primaryAbi` answer of `MainActivity`)
+reports the model as not available there and on x86_64, so those phones keep the
+prepared questions. The model is only run on `arm64-v8a`. Sizes of the other builds:
+see "Sizes of every build" below. The AAB itself was not built (it is a Play upload
+and needs signing); its per-ABI split downloads are the APK sizes.
+
+**iOS findings (not built, needs a Mac).** `pubspec.yaml` names Android only, so iOS
+gets llamadart's package defaults: Metal and the CPU backend, and probably the
+LiteRT-LM runtime, none of whose size has been measured. The app gate switches the
+model off on iOS (`partnerSupportFor(androidPhone: false)`), so nothing there would
+load the engine, but the libraries would still be linked into the IPA. To do before an
+iOS release: build the IPA with and without the dependency, set `hooks.user_defines`
+for `ios-arm64` (CPU only or Metal) and check the 150 MB limit, and check the
+`onnxruntime-objc` pod against llamadart's own ggml (two copies of a runtime in one
+process are the risk, as on Android).
+
+### Sizes of every build
+
+`flutter build apk --release --split-per-abi` (all three ABIs in one build, light model
+copied in; after the review fixes, with `android-x64` added to the block):
+
+| Release APK (with the light model) | Bytes | MB |
+| --- | --- | --- |
+| arm64-v8a | 137,036,202 | 137.0, OK (13 MB under the limit) |
+| x86_64 | 134,097,134 | 134.1 (emulator and Chromebooks; llama.cpp CPU) |
+| armeabi-v7a | 101,860,333 | 101.9 (no llama.cpp: the model is not offered) |
+
+The AAB was not built (not measured). It holds all three sets of libraries, so it is
+larger than any one APK: `release.yml` checks it against `--limit-mb 200`, which is
+worth a look before the first release tag.
 
 ### Network code and licences in the native libraries
 

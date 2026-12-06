@@ -63,11 +63,15 @@ Branch `feat/chat-phase3-llm`, from `main` (which has phases 1 and 2). Plan:
 
 ### T12: device gating
 
-- `partnerSupportFor(totalRamMiB)`: below 3400 guided only (`notAvailable`), below
-  6000 `maySlow`, otherwise `recommended`; unknown memory counts as `maySlow`.
+- `partnerSupportFor(totalRamMiB, abi:, androidPhone:)`: below 3400 guided only
+  (`notAvailable`), below 6000 `maySlow`, otherwise `recommended`; unknown memory
+  counts as `maySlow`. A phone whose first ABI is not `arm64-v8a`, and any non-Android
+  phone, is `notAvailable` whatever its memory. A "6 GB" phone reports about
+  5,500 to 5,700 MiB, so it lands in `maySlow` on purpose: the figure is what the
+  system reports, not the marketing size.
 - `MainActivity` answers `totalMemory` on the existing `speech_coach/storage` channel
-  (`ActivityManager.MemoryInfo.totalMem`); Dart side `device_memory.dart`. iOS has no
-  answer yet, so there the model is offered with the warning.
+  (`ActivityManager.MemoryInfo.totalMem`) and `primaryAbi` (`Build.SUPPORTED_ABIS[0]`);
+  Dart side `device_memory.dart`. iOS has no answer and is not offered the model.
 - The Chat home already showed the three states and uses guided mode when the model is
   absent, too big for the phone or failing; only the data behind them changed.
 
@@ -78,8 +82,16 @@ Branch `feat/chat-phase3-llm`, from `main` (which has phases 1 and 2). Plan:
   (as before). The model already stops at the first question, so the wait is short;
   starting the voice on the first sentence needs a controller change, left for the
   phase that owns it.
-- iOS: not built. The llamadart native settings in `pubspec.yaml` name Android arm64
-  only; iOS still gets the package defaults (Metal, size not measured).
+- iOS: not built, and the model is not offered there. The llamadart native settings in
+  `pubspec.yaml` name Android (arm64, x64) only; iOS still gets the package defaults
+  (Metal, size not measured). Findings and the to-do list: `docs/chat-spike.md`,
+  "iOS findings".
+- Speaking while writing (open gap, smallest correct change): in
+  `chat_session_controller.dart`, replace the wait for the whole reply with a listen on
+  `ConversationModel.reply(...)`: speak each sentence as it arrives (queue them to the
+  voice) and add the full text to the transcript when the stream ends. The model side
+  needs nothing more. The controller was not touched in this phase because another
+  change is editing it.
 - Speech and medical remarks are filtered by a word list; a reply that implies
   something without those words would pass.
 
@@ -88,8 +100,10 @@ Branch `feat/chat-phase3-llm`, from `main` (which has phases 1 and 2). Plan:
 1. Publish the models (needs your approval; nothing was uploaded):
    `python -m tools.models.chat.fetch --llm` then
    `gh release create chat-models-v1 ~/.cache/speech-coach/chat-models/release/* ...`
-   (`docs/chat-spike.md`, "Publishing the model"). The cache already holds the verified
-   GGUF on the development computer.
+   (`docs/chat-spike.md`, "Publishing the model"). The cache is
+   `~/.cache/speech-coach/chat-models`, or `CHAT_MODEL_CACHE`. A GGUF downloaded by hand
+   can be put in `<cache>/upstream-llm/`; `fetch --llm` checks its SHA-256 and uses it
+   instead of downloading 1.1 GB again.
 2. Run S2 on the Pixel 8 Pro with the spike build (below).
 3. Decide what to do about the speak-while-writing gap, if replies feel slow.
 
@@ -98,9 +112,11 @@ Branch `feat/chat-phase3-llm`, from `main` (which has phases 1 and 2). Plan:
 Same spike build as S1 (`docs/chat-spike.md`, "Part B"), which installs beside the app
 as `uk.speechcoach.speech_coach.spike`. Push the staged files
 (`adb push "$HOME\.cache\speech-coach\chat-models\release\." /sdcard/Android/data/uk.speechcoach.speech_coach.spike/files/chat-models-v1/`),
-then either use Chat in that build (open Chat, Download on the conversation card, hold
-a conversation of 8 questions) or run the device test against an **emulator or the
-spike app only**:
+then use Chat in that build (open Chat, Download on the conversation card, hold a
+conversation of 8 questions). On the phone the in-app Chat is the S2 check. The device
+test below is for an **emulator only** (an arm64 emulator or an x86_64 one will report
+the model as not available in the app, but the test drives the engine directly); do not
+run `flutter test integration_test` against the phone:
 
 ```
 flutter test integration_test/chat/conversation_model_device_test.dart ^
