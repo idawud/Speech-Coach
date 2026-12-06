@@ -100,7 +100,15 @@ class FileClipAudio implements ClipAudio {
 /// [TurnPatternSource] on the app's phoneme recognizer.
 class PhonemeEventSource implements TurnPatternSource {
   /// Uses [recognizer], whose model runs in its own isolate.
-  PhonemeEventSource(this.recognizer, {this.audio = const FileClipAudio()});
+  PhonemeEventSource(
+    this.recognizer, {
+    this.audio = const FileClipAudio(),
+    this.preferredTier,
+  });
+
+  /// The tier the app wants (Settings' choice, else the full tier when it is on the
+  /// phone), found without any benchmark. Null: the light tier.
+  final Future<ModelTier> Function()? preferredTier;
 
   /// The app's phoneme model.
   final PhonemeRecognizer recognizer;
@@ -108,10 +116,23 @@ class PhonemeEventSource implements TurnPatternSource {
   /// Where pieces of long clips come from and go.
   final ClipAudio audio;
 
-  /// Tier to use: the one already loaded (so Read's model is not replaced), else
-  /// the light one, which is always on the phone. `recommendedTier()` is never
+  /// Tier to use: the one already loaded (so Read's model is not replaced and the
+  /// two tiers are never both loaded); else the preferred one, if its model is on
+  /// the phone; else the light one, which always is. `recommendedTier()` is never
   /// asked: it may time a benchmark, which must not happen mid-conversation.
-  ModelTier _tier() => recognizer.loadedTier ?? ModelTier.light;
+  Future<ModelTier> _tier() async {
+    final loaded = recognizer.loadedTier;
+    if (loaded != null) return loaded;
+    try {
+      final wanted = await preferredTier?.call();
+      if (wanted != null && await recognizer.isTierAvailable(wanted)) {
+        return wanted;
+      }
+    } on Object catch (e) {
+      debugPrint('Chat: the preferred model tier was not used ($e).');
+    }
+    return ModelTier.light;
+  }
 
   @override
   Future<List<PhonemeEvent>?> eventsFor(
@@ -120,7 +141,7 @@ class PhonemeEventSource implements TurnPatternSource {
   }) async {
     bool cancelled() => isCancelled?.call() ?? false;
     try {
-      await recognizer.load(_tier());
+      await recognizer.load(await _tier());
       if (cancelled()) return null;
       final posteriors = clip.duration <= maxWholeClip
           ? await recognizer.recognise(clip)

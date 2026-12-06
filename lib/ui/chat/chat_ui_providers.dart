@@ -58,6 +58,13 @@ final chatSideloadPrepareProvider = Provider<Future<void> Function()>(
   },
 );
 
+/// Done once per launch, before anything can record: removes the clips a crash or a
+/// killed app left in Chat's own folder. Fire and forget (the app does not wait for
+/// it); it never throws and never touches the Read recordings.
+final chatClipsStartupProvider = FutureProvider<void>((ref) async {
+  await ref.watch(chatClipsProvider).tryClear();
+}, retry: (_, _) => null);
+
 /// Done once, when the Chat tab first builds: removes clips a crash or a killed app
 /// left behind.
 final chatStartupProvider = FutureProvider<void>((ref) async {

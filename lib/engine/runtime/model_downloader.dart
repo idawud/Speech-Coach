@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:isolate';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
 
 import '../../core/contracts/errors.dart';
 import '../../core/models/enums.dart';
@@ -55,6 +56,7 @@ class FullModelDownloader {
     required this._transport,
     required this._network,
     this.hashFile = _hashInBackground,
+    this.openPart = _openPart,
   }) : files = List.unmodifiable(files);
 
   /// Files to fetch.
@@ -65,6 +67,12 @@ class FullModelDownloader {
 
   /// Hashes a file (default: SHA-256 in a background isolate).
   final Future<String> Function(String path) hashFile;
+
+  /// Opens a `.part` file for writing (tests make writes fail).
+  final RandomAccessFile Function(File file, FileMode mode) openPart;
+
+  static RandomAccessFile _openPart(File file, FileMode mode) =>
+      file.openSync(mode: mode);
 
   final ModelTransport _transport;
   final NetworkMonitor _network;
@@ -219,13 +227,24 @@ class FullModelDownloader {
         if (i.cancelled) _cancelled(received);
         continue; // Wi-Fi lost: wait for it again
       } on Object catch (e) {
-        _fail('Download failed: $e', received: bytesOnDisk());
+        _fail(
+          _isDiskFull(e)
+              ? 'Not enough space on this phone to download the model: $e'
+              : 'Download failed: $e',
+          received: bytesOnDisk(),
+        );
       } finally {
         await watch?.cancel();
       }
       break;
     }
     await _verify(received);
+  }
+
+  /// A full disk: errno 28 on Android and iOS, or the system's own words.
+  static bool _isDiskFull(Object e) {
+    final text = '$e';
+    return text.contains('errno = 28') || text.contains('No space left');
   }
 
   /// Streams [f] into its `.part` file from where it left off. Returns the new total.
@@ -250,9 +269,7 @@ class FullModelDownloader {
       received -= offset; // server ignored the range: start this file again
       offset = 0;
     }
-    final sink = part.openSync(
-      mode: offset == 0 ? FileMode.write : FileMode.append,
-    );
+    final sink = openPart(part, offset == 0 ? FileMode.write : FileMode.append);
     final step = (totalBytes ~/ 200).clamp(64 * 1024, 1 << 30);
     var lastEmit = received;
     final finished = Completer<void>();
@@ -261,13 +278,21 @@ class FullModelDownloader {
     void stop() {
       if (interrupted || finished.isCompleted) return;
       interrupted = true;
-      unawaited(sub.cancel());
+      unawaited(sub.cancel().catchError((Object _) {}));
       finished.complete();
     }
 
     sub = response.body.listen(
       (chunk) {
-        sink.writeFromSync(chunk);
+        // A write that fails (a full disk, say) must reach `finished`: an error
+        // thrown in this callback would go to the zone and the download would hang.
+        try {
+          sink.writeFromSync(chunk);
+        } on Object catch (e, s) {
+          if (!finished.isCompleted) finished.completeError(e, s);
+          unawaited(sub.cancel().catchError((Object _) {}));
+          return;
+        }
         received += chunk.length;
         if (received - lastEmit >= step) {
           lastEmit = received;
@@ -292,9 +317,16 @@ class FullModelDownloader {
     unawaited(lostWifi.future.then((_) => stop()));
     try {
       await finished.future;
-    } finally {
-      sink.closeSync();
+    } on Object {
+      // Closing may fail too (same full disk): it must not hide the first error.
+      try {
+        sink.closeSync();
+      } on Object catch (e) {
+        debugPrint('Model download: part file not closed cleanly ($e).');
+      }
+      rethrow;
     }
+    sink.closeSync();
     if (interrupted) throw _Interrupted(cancelled: cancel.isCompleted);
     _emit(
       ModelDownloadProgress(

@@ -171,6 +171,44 @@ void main() {
     await d.close();
   });
 
+  test(
+    'a failed write (disk full) fails the download and keeps the part',
+    () async {
+      var writes = 0;
+      final d = FullModelDownloader(
+        files: files,
+        dir: Directory('${tmp.path}/full'),
+        transport: transport,
+        network: network,
+        hashFile: (p) async => sha256OfFileSync(p),
+        openPart: (file, mode) => _FullDisk(
+          file.openSync(mode: mode),
+          failAfter: 2,
+          onWrite: () => writes++,
+        ),
+      );
+      await expectLater(
+        d.download().timeout(const Duration(seconds: 10)),
+        throwsA(isA<ModelDownloadException>()),
+      );
+      expect(d.status.state, DownloadState.failed);
+      expect(d.status.error, contains('Not enough space'));
+      expect(d.status.error, contains('errno = 28'));
+      expect(writes, 3, reason: 'stops at the first failed write');
+      // What was written stays (resumable), and the reported bytes match the disk.
+      expect(d.bytesOnDisk(), 2 * 4096);
+      expect(d.status.receivedBytes, d.bytesOnDisk());
+
+      // With room again the next call resumes and completes.
+      final again = make();
+      await again.download();
+      expect(again.status.state, DownloadState.completed);
+      expect(again.fileFor(files[0]).readAsBytesSync(), model);
+      await d.close();
+      await again.close();
+    },
+  );
+
   test('HTTP errors and short bodies fail the download', () async {
     transport.files.remove(files[1].url);
     final d = make();
@@ -293,4 +331,34 @@ void main() {
     expect(d.status.receivedBytes, 100500, reason: 'finished files count');
     await d.close();
   });
+}
+
+/// A file whose writes start failing like a full disk after [failAfter] writes.
+class _FullDisk extends Fake implements RandomAccessFile {
+  _FullDisk(this._inner, {required this.failAfter, required this.onWrite});
+
+  final RandomAccessFile _inner;
+  final int failAfter;
+  final void Function() onWrite;
+  int _count = 0;
+
+  @override
+  void writeFromSync(List<int> buffer, [int start = 0, int? end]) {
+    onWrite();
+    if (_count++ >= failAfter) {
+      throw const FileSystemException(
+        'writeFrom failed',
+        '/data/model.part',
+        OSError('No space left on device', 28),
+      );
+    }
+    _inner.writeFromSync(buffer, start, end);
+  }
+
+  @override
+  void closeSync() {
+    _inner.closeSync();
+    // Closing a full disk can fail too; that must not hide the first error.
+    throw const FileSystemException('close failed', '/data/model.part');
+  }
 }

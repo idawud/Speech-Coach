@@ -23,6 +23,12 @@ abstract interface class ChatRepository {
   /// Removes every session and turn.
   Future<void> deleteAll();
 
+  /// Replaces everything with [sessions], oldest first, in one step: if it fails,
+  /// nothing changes. Ids are assigned afresh (ids passed in are ignored).
+  Future<void> replaceAll(
+    List<(ChatSessionRecord, List<ChatTurnRecord>)> sessions,
+  );
+
   /// Ticks after every write. Broadcast.
   Stream<void> get changes;
 
@@ -76,6 +82,23 @@ class InMemoryChatRepository implements ChatRepository {
   @override
   Future<void> deleteAll() async {
     _sessions.clear();
+    _changed();
+  }
+
+  @override
+  Future<void> replaceAll(
+    List<(ChatSessionRecord, List<ChatTurnRecord>)> sessions,
+  ) async {
+    final next = <int, (ChatSessionRecord, List<ChatTurnRecord>)>{};
+    var id = 0;
+    for (final (record, turns) in sessions) {
+      id++;
+      next[id] = (record.copyWith(id: id), List.unmodifiable(turns));
+    }
+    _sessions
+      ..clear()
+      ..addAll(next);
+    _lastId = id;
     _changed();
   }
 
