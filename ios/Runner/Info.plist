@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>The microphone records you reading aloud so the app can score your pronunciation. Recordings stay on your phone and are never uploaded.</string>
+	<string>The microphone records you reading aloud so the app can score your pronunciation, and your spoken answers in Chat conversations. Recordings stay on your phone and are never uploaded. Chat audio is turned into text on your phone and is not kept.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>

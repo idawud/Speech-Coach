@@ -5,6 +5,7 @@ import '../../engine/chat/chat_errors.dart';
 import '../../engine/chat/models/chat_model_store.dart';
 import '../settings/settings_providers.dart' show formatMegabytes;
 import 'chat_ui_providers.dart';
+import 'download_wording.dart';
 
 /// One Chat model: whether it is on the phone, its download (size, progress, Wi-Fi
 /// wait, cancel, retry) and, with [allowDelete], deleting it.
@@ -145,17 +146,15 @@ class ChatModelCard extends ConsumerWidget {
             _Line(Icons.error_outline, _failure(status.error))
           else
             const _Line(Icons.download_for_offline_outlined, 'Not downloaded'),
+          if (partialDownloadNote(status) case final note?) ...[
+            const SizedBox(height: 4),
+            Text(note, style: theme.textTheme.bodySmall),
+          ],
           const SizedBox(height: 8),
           FilledButton.tonalIcon(
             onPressed: store.canDownload ? () => _download(context, ref) : null,
             icon: const Icon(Icons.download),
-            label: Text(
-              failed
-                  ? 'Try again'
-                  : size == null
-                  ? 'Download over Wi-Fi'
-                  : 'Download over Wi-Fi ($size)',
-            ),
+            label: Text(downloadButtonLabel(status, size)),
           ),
           if (!store.canDownload) ...[
             const SizedBox(height: 4),
@@ -223,6 +222,13 @@ class ChatModelCard extends ConsumerWidget {
           value: waiting ? 0 : fraction,
           semanticsLabel: '$_title download',
         ),
+        if (waiting) ...[
+          const SizedBox(height: 8),
+          Text(
+            waitingForWifiNote(status),
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ],
         Align(
           alignment: Alignment.centerRight,
           child: TextButton(

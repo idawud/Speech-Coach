@@ -17,9 +17,8 @@ Related settings
 
 - `ios/Runner/PrivacyInfo.xcprivacy` declares no tracking, no collected data types, and
   the required-reason API entries the app uses.
-- `NSMicrophoneUsageDescription`: "The microphone records you reading aloud so the app can
-  score your pronunciation. Recordings stay on your phone and are never uploaded."
-  (Before an iOS release, extend it to cover Chat conversations.)
+- `NSMicrophoneUsageDescription`: "The microphone records you reading aloud so the app can score your pronunciation, and your spoken answers in Chat conversations. Recordings stay on your phone and are never uploaded. Chat audio is turned into text on your phone and is not kept."
+  (Covers Read and Chat; kept in step with `ios/Runner/Info.plist`.)
 - Export compliance: uses only standard HTTPS (exempt); `ITSAppUsesNonExemptEncryption`
   is not set in Info.plist, so answer the export-compliance questions in App Store Connect (standard encryption only, exempt).
 - Age rating: 4+. Category: Education. Secondary: Reference.
