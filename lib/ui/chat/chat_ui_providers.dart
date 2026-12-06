@@ -15,6 +15,9 @@ import '../../engine/chat/fakes/fake_chat_model_store.dart';
 import '../../engine/chat/fakes/fake_conversation_model.dart';
 import '../../engine/chat/fakes/fake_speech_transcriber.dart';
 import '../../engine/chat/llm/conversation_model.dart';
+import '../../engine/chat/llm/llama_conversation_model.dart';
+import '../../engine/chat/llm/llamadart_llm_engine.dart';
+import '../../engine/chat/llm/llm_model_files.dart';
 import '../../engine/chat/models/chat_model_store.dart';
 import '../../engine/chat/models/file_chat_model_store.dart';
 import '../../engine/chat/models/sideload_transport.dart';
@@ -81,11 +84,20 @@ final speechTranscriberProvider = Provider<SpeechTranscriber>((ref) {
   return transcriber;
 });
 
-/// The conversation model. Not built yet outside fakes (task T11).
-final conversationModelProvider = Provider<ConversationModel>(
-  (ref) =>
-      useFakes ? FakeConversationModel() : const UnavailableConversationModel(),
-);
+/// The conversation model: Qwen2.5 on the CPU once it is downloaded. With fakes, a
+/// fake. A build without the model downloads reports it as not available.
+final conversationModelProvider = Provider<ConversationModel>((ref) {
+  if (useFakes) return FakeConversationModel();
+  final store = ref.watch(chatModelStoreProvider);
+  if (store is! FileChatModelStore) return const UnavailableConversationModel();
+  final model = LlamaConversationModel(
+    modelId: llmModelId,
+    locate: () => locateLlmModel(store),
+    createEngine: LlamadartLlmEngine.new,
+  );
+  ref.onDispose(() => model.dispose().ignore());
+  return model;
+});
 
 /// The model downloads. Only asking for one uses the network.
 final chatModelStoreProvider = Provider<ChatModelStore>((ref) {

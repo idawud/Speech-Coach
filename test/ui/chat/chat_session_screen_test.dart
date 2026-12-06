@@ -16,6 +16,7 @@ import 'package:speech_coach/data/chat/chat_records.dart';
 import 'package:speech_coach/data/chat/chat_repository.dart';
 import 'package:speech_coach/data/coach/coach_store.dart';
 import 'package:speech_coach/engine/chat/llm/conversation_model.dart';
+import 'package:speech_coach/engine/chat/llm/scripted_conversation_model.dart';
 import 'package:speech_coach/ui/chat/chat_routes.dart';
 import 'package:speech_coach/ui/chat/chat_session_screen.dart';
 import 'package:speech_coach/ui/chat/chat_ui_providers.dart';
@@ -234,6 +235,17 @@ void main() {
     expect(find.text("I've finished"), findsNothing);
     await rig.tap(tester, 'Skip');
     expect(find.text('Listening'), findsOneWidget);
+  });
+
+  testWidgets('the model gets the prepared questions to fall back on', (
+    tester,
+  ) async {
+    final rig = _Rig();
+    await rig.open(tester, mode: ChatMode.llm);
+    expect(rig.partner.guided, isA<ScriptedConversationModel>());
+    final scripted = _Rig();
+    await scripted.open(tester);
+    expect(scripted.partner.guided, isNull);
   });
 
   testWidgets('writing down, then thinking', (tester) async {

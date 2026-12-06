@@ -10,7 +10,7 @@ Why this is accurate
   (`tools/ci/check_licences.py` and `pubspec.yaml` keep it that way).
 - "Send feedback" hands a draft to the Mail app; the user sends it, not the app.
 - The only requests are the optional model downloads from GitHub (full accent model, Chat
-  speech recognition model), which send no user data.
+  speech recognition model, Chat conversation model), which send no user data.
 - Chat transcripts stay on the device; Chat audio is deleted once it is turned into text.
 
 Related settings

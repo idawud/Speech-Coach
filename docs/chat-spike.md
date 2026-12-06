@@ -103,7 +103,7 @@ is unverified and needs a Mac.
 - `libllama-common.so` and `libLiteRtLm.so` import socket functions
   (`socket`, `connect`, `getaddrinfo`).
 
-### Why `llamadart` was dropped
+### Why `llamadart` was dropped (re-added in Phase 3, see below)
 
 With default settings it adds LiteRT-LM (32 MB + 5 MB), a Vulkan backend (28 MB) and
 `libwebgpu_dawn.so` (6 MB) besides llama.cpp: 205.8 MB, over the 150 MB limit. It is
@@ -237,7 +237,65 @@ it you would remove your real app and its data).
 
 ## S2, S3, S4
 
-Not run: they need the conversation model (Phase 3) and phoneme events (Phase 5).
+S2 and S3 need the Pixel 8 Pro (see Phase 3 below); S4 needs phoneme events (Phase 5).
+
+## Phase 3: llamadart (2026-12-06)
+
+`llamadart` 0.25.1 is back in `pubspec.yaml` (pinned), with the CPU-only block from S0
+(`hooks.user_defines`: runtime `llama_cpp`, `android-arm64: [cpu]`). Built on Windows 11,
+`flutter build apk --release --split-per-abi --target-platform android-arm64`, then
+`python -m tools.release.app_size` (the light model `assets/models/light-model.onnx`
+and `light-vocab.json` copied into the worktree first: they are gitignored and add
+52.7 MB; without them the APK is 84.3 MB).
+
+| arm64-v8a release APK (with the light model) | Bytes | App size tool |
+| --- | --- | --- |
+| `main` (Phase 2: sherpa, no llamadart), built earlier | 110,437,945 | 110.4 MB |
+| This branch: Phase 2 plus `llamadart` 0.25.1, llama.cpp CPU only | 136,970,522 | 137.0 MB, OK (13 MB under the limit) |
+
+The APK holds these llama.cpp libraries (all arm64): `libllama.so` (4.7 MB),
+`libllama-common.so` (4.5 MB), `libmtmd.so` (2.1 MB), `libggml.so`, `libggml-base.so`,
+`libllamadart.so` and seven `libggml-cpu-android_armv*` variants (about 1.7 MB each;
+llama.cpp picks the best one for the phone at run time). No LiteRT-LM, Vulkan or WebGPU
+library is present. Only the arm64 APK was built (the other ABIs are not shipped for
+release; their llamadart settings were not tried). iOS was not built.
+
+### Network code and licences in the native libraries
+
+Checked on the libraries inside the APK (dynamic symbol tables read with
+`llvm-readelf`, strings scanned):
+
+- `libllama-common.so` imports `socket`, `connect`, `getaddrinfo`, `bind`, `listen`,
+  `sendto`, `recvfrom`, `setsockopt`, `getsockname`: it contains llama.cpp's HTTP
+  client (model download from Hugging Face and Docker registries) and server code.
+  No other library imports any socket or name-lookup function, including
+  `libllamadart.so`, `libllama.so`, `libmtmd.so` and every `libggml*` library.
+- That code runs only when llama.cpp is given a URL or a Hugging Face repository.
+  `LlamadartLlmEngine` gives it a file path (`ModelSource.path`), and llamadart's own
+  Dart download manager is not used for a path. So no request is made, but the code
+  is in the app and the app has the Internet permission (for the model downloads), so
+  this rests on the code, not on the system blocking it. The S2 steps below ask for a
+  check with the network off.
+- No GPL, LGPL or AGPL text in any of the libraries. llamadart: MIT (Copyright (c)
+  2024 Jhin Lee); llama.cpp and ggml: MIT (Copyright (c) 2023-2026 The ggml authors).
+- The build hook downloads the native libraries from GitHub at **build time**
+  (`flutter build` and the first `flutter test` on a computer: about 94 MB of host
+  libraries in `.dart_tool/hooks_runner`). Nothing is downloaded at run time.
+
+### Conversation model
+
+Qwen2.5-1.5B-Instruct, Q4_K_M, GGUF: `Qwen/Qwen2.5-1.5B-Instruct-GGUF` at commit
+`91cad51170dc346986eccefdc2dd33a9da36ead9`. Its model card says `license: apache-2.0`
+(the Qwen licence applies only to the 3B and 72B sizes); the repository's LICENSE is
+the Apache License 2.0, Copyright 2024 Alibaba Cloud. 1,117,320,736 bytes, SHA-256
+`6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e` (the digest Hugging
+Face lists; our own download of 2026-12-06 has the same one). The plan's "1.12 GB"
+matches. Qwen3.5-0.8B and Qwen3-1.7B were not looked at.
+
+### S2, S3
+
+Not run: they need the Pixel 8 Pro. Steps and a device test are in
+`docs/handoff/chat-phase3.md`.
 
 ## Publishing the model (owner's approval needed)
 
@@ -245,11 +303,13 @@ Not run: they need the conversation model (Phase 3) and phoneme events (Phase 5)
 `idawud/UK-Pronunciation-Coach-models`, which **does not exist**. Until it is
 published, Download in a normal build fails with "the file is not on the server yet"
 and Chat cannot start. Nothing has been uploaded. The speech model is 286,930,831
-bytes (the plan guessed about 160 MB). To publish, after fetching:
+bytes (the plan guessed about 160 MB), the conversation model 1,117,332,079 (with
+its LICENSE; `fetch --llm`, same release). To publish, after
+`python -m tools.models.chat.fetch --llm`:
 
 ```bash
 gh release create chat-models-v1 ~/.cache/speech-coach/chat-models/release/* \
   --repo idawud/UK-Pronunciation-Coach-models \
-  --title "Chat speech recognition model" \
-  --notes "Moonshine base-en int8 (MIT), as packaged by sherpa-onnx (Apache-2.0)."
+  --title "Chat models" \
+  --notes "Moonshine base-en int8 (MIT), as packaged by sherpa-onnx (Apache-2.0); Qwen2.5-1.5B-Instruct Q4_K_M GGUF (Apache-2.0)."
 ```

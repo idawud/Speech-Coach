@@ -90,6 +90,15 @@ const List<LicenceEntry> shippedLicences = [
   ),
   LicenceEntry(
     kind: LicenceKind.model,
+    name: 'Qwen2.5 conversation model (optional download)',
+    licence: 'Apache-2.0',
+    source: 'Qwen/Qwen2.5-1.5B-Instruct-GGUF, Q4_K_M',
+    note:
+        'Copyright 2024 Alibaba Cloud. Writes the questions in Chat '
+        'on your phone; full licence text under Open-source packages.',
+  ),
+  LicenceEntry(
+    kind: LicenceKind.model,
     name: 'Silero VAD (speech detection)',
     licence: 'MIT',
     source: 'snakers4/silero-vad v6.2',
@@ -140,6 +149,15 @@ const List<LicenceEntry> shippedLicences = [
     licence: 'Apache-2.0',
     source: 'github.com/k2-fsa/sherpa-onnx',
     note: 'Turns what you say in a conversation into text on your phone.',
+  ),
+  LicenceEntry(
+    kind: LicenceKind.engine,
+    name: 'llamadart and llama.cpp (conversation model for Chat)',
+    licence: 'MIT',
+    source: 'github.com/leehack/llamadart, github.com/ggml-org/llama.cpp',
+    note:
+        'Copyright (c) 2024 Jhin Lee; Copyright (c) 2023-2026 The ggml authors. '
+        'Runs the conversation model on your phone.',
   ),
   LicenceEntry(
     kind: LicenceKind.engine,

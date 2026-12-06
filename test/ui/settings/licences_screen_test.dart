@@ -63,6 +63,8 @@ void main() {
       'ONNX Runtime',
       'sherpa-onnx',
       'Moonshine',
+      'Qwen2.5',
+      'llama.cpp',
       'desugar_jdk_libs',
       'Open English WordNet',
     ]) {

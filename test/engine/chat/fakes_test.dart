@@ -13,6 +13,7 @@ import 'package:speech_coach/engine/chat/fakes/fake_chat_model_store.dart';
 import 'package:speech_coach/engine/chat/fakes/fake_conversation_model.dart';
 import 'package:speech_coach/engine/chat/fakes/fake_speech_transcriber.dart';
 import 'package:speech_coach/engine/chat/llm/conversation_model.dart';
+import 'package:speech_coach/engine/chat/llm/llama_conversation_model.dart';
 import 'package:speech_coach/engine/chat/models/chat_model_store.dart';
 import 'package:speech_coach/engine/chat/models/file_chat_model_store.dart';
 import 'package:speech_coach/engine/chat/unavailable.dart';
@@ -155,7 +156,7 @@ void main() {
   });
 
   group('providers', () {
-    test('bind the real recognition without fakes, and no partner', () {
+    test('bind the real recognition and the llama partner without fakes', () {
       debugUseFakesOverride = false;
       addTearDown(() => debugUseFakesOverride = true);
       final container = ProviderContainer();
@@ -166,7 +167,7 @@ void main() {
       );
       expect(
         container.read(conversationModelProvider),
-        isA<UnavailableConversationModel>(),
+        isA<LlamaConversationModel>(),
       );
       expect(container.read(chatModelStoreProvider), isA<FileChatModelStore>());
       expect(

@@ -1,15 +1,18 @@
-"""Fetch and verify the Chat speech recognition model, and write its manifest.
+"""Fetch and verify the Chat models, and write their manifest.
 
-The model is sherpa-onnx's int8 export of Moonshine base English (MIT). The upstream
-archive and every file in it that the app uses are pinned by SHA-256 below. Everything
-is written to a cache folder outside git:
+Speech recognition is sherpa-onnx's int8 export of Moonshine base English (MIT). The
+upstream archive and every file in it that the app uses are pinned by SHA-256 below.
+The optional conversation model is Qwen2.5-1.5B-Instruct, Q4_K_M GGUF (Apache-2.0),
+pinned by SHA-256 too. Everything is written to a cache folder outside git:
 
     <cache>/upstream/<archive>          as downloaded
     <cache>/moonshine-base-en-int8/     the files the app uses (host tests, the spike)
+    <cache>/qwen2.5-1.5b-instruct-q4_k_m/   the conversation model (--llm only, 1.1 GB)
     <cache>/release/                    the same files under their release asset names,
                                         with SHA256SUMS, ready to publish
 
     python -m tools.models.chat.fetch                    # download, verify, unpack
+    python -m tools.models.chat.fetch --llm              # also the conversation model
     python -m tools.models.chat.fetch --write-manifest   # also assets/models/chat_manifest.json
 
 The manifest points at the planned release `chat-models-v1`. This script uploads
@@ -34,6 +37,7 @@ RELEASE = "chat-models-v1"
 REPO = "idawud/UK-Pronunciation-Coach-models"
 MODEL = "moonshine-base-en-int8"
 MANIFEST = Path("assets/models/chat_manifest.json")
+LLM_MODEL = "qwen2.5-1.5b-instruct-q4_k_m"
 
 
 @dataclass(frozen=True)
@@ -84,6 +88,25 @@ FILES = (
 )
 
 
+# The conversation model: Qwen/Qwen2.5-1.5B-Instruct-GGUF at the commit below (model
+# card: license apache-2.0, checked 2026-12-06). Hashes are the LFS digests Hugging
+# Face lists, confirmed on our own download.
+LLM_COMMIT = "91cad51170dc346986eccefdc2dd33a9da36ead9"
+LLM_BASE_URL = f"https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/{LLM_COMMIT}"
+LLM_FILES = (
+    Pin(
+        "qwen2.5-1.5b-instruct-q4_k_m.gguf",
+        "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
+        1117320736,
+    ),
+    Pin(
+        "LICENSE",
+        "832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e",
+        11343,
+    ),
+)
+
+
 def default_cache() -> Path:
     """`CHAT_MODEL_CACHE`, or `~/.cache/speech-coach/chat-models`."""
     env = os.environ.get("CHAT_MODEL_CACHE")
@@ -117,28 +140,27 @@ def asset_name(file: str, model: str = MODEL) -> str:
     return f"{model}-{file}"
 
 
-def build_manifest(files: tuple[Pin, ...] = FILES) -> dict:
+def build_manifest(files: tuple[Pin, ...] = FILES, llm_files: tuple[Pin, ...] = LLM_FILES) -> dict:
     """The contents of `assets/models/chat_manifest.json`."""
     base = f"https://github.com/{REPO}/releases/download/{RELEASE}"
-    return {
-        "release": RELEASE,
-        "files": [
-            {
-                "name": f.name,
-                "kind": "asr",
-                "model": MODEL,
-                "url": f"{base}/{asset_name(f.name)}",
-                "sha256": f.sha256,
-                "size": f.size,
-            }
-            for f in files
-        ],
-    }
+    entries = [
+        {
+            "name": f.name,
+            "kind": kind,
+            "model": model,
+            "url": f"{base}/{asset_name(f.name, model)}",
+            "sha256": f.sha256,
+            "size": f.size,
+        }
+        for kind, model, pins in (("asr", MODEL, files), ("llm", LLM_MODEL, llm_files))
+        for f in pins
+    ]
+    return {"release": RELEASE, "files": entries}
 
 
-def manifest_text(files: tuple[Pin, ...] = FILES) -> str:
+def manifest_text(files: tuple[Pin, ...] = FILES, llm_files: tuple[Pin, ...] = LLM_FILES) -> str:
     """[build_manifest] as written to disk."""
-    return json.dumps(build_manifest(files), indent=2) + "\n"
+    return json.dumps(build_manifest(files, llm_files), indent=2) + "\n"
 
 
 def fetch(
@@ -169,8 +191,47 @@ def fetch(
         target = release / asset_name(f.name)
         if not matches(target, f):
             shutil.copyfile(model_dir / f.name, target)
+    kept = [ln for ln in _sum_lines(release) if f"  {LLM_MODEL}-" in ln]
     sums = "".join(f"{f.sha256}  {asset_name(f.name)}\n" for f in files)
-    (release / "SHA256SUMS").write_text(sums, encoding="utf-8", newline="\n")
+    (release / "SHA256SUMS").write_text(sums + "".join(kept), encoding="utf-8", newline="\n")
+    return model_dir
+
+
+def _sum_lines(release: Path) -> list[str]:
+    """The lines of `<release>/SHA256SUMS`, none when it does not exist yet."""
+    sums = release / "SHA256SUMS"
+    return sums.read_text(encoding="utf-8").splitlines(keepends=True) if sums.exists() else []
+
+
+def fetch_llm(
+    cache: Path,
+    downloader: Callable[[str, Path], None] = download,
+    files: tuple[Pin, ...] = LLM_FILES,
+    base_url: str = LLM_BASE_URL,
+) -> Path:
+    """Makes `<cache>/<llm model>/` and `<cache>/release/` hold the verified files.
+
+    Returns the model folder. Raises ValueError when a file does not match its pin
+    (the bad download is removed).
+    """
+    model_dir = cache / LLM_MODEL
+    model_dir.mkdir(parents=True, exist_ok=True)
+    release = cache / "release"
+    release.mkdir(parents=True, exist_ok=True)
+    for f in files:
+        target = model_dir / f.name
+        if not matches(target, f):
+            print(f"downloading {f.name} ({f.size / 1e6:.0f} MB)")
+            downloader(f"{base_url}/{f.name}", target)
+            if not matches(target, f):
+                target.unlink()
+                raise ValueError(f"{f.name}: does not match its pinned SHA-256")
+        staged = release / asset_name(f.name, LLM_MODEL)
+        if not matches(staged, f):
+            shutil.copyfile(target, staged)
+    lines = [ln for ln in _sum_lines(release) if f"  {LLM_MODEL}-" not in ln]
+    lines += [f"{f.sha256}  {asset_name(f.name, LLM_MODEL)}\n" for f in files]
+    (release / "SHA256SUMS").write_text("".join(lines), encoding="utf-8", newline="\n")
     return model_dir
 
 
@@ -199,6 +260,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--cache", type=Path, default=default_cache())
     parser.add_argument("--root", type=Path, default=Path("."), help="repository root")
     parser.add_argument("--write-manifest", action="store_true")
+    parser.add_argument("--llm", action="store_true", help="also the conversation model (1.1 GB)")
     parser.add_argument("--no-download", action="store_true", help="only write the manifest")
     args = parser.parse_args(argv)
     if args.write_manifest:
@@ -213,6 +275,13 @@ def main(argv: list[str] | None = None) -> int:
         print(f"ERROR: {e}", file=sys.stderr)
         return 1
     print(f"model files:    {model_dir}")
+    if args.llm:
+        try:
+            llm_dir = fetch_llm(args.cache)
+        except (ValueError, OSError) as e:
+            print(f"ERROR: {e}", file=sys.stderr)
+            return 1
+        print(f"llm files:      {llm_dir}")
     print(f"release assets: {args.cache / 'release'}")
     return 0
 
