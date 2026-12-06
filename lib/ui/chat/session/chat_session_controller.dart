@@ -308,6 +308,10 @@ class ChatSessionController extends ChangeNotifier {
   final LongSessionGuard _long;
   StreamSubscription<DeviceEvent>? _deviceEvents;
 
+  /// While paused for a call: asks now and then whether it is over, for phones that
+  /// do not tell us (Android before 12).
+  Timer? _callWatch;
+
   /// Whether the conversation wants the audio focus; see [_takeAudio].
   bool _wantFocus = false;
 
@@ -387,6 +391,29 @@ class ChatSessionController extends ChangeNotifier {
         pauseReason: reason,
       ),
     );
+    _watchCall();
+  }
+
+  /// How often a paused conversation asks whether a call is over.
+  static const Duration callWatchEvery = Duration(seconds: 2);
+
+  void _watchCall() {
+    final audio = this.audio;
+    _callWatch?.cancel();
+    _callWatch = null;
+    if (audio == null ||
+        _disposed ||
+        _state.phase != ChatPhase.paused ||
+        !_interruptions.inCall) {
+      return;
+    }
+    _callWatch = Timer.periodic(callWatchEvery, (_) async {
+      try {
+        if (!await audio.inCall()) handle(DeviceEvent.callEnded);
+      } on Object catch (e) {
+        debugPrint('Chat: could not ask about the call ($e).');
+      }
+    });
   }
 
   /// Something happened to the phone's audio or to the app: pauses if the
@@ -395,6 +422,7 @@ class ChatSessionController extends ChangeNotifier {
     if (_disposed) return;
     final reason = _interruptions.onEvent(event);
     if (_state.phase == ChatPhase.paused) {
+      _watchCall();
       // Tells the card whether Resume can be tapped now.
       _set(
         _state.copyWith(
@@ -412,6 +440,8 @@ class ChatSessionController extends ChangeNotifier {
   void resume() {
     if (_state.phase != ChatPhase.paused || !canResume) return;
     _interruptions.resumed();
+    _callWatch?.cancel();
+    _callWatch = null;
     _set(_state.copyWith(phase: ChatPhase.preparing));
     _launch();
   }
@@ -816,6 +846,7 @@ class ChatSessionController extends ChangeNotifier {
     _disposed = true;
     _interrupt();
     _dropAudio();
+    _callWatch?.cancel();
     _deviceEvents?.cancel().ignore();
     // Free the models' memory once the last step has cleaned up.
     _work = _work.then((_) async {

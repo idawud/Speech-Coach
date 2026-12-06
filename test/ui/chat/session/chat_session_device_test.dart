@@ -215,6 +215,24 @@ void main() {
       expect(rig.phase, ChatPhase.listening);
     });
 
+    _test('a call that ends without telling us is noticed while paused', (
+      async,
+    ) {
+      final rig = _Rig(async)..toListening();
+      rig.audio.callOn = true;
+      rig.audio.emit(DeviceEvent.callStarted);
+      rig.run();
+      expect(rig.controller.canResume, isFalse);
+      rig.audio.callOn = false;
+      rig.run(ChatSessionController.callWatchEvery);
+      expect(rig.controller.canResume, isTrue);
+      // Still waiting for the user.
+      expect(rig.phase, ChatPhase.paused);
+      rig.run(const Duration(minutes: 1));
+      expect(rig.phase, ChatPhase.paused);
+      rig.controller.dispose();
+    });
+
     _test('a call already on when the conversation starts records nothing', (
       async,
     ) {
