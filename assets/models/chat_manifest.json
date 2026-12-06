@@ -48,6 +48,22 @@
       "url": "https://github.com/idawud/UK-Pronunciation-Coach-models/releases/download/chat-models-v1/moonshine-base-en-int8-LICENSE",
       "sha256": "29f60769d1779eb7e196d96b8d2dd471d0263cf8200c79e55c0c00183971ee1b",
       "size": 1071
+    },
+    {
+      "name": "qwen2.5-1.5b-instruct-q4_k_m.gguf",
+      "kind": "llm",
+      "model": "qwen2.5-1.5b-instruct-q4_k_m",
+      "url": "https://github.com/idawud/UK-Pronunciation-Coach-models/releases/download/chat-models-v1/qwen2.5-1.5b-instruct-q4_k_m-qwen2.5-1.5b-instruct-q4_k_m.gguf",
+      "sha256": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
+      "size": 1117320736
+    },
+    {
+      "name": "LICENSE",
+      "kind": "llm",
+      "model": "qwen2.5-1.5b-instruct-q4_k_m",
+      "url": "https://github.com/idawud/UK-Pronunciation-Coach-models/releases/download/chat-models-v1/qwen2.5-1.5b-instruct-q4_k_m-LICENSE",
+      "sha256": "832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e",
+      "size": 11343
     }
   ]
 }

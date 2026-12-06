@@ -9,6 +9,7 @@ import 'package:speech_coach/engine/chat/asr/speech_transcriber.dart';
 import 'package:speech_coach/engine/chat/chat_errors.dart';
 import 'package:speech_coach/engine/chat/fakes/fake_speech_transcriber.dart';
 import 'package:speech_coach/engine/chat/llm/conversation_model.dart';
+import 'package:speech_coach/engine/chat/llm/llama_conversation_model.dart';
 
 /// A recorder with live audio that the test feeds by hand.
 class LiveRecorder extends FakeAudioRecorder implements LiveAudioSource {
@@ -152,7 +153,13 @@ class _GatedSession extends FakeTranscriptionSession {
 }
 
 /// A partner that can be slow or fail.
-class StubPartner implements ConversationModel {
+class StubPartner implements ConversationModel, AcceptsGuidedFallback {
+  /// The prepared partner the screen handed over, if any.
+  ConversationModel? guided;
+
+  @override
+  void attachGuided(ConversationModel guided) => this.guided = guided;
+
   bool failLoad = false;
   bool failReply = false;
   String answer = 'What would you do first?';

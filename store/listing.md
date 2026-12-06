@@ -33,7 +33,7 @@ How it works
 Private and offline
 - The speech models run on your phone. Your voice is never uploaded.
 - No account, no adverts, no analytics, no tracking.
-- Works without a connection once installed. Two things are optional downloads that you start yourself: a larger, more accurate accent model, and the speech recognition model for spoken conversations (Chat).
+- Works without a connection once installed. Three things are optional downloads that you start yourself: a larger, more accurate accent model, the speech recognition model for spoken conversations (Chat), and a conversation model that makes the questions more natural. Your words never leave your phone.
 - Delete all your data at any time from Settings.
 
 Honest about what it is
