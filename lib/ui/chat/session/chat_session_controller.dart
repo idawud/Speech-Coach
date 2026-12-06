@@ -14,10 +14,12 @@ import '../../../core/contracts/voice_service.dart';
 import '../../../core/models/audio_clip.dart';
 import '../../../core/models/segment.dart';
 import '../../../data/chat/chat_records.dart';
+import '../../../engine/chat/analysis/phoneme_events.dart';
 import '../../../engine/chat/asr/speech_transcriber.dart';
 import '../../../engine/chat/chat_errors.dart';
 import '../../../engine/chat/llm/conversation_model.dart';
 import '../../../engine/chat/llm/scripted_conversation_model.dart';
+import '../../../engine/chat/patterns/turn_pattern_source.dart';
 
 /// Pause between the partner's last word and the microphone opening, so the phone
 /// does not record the end of its own voice.
@@ -29,6 +31,9 @@ const Duration answerLimit = Duration(seconds: 180);
 /// Speech heard before trailing silence can end an answer.
 const int _minSpeechMs = 250;
 const double _speechThreshold = 0.5;
+
+/// Longest an answer's clip is kept for sound analysis, after recognition is done.
+const Duration patternAnalysisLimit = Duration(seconds: 30);
 
 /// Said when nothing was recognised.
 const String didNotCatchLine =
@@ -95,6 +100,7 @@ class SessionTurn {
     this.duration = Duration.zero,
     this.regions = const [],
     this.speech = const [],
+    this.phonemes,
   });
 
   /// Who spoke.
@@ -114,6 +120,10 @@ class SessionTurn {
 
   /// The recorder's speech segments, padding included (answers only).
   final List<Segment> speech;
+
+  /// The sounds heard in the recording (answers only); null when sound analysis was
+  /// off or failed. No audio.
+  final List<PhonemeEvent>? phonemes;
 }
 
 /// What the session screen shows.
@@ -221,6 +231,7 @@ class ChatSessionController extends ChangeNotifier {
     required this.autoFinishMs,
     this.clock = systemClock,
     this.prepare,
+    this.patterns,
   }) : _ownPartner = _partner {
     _hold(transcriber);
     _hold(_ownPartner);
@@ -228,6 +239,10 @@ class ChatSessionController extends ChangeNotifier {
 
   /// Done once before anything else, such as removing old clips. Must not throw.
   final Future<void> Function()? prepare;
+
+  /// Finds the sounds in each answer's recording, or null when speech-pattern
+  /// detection is off. The recording is kept until it has answered.
+  final TurnPatternSource? patterns;
 
   /// The partner this controller started with, which it unloads.
   final ConversationModel _ownPartner;
@@ -537,6 +552,7 @@ class ChatSessionController extends ChangeNotifier {
     final subscriptions = <StreamSubscription<Object?>>[];
     Timer? countdown;
     AudioClip? clip;
+    Future<List<PhonemeEvent>?>? sounds;
     var recording = false;
     var finished = false;
     var live = false;
@@ -617,6 +633,10 @@ class ChatSessionController extends ChangeNotifier {
       _set(_state.copyWith(phase: ChatPhase.transcribing, level: 0));
       clip = await recorder.stop();
       recording = false;
+      // Started now, so the clip is needed no longer than recognition takes.
+      sounds = patterns
+          ?.eventsFor(clip)
+          .timeout(patternAnalysisLimit, onTimeout: () => null);
       if (run.stopped) return false;
       final segments = await recorder.speechSegments(clip);
       if (run.stopped) return false;
@@ -632,6 +652,8 @@ class ChatSessionController extends ChangeNotifier {
       }
       if (transcript == null || run.stopped) return false;
       finished = live;
+      final phonemes = sounds == null ? null : await run.unlessStopped(sounds);
+      if (run.stopped) return false;
 
       final text = transcript.text.trim();
       if (text.isEmpty) {
@@ -646,6 +668,7 @@ class ChatSessionController extends ChangeNotifier {
             duration: clip.duration,
             regions: transcript.regions,
             speech: segments,
+            phonemes: phonemes,
           ),
         );
         _set(_state.copyWith(missed: 0, partial: text));
@@ -663,6 +686,8 @@ class ChatSessionController extends ChangeNotifier {
       if (!finished) session.cancel();
       // No audio is kept, whatever happened.
       if (recording) await recorder.cancel();
+      // An analysis still running when the clip goes (cancel, error) just fails.
+      sounds?.ignore();
       if (clip != null) await recorder.discard(clip);
     }
   }

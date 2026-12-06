@@ -10,10 +10,13 @@ import '../../data/chat/chat_content_repository.dart';
 import '../../data/chat/chat_providers.dart';
 import '../../data/chat/chat_records.dart';
 import '../../data/chat/chat_settings.dart';
+import '../../engine/chat/analysis/metrics.dart' show FluencyFlags;
 import '../../engine/chat/llm/scripted_conversation_model.dart';
+import '../../engine/chat/analysis/speech_patterns.dart';
 import '../shell/state_views.dart';
 import 'chat_routes.dart';
 import 'chat_ui_providers.dart';
+import 'patterns/pattern_providers.dart';
 import 'session/chat_session_controller.dart';
 import 'session/keep_screen_on.dart';
 import 'summary/session_record.dart';
@@ -84,6 +87,14 @@ class _ChatSessionScreenState extends ConsumerState<ChatSessionScreen> {
       _saveFailed = false;
     });
     try {
+      final repository = ref.read(chatRepositoryProvider);
+      // Earlier conversations matter only when this one's sounds were analysed.
+      final earlierFlags = controller.turns.any((t) => t.phonemes != null)
+          ? [
+              for (final s in await repository.sessions())
+                ?decodeFlags(s.flagsJson),
+            ]
+          : const <FluencyFlags>[];
       final (record, turns) = buildSessionRecord(
         topicId: widget.args.topicId,
         topicTitle: widget.args.topicTitle,
@@ -93,10 +104,9 @@ class _ChatSessionScreenState extends ConsumerState<ChatSessionScreen> {
         startedAt: controller.startedAt,
         endedAt: controller.endedAt,
         turns: controller.turns,
+        earlierFlags: earlierFlags,
       );
-      final id = await ref
-          .read(chatRepositoryProvider)
-          .saveSession(record, turns);
+      final id = await repository.saveSession(record, turns);
       // Not when the user is already on the way out.
       if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? false)) return;
       context.pushReplacement(chatSummaryPath(id));
@@ -143,6 +153,10 @@ class _ChatSessionScreenState extends ConsumerState<ChatSessionScreen> {
       autoFinishMs: settings.autoFinishMs,
       clock: ref.read(clockProvider),
       prepare: ref.read(chatClipsProvider).tryClear,
+      patterns:
+          settings.fluencyNotes && ref.read(speechPatternDetectionProvider)
+          ? ref.read(turnPatternSourceProvider)
+          : null,
     )..addListener(_changed);
     // Not during the build that made it: starting notifies listeners.
     scheduleMicrotask(() {

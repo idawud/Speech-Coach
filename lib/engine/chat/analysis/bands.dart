@@ -46,8 +46,9 @@ enum MetricId {
   final String tipId;
 }
 
-/// Version of the analysis rules, saved with each session.
-const int analysisVersion = 1;
+/// Version of the analysis rules, saved with each session. 2: Phase 5 added saved
+/// speech-pattern flags and acoustic fillers in the filler count.
+const int analysisVersion = 2;
 
 /// Shortest silence that counts as a pause.
 const int minPauseMs = 400;

@@ -17,6 +17,7 @@ class TurnInput {
     required this.transcript,
     required this.speech,
     this.openingLatency = Duration.zero,
+    this.extraFillers = 0,
   });
 
   /// What was recognised.
@@ -28,6 +29,10 @@ class TurnInput {
 
   /// Silence before the answer began.
   final Duration openingLatency;
+
+  /// Filler sounds heard in the audio that the recogniser wrote nothing for; counted
+  /// with the vocal fillers. Zero unless speech-pattern detection is on.
+  final int extraFillers;
 }
 
 /// The measures of a conversation.
@@ -77,7 +82,8 @@ TurnMetrics measureTurn(TurnInput input) => _measure(input).metrics;
       spanMs: timing.spanMs,
       openingLatencyMs: input.openingLatency.inMilliseconds,
       pauses: timing.pauses,
-      vocalFillers: tokens.where(vocalFillers.contains).length,
+      vocalFillers:
+          tokens.where(vocalFillers.contains).length + input.extraFillers,
       lexicalFillers: lexicalFillers.find(tokens).length,
       hedges: hedges.find(tokens).length,
       repetitions: findRepetitions(tokens).length,
