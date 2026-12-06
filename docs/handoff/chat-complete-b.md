@@ -92,3 +92,18 @@ are unaffected (no visible change in Settings).
   downloaded the full model on a phone advised light gets the full tier for the
   analysis (as for Read).
 - `ProgressBackup.chat` is a plain map; its shape is owned by `chat_backup.dart`.
+
+## Review fixes (second round)
+
+- Import now checks the progress part first (same rules as `parseBackup`: decodes as a
+  backup, schema 1 to current) before stopping conversations or replacing any, so a
+  rejected file changes and stops nothing. The rollback after a real write failure
+  catches every error. The confirmation text says conversations are replaced and an open one stops.
+- Pattern tier (supersedes item 3's tier rule): with nothing loaded the light tier is
+  used, unless the phone reports at least 6000 MiB of RAM (unknown means light) and Read's
+  rule says full and it is on the phone. Reason: on a 4 GB phone the 355 MB full phoneme
+  model beside the speech model and the 1.1 GB language model risks being killed. The
+  advised tier / benchmark is never asked and two tiers are never loaded.
+- The "sound notes can be wrong" line shows only when an answer actually has a mark.
+- Downloader: a failing `closeSync` cannot hide the disk-full error; `sub.cancel()`
+  errors are swallowed.
