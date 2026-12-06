@@ -28,10 +28,13 @@ import 'package:speech_coach/core/models/enums.dart';
 import 'package:speech_coach/core/models/audio_clip.dart';
 import 'package:speech_coach/engine/audio/vad.dart';
 import 'package:speech_coach/engine/audio/wav.dart';
+import 'package:speech_coach/engine/chat/analysis/lexicons.dart';
 import 'package:speech_coach/engine/chat/analysis/phoneme_events.dart';
+import 'package:speech_coach/engine/chat/analysis/tokens.dart';
 import 'package:speech_coach/engine/chat/analysis/speech_patterns.dart';
 import 'package:speech_coach/engine/chat/asr/recognition_engine.dart';
 import 'package:speech_coach/engine/chat/asr/sherpa_speech_transcriber.dart';
+import 'package:speech_coach/engine/chat/patterns/turn_pattern_source.dart';
 import 'package:speech_coach/engine/runtime/ctc_session.dart';
 import 'package:speech_coach/engine/runtime/model_files.dart';
 import 'package:speech_coach/engine/runtime/model_manifest.dart';
@@ -151,21 +154,31 @@ void main() {
           clipDuration: audio.duration,
           settings: const VadSettings(pad: Duration.zero),
         );
-        final posteriors = await recognizer.recognise(
-          AudioClip(path: wav, duration: audio.duration),
-        );
-        final events = decodePhonemes(posteriors);
+        // The same code as the app, so long clips are run in pieces here too.
+        final events = await PhonemeEventSource(recognizer)
+            .eventsFor(AudioClip(path: wav, duration: audio.duration));
+        expect(events, isNotNull, reason: 'the phoneme model failed on $name');
 
-        final foundFillers = findFillerRegions(
-          events: events,
-          speech: speech,
-          transcript: transcript,
-        );
+        // As the app counts them: only the regions the recogniser wrote nothing
+        // for are extra fillers, so those are the predictions, and a hand label
+        // that the recogniser already wrote down as "um" is not asked of the rule.
+        final foundFillers = [
+          for (final r in findFillerRegions(
+            events: events!,
+            speech: speech,
+            transcript: transcript,
+          ))
+            if (r.missed) r,
+        ];
+        final written = spansOf([
+          for (final t in transcript.regions)
+            if (tokenize(t.text).any(vocalFillers.contains)) t.region,
+        ]);
         final foundRepeats = findSoundRepetitions(events);
-        final f = agree(
-          spansOf([for (final r in foundFillers) r.region]),
-          _labels(labels, 'fillers'),
-        );
+        final f = agree(spansOf([for (final r in foundFillers) r.region]), [
+          for (final l in _labels(labels, 'fillers'))
+            if (!written.any(l.overlaps)) l,
+        ]);
         final r = agree([
           for (final s in foundRepeats) Span(s.startMs, s.endMs),
         ], _labels(labels, 'repetitions'));
@@ -187,21 +200,33 @@ void main() {
       report
         ..writeln()
         ..writeln(
-          'Fillers: precision ${_pct(f.precision)} (asks 80%), recall '
-          '${_pct(f.recall)} (asks 60%): ${verdict.fillers ? 'PASS' : 'FAIL'}',
+          'Scored as the app counts: only fillers the recogniser wrote nothing '
+          'for, against the hand labels it did not already write down.',
         )
         ..writeln(
-          'Repeated sounds: ${(r.falseAlarms * 100 / syllables).toStringAsFixed(2)} '
+          'Fillers: ${f.labelled} labels, precision ${_pct(f.precision)} (asks '
+          '80%), recall ${_pct(f.recall)} (asks 60%): '
+          '${verdict.fillers ? 'PASS' : 'FAIL'}',
+        )
+        ..writeln(
+          'Repeated sounds: ${r.labelled} labels, '
+          '${syllables == 0 ? 'n/a' : (r.falseAlarms * 100 / syllables).toStringAsFixed(2)} '
           'false alarms per 100 syllables (asks 0.5 or less), '
           '${_pct(r.recall)} caught (asks 50%): '
           '${verdict.repetitions ? 'PASS' : 'FAIL'}',
         )
-        ..writeln('$syllables syllables in ${recordings.length} recordings.')
-        ..writeln(
-          verdict.fillers && verdict.repetitions
-              ? 'Both pass: kSpeechPatternDetectionValidated may be set to true.'
-              : 'Not both passing: leave kSpeechPatternDetectionValidated false.',
+        ..writeln('$syllables syllables in ${recordings.length} recordings.');
+      if (!verdict.enough) {
+        report.writeln(
+          'FAIL: at least $minS4Labels labels of each kind are needed (this run '
+          'has ${f.labelled} fillers and ${r.labelled} repeated sounds).',
         );
+      }
+      report.writeln(
+        verdict.fillers && verdict.repetitions
+            ? 'Both pass: kSpeechPatternDetectionValidated may be set to true.'
+            : 'Not both passing: leave kSpeechPatternDetectionValidated false.',
+      );
       File('$folder/report.txt').writeAsStringSync(report.toString());
       // ignore: avoid_print
       print(report);

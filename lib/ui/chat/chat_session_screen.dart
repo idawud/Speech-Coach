@@ -87,6 +87,8 @@ class _ChatSessionScreenState extends ConsumerState<ChatSessionScreen> {
       _saveFailed = false;
     });
     try {
+      // The last answers' sounds may still be being found (at most 30 s).
+      await controller.analysesDone;
       final repository = ref.read(chatRepositoryProvider);
       // Earlier conversations matter only when this one's sounds were analysed.
       final earlierFlags = controller.turns.any((t) => t.phonemes != null)

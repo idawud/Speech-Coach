@@ -24,9 +24,6 @@ const List<String> speechPatternResourceIds = [
   'rcslt-therapy',
 ];
 
-/// The help page's extra link, for speech that has become slurred or unclear.
-const String unclearSpeechResourceId = 'nhs-dysarthria';
-
 /// What the card says; [per100] is the rate rounded to a whole number.
 String speechPatternCardText(int per100) =>
     'We noticed some repeated sounds (about $per100 per 100 syllables). This '
@@ -174,29 +171,29 @@ class SpeechHelpScreen extends ConsumerWidget {
               children: [
                 header('What this is'),
                 const Text(
-                  'After a conversation, the app can listen again to your '
-                  'answers, on your phone, for sounds that were repeated '
-                  'several times in a row. If that keeps happening over '
-                  'several conversations, the summary shows a short note. '
-                  'The recording is deleted straight afterwards, and nothing '
+                  'During a conversation, each answer is checked on your '
+                  'phone for sounds that were repeated several times in a '
+                  'row. The recording is deleted within seconds, and only a '
+                  'few counts are kept. If it keeps happening over several '
+                  'conversations, the summary shows a short note. Nothing '
                   'leaves your phone.',
                 ),
                 header("What it can't do"),
                 const Text(
                   "It can't diagnose anything, and it often mis-hears. It "
                   "can't hear silent stops, stretched sounds, tension, "
-                  'avoiding words, voice problems, slurred speech or '
-                  'very fast, run-together speech. It leaves swapped sounds '
-                  'alone, because they cannot be told apart from an accent.',
+                  'avoiding words, voice problems or very fast, run-together '
+                  'speech. It leaves swapped sounds alone, because they '
+                  'cannot be told apart from an accent.',
                 ),
                 header('When a note is shown'),
                 const Text(
                   'Only when a conversation has at least 300 syllables, '
                   'about 3 or more repeated sounds per 100 syllables were '
-                  'heard, and at least 2 of your last 3 conversations of '
-                  'that length did the same. The figure of 3 is a rough '
-                  "reference that hasn't been checked for this app. It is "
-                  'not a medical measure.',
+                  'heard, and at least 2 of your latest 3 conversations of '
+                  'that length (this one included) did the same. The figure '
+                  "of 3 is a rough reference that hasn't been checked for "
+                  'this app. It is not a medical measure.',
                 ),
                 header('Filler sounds'),
                 const Text(
@@ -219,10 +216,10 @@ class SpeechHelpScreen extends ConsumerWidget {
                   AsyncData(:final value) => Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      for (final resource in resourcesById(value, [
-                        ...speechPatternResourceIds,
-                        unclearSpeechResourceId,
-                      ]))
+                      for (final resource in resourcesById(
+                        value,
+                        speechPatternResourceIds,
+                      ))
                         ResourceLinkButton(resource: resource),
                     ],
                   ),

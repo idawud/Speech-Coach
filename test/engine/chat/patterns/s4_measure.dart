@@ -47,9 +47,11 @@ class Agreement {
   /// Predictions that overlap no label.
   int get falseAlarms => predicted - correct;
 
-  double get precision => predicted == 0 ? 1 : correct / predicted;
+  /// 0 when nothing was predicted: no evidence is not a pass.
+  double get precision => predicted == 0 ? 0 : correct / predicted;
 
-  double get recall => labelled == 0 ? 1 : found / labelled;
+  /// 0 when nothing was labelled.
+  double get recall => labelled == 0 ? 0 : found / labelled;
 }
 
 /// Compares [predicted] with [labels].
@@ -60,17 +62,27 @@ Agreement agree(List<Span> predicted, List<Span> labels) => Agreement(
   found: labels.where((l) => predicted.any(l.overlaps)).length,
 );
 
+/// Fewest labels of each kind for the measurement to mean anything.
+const int minS4Labels = 30;
+
 /// Whether the plan's S4 numbers are met: filler precision at least 0.8 and recall
 /// at least 0.6; at most 0.5 repeated-sound false alarms per 100 syllables and at
-/// least half of the labelled ones caught.
-({bool fillers, bool repetitions}) s4Verdict({
+/// least half of the labelled ones caught; and at least [minS4Labels] labels of each
+/// kind, otherwise nothing passes ([enough] is false).
+({bool fillers, bool repetitions, bool enough}) s4Verdict({
   required Agreement fillers,
   required Agreement repetitions,
   required int syllables,
-}) => (
-  fillers: fillers.precision >= 0.8 && fillers.recall >= 0.6,
-  repetitions:
-      syllables > 0 &&
-      repetitions.falseAlarms * 100 / syllables <= 0.5 &&
-      repetitions.recall >= 0.5,
-);
+}) {
+  final enough =
+      fillers.labelled >= minS4Labels && repetitions.labelled >= minS4Labels;
+  return (
+    enough: enough,
+    fillers: enough && fillers.precision >= 0.8 && fillers.recall >= 0.6,
+    repetitions:
+        enough &&
+        syllables > 0 &&
+        repetitions.falseAlarms * 100 / syllables <= 0.5 &&
+        repetitions.recall >= 0.5,
+  );
+}

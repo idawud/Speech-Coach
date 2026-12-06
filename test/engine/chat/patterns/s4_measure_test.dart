@@ -14,55 +14,102 @@ void main() {
     expect(a.recall, closeTo(2 / 3, 1e-9));
   });
 
-  test('spans that only touch do not overlap; nothing is vacuously right', () {
+  test('spans that only touch do not overlap', () {
     expect(const Span(0, 100).overlaps(const Span(100, 200)), isFalse);
-    final none = agree(const [], const []);
-    expect((none.precision, none.recall), (1, 1));
   });
 
-  test('recordings add up and the verdict follows the plan', () {
-    final all = Agreement.sum([
-      const Agreement(predicted: 5, correct: 4, labelled: 4, found: 3),
-      const Agreement(predicted: 5, correct: 4, labelled: 6, found: 3),
+  test('nothing predicted or labelled is no evidence, not a pass', () {
+    final none = agree(const [], const []);
+    expect((none.precision, none.recall), (0, 0));
+    expect(agree(const [], [const Span(0, 1)]).precision, 0);
+    expect(agree([const Span(0, 1)], const []).recall, 0);
+  });
+
+  Agreement agreement({
+    required int predicted,
+    required int correct,
+    required int labelled,
+    required int found,
+  }) => Agreement(
+    predicted: predicted,
+    correct: correct,
+    labelled: labelled,
+    found: found,
+  );
+
+  test('the verdict follows the plan and needs 30 labels of each kind', () {
+    final fillers = Agreement.sum([
+      agreement(predicted: 25, correct: 20, labelled: 30, found: 18),
+      agreement(predicted: 25, correct: 20, labelled: 20, found: 12),
     ]);
-    expect(all.precision, 0.8);
-    expect(all.recall, 0.6);
-    final repeats = const Agreement(
-      predicted: 3,
-      correct: 2,
-      labelled: 4,
-      found: 2,
+    expect((fillers.precision, fillers.recall), (0.8, 0.6));
+    final repeats = agreement(
+      predicted: 20,
+      correct: 18,
+      labelled: 30,
+      found: 15,
     );
-    expect(s4Verdict(fillers: all, repetitions: repeats, syllables: 400), (
+    expect(s4Verdict(fillers: fillers, repetitions: repeats, syllables: 400), (
       fillers: true,
       repetitions: true,
+      enough: true,
     ));
-    // One false alarm in 100 syllables is too many; so is too little recall.
+    // Two false alarms in 100 syllables is too many.
     expect(
-      s4Verdict(fillers: all, repetitions: repeats, syllables: 100).repetitions,
+      s4Verdict(
+        fillers: fillers,
+        repetitions: repeats,
+        syllables: 100,
+      ).repetitions,
       isFalse,
+    );
+    // Too little recall, or too little precision.
+    expect(
+      s4Verdict(
+        fillers: agreement(predicted: 50, correct: 30, labelled: 50, found: 50),
+        repetitions: agreement(
+          predicted: 1,
+          correct: 1,
+          labelled: 40,
+          found: 1,
+        ),
+        syllables: 100000,
+      ),
+      (fillers: false, repetitions: false, enough: true),
     );
     expect(
       s4Verdict(
-        fillers: const Agreement(
-          predicted: 5,
-          correct: 3,
-          labelled: 5,
-          found: 5,
-        ),
-        repetitions: const Agreement(
-          predicted: 1,
-          correct: 1,
-          labelled: 4,
-          found: 1,
-        ),
-        syllables: 1000,
-      ),
-      (fillers: false, repetitions: false),
-    );
-    expect(
-      s4Verdict(fillers: all, repetitions: repeats, syllables: 0).repetitions,
+        fillers: fillers,
+        repetitions: repeats,
+        syllables: 0,
+      ).repetitions,
       isFalse,
     );
+  });
+
+  test('too few labels fail whatever the scores', () {
+    final perfect = agreement(
+      predicted: 29,
+      correct: 29,
+      labelled: 29,
+      found: 29,
+    );
+    final enough = agreement(
+      predicted: 30,
+      correct: 30,
+      labelled: 30,
+      found: 30,
+    );
+    for (final (f, r) in [
+      (perfect, enough),
+      (enough, perfect),
+      (perfect, perfect),
+    ]) {
+      expect(s4Verdict(fillers: f, repetitions: r, syllables: 1000), (
+        fillers: false,
+        repetitions: false,
+        enough: false,
+      ));
+    }
   });
 }

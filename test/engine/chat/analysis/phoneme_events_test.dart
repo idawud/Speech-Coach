@@ -83,6 +83,28 @@ void main() {
       expect(isVowelSymbol(c), isFalse, reason: c);
     }
     expect(isVowelSymbol(''), isFalse);
+    // Other languages' sounds, tones and modifiers are neither.
+    for (final stray in [
+      'ɯ',
+      'ɵ',
+      'ä',
+      'ũ',
+      'õ',
+      'ã',
+      'ẽ',
+      'ĩ',
+      'ja',
+      'ju',
+      '1',
+      '??',
+      'ʲ',
+      'ç',
+      'ʁ',
+      '<s>',
+    ]) {
+      expect(isVowelSymbol(stray), isFalse, reason: stray);
+      expect(isConsonantSymbol(stray), isFalse, reason: stray);
+    }
     expect(isConsonantSymbol(''), isFalse);
     expect(isConsonantSymbol('<pad>'), isFalse);
     expect(

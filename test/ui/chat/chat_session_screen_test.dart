@@ -65,7 +65,10 @@ class _CountingSource implements TurnPatternSource {
   int calls = 0;
 
   @override
-  Future<List<PhonemeEvent>?> eventsFor(AudioClip clip) async {
+  Future<List<PhonemeEvent>?> eventsFor(
+    AudioClip clip, {
+    bool Function()? isCancelled,
+  }) async {
     calls++;
     return const [PhonemeEvent('ə', 0, 100), PhonemeEvent('m', 100, 160)];
   }

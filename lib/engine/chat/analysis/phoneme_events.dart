@@ -120,17 +120,31 @@ class _Decoder {
   }
 }
 
-/// Letters that begin a vowel symbol (syllable peak).
-const String _vowelLetters = 'aeiouyɐəɛɜɚɪɨɔɑɒæœøʉʊʌᵻ';
+/// The English vowels of the model's vocabulary (eSpeak IPA, 392 symbols), as the
+/// decode writes them. Anything not listed here or in [consonantSymbols] (other
+/// languages' sounds, tone digits, `??`, modifiers such as `ʲ`) is ignored: it is no
+/// syllable and cannot start or join a repeated sound.
+const Set<String> vowelSymbols = {
+  'a', 'e', 'i', 'o', 'u', 'ə', 'ɛ', 'ɐ', 'ɪ', 'ʊ', 'ʌ', 'æ', 'ɔ', 'ɑ', 'ɜ', //
+  'ɚ', 'ᵻ', 'ɒ', 'iː', 'uː', 'eː', 'oː', 'ɑː', 'ɔː', 'ɜː', 'ɛː', 'aː', 'æː', //
+  'ɪː', 'ʊː', 'aɪ', 'eɪ', 'oʊ', 'əʊ', 'aʊ', 'ɔɪ', 'oɪ', 'eə', 'iə', 'ʊə', //
+  'əl', 'ɑːɹ', 'ɔːɹ', 'oːɹ', 'ɛɹ', 'ɪɹ', 'ʊɹ', 'aɪɚ', 'aɪə',
+};
 
-/// Whether [symbol] is a vowel (including diphthongs, long vowels and `əl`).
-bool isVowelSymbol(String symbol) =>
-    symbol.isNotEmpty && _vowelLetters.contains(symbol[0]);
+/// The English consonants of the model's vocabulary.
+const Set<String> consonantSymbols = {
+  'p', 'b', 't', 'd', 'k', 'ɡ', 'f', 'v', 'θ', 'ð', 's', 'z', 'ʃ', 'ʒ', 'h', //
+  'tʃ', 'dʒ', 'ts', 'm', 'n', 'ŋ', 'l', 'ɫ', 'ɹ', 'r', 'j', 'w', 'ɾ', 'ʔ',
+};
 
-/// Whether [symbol] is a consonant: neither a vowel nor a special symbol.
-bool isConsonantSymbol(String symbol) =>
-    symbol.isNotEmpty && !symbol.startsWith('<') && !isVowelSymbol(symbol);
+/// Whether [symbol] is an English vowel (a syllable peak).
+bool isVowelSymbol(String symbol) => vowelSymbols.contains(symbol);
 
-/// Syllables heard: one per vowel event.
+/// Whether [symbol] is an English consonant.
+bool isConsonantSymbol(String symbol) => consonantSymbols.contains(symbol);
+
+/// Syllables heard: one per vowel event. The same vowel either side of a blank is
+/// two events and so two syllables (a drawn-out "uh" can read as two); this errs on
+/// the side of more syllables, which makes the per-100-syllable rate lower.
 int countSyllables(List<PhonemeEvent> events) =>
     events.where((e) => isVowelSymbol(e.symbol)).length;

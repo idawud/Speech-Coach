@@ -312,6 +312,12 @@ void main() {
       expect(find.text('About speech-pattern notes'), findsOneWidget);
       expect(find.textContaining("It can't diagnose anything"), findsOneWidget);
       expect(find.textContaining('stretched sounds'), findsOneWidget);
+      expect(
+        find.textContaining('each answer is checked on your phone'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('deleted within seconds'), findsOneWidget);
+      expect(find.textContaining('After a conversation'), findsNothing);
       expect(find.textContaining('at least 300 syllables'), findsOneWidget);
       expect(find.textContaining("hasn't been checked"), findsOneWidget);
       expect(
@@ -341,7 +347,6 @@ void main() {
         'STAMMA: get help',
         'ASLTIP: find a therapist',
         'RCSLT: speech and language therapy',
-        'NHS: dysarthria',
       ]) {
         await tester.ensureVisible(find.text(title));
         await tester.tap(find.text(title));
@@ -352,8 +357,10 @@ void main() {
         'https://stamma.org/get-help',
         'https://asltip.com/find-a-speech-therapist/',
         'https://www.rcslt.org/speech-and-language-therapy/',
-        'https://www.nhs.uk/conditions/dysarthria/',
       ]);
+      // Only the plan's four organisations: nothing about slurred speech.
+      expect(find.textContaining('dysarthria'), findsNothing);
+      expect(find.textContaining('slurred'), findsNothing);
     });
 
     testWidgets('while the links load, and when they cannot', (tester) async {

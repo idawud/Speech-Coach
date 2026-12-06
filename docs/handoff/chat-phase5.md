@@ -37,9 +37,21 @@ Plan: `docs/chat-plan.md` ("Speech patterns (phase 5)", T14, T15). Branch
     for are added to the vocal-filler count.
 - `lib/engine/chat/patterns/turn_pattern_source.dart`: `TurnPatternSource` and
   `PhonemeEventSource`, which runs the app's `PhonemeRecognizer` (the A2 loader, not
-  edited) on the clip and decodes it.
-- Session controller (small edits): optional `patterns` source; the clip is analysed
-  while the answer is recognised.
+  edited) on the clip and decodes it. Answers over 18 s are run in pieces of 15 s with
+  1 s of context each side (wav2vec2 attention is quadratic in length: one pass over
+  180 s would need gigabytes); each piece is written beside the clip, deleted straight
+  after the model has run on it (also on error and cancel), and the frames are joined
+  before decoding, so a repeated sound across a cut is still seen. The tier is the one
+  already loaded, else light; `recommendedTier()` is never called (it can run a
+  benchmark).
+- Vowels and consonants are explicit English symbol sets from the vocabulary
+  (`vowelSymbols`, `consonantSymbols`); anything else (other languages' sounds, tone
+  digits, `??`, modifiers) is ignored. The same vowel either side of a blank counts as
+  two syllables (a long "uh" can read as two); that lowers the per-100 rate, so it errs
+  on the safe side.
+- Session controller (small edits): optional `patterns` source. The analysis starts
+  when recording stops and runs beside recognition. **The next question does not wait
+  for it.**
 - Saving (`session_record.dart`, `chat_session_screen.dart`): flags go into the
   session's `flagsJson` (`FluencyFlags`: `syllables`, `soundRepetitionsPer100Syll`,
   `acousticFillers`, `shown`). No audio, no events, no per-turn data is saved.
@@ -48,6 +60,9 @@ Plan: `docs/chat-plan.md` ("Speech patterns (phase 5)", T14, T15). Branch
 
 Choices where the plan is silent:
 
+- At most one analysis runs at a time: if the last answer's is still running (even
+  after its 30 s cap, which does not stop the model), the next answer is not analysed
+  (`phonemes` null) and its clip goes at once.
 - `acousticFillers` in the flags is the **missed** ones (empty recognised text); ones
   the recogniser also wrote down as "um" are already counted and are not added twice.
   Only the missed ones are added to the filler count.
@@ -55,7 +70,7 @@ Choices where the plan is silent:
 - "At least 2 of the last 3 qualifying sessions" includes the session just finished as
   one of the three; the first long session therefore never shows the card.
 - The phoneme tier is the one already loaded (so Read's model is never replaced), else
-  the advised tier if it is on the phone, else light.
+  light (never the advised tier: asking can run a benchmark mid-conversation).
 - The summary decides `shown` when saved, from the earlier sessions' saved flags.
   The card also needs the switch on at the time of viewing.
 - When the switch is off, the sounds are not analysed at all.
@@ -63,30 +78,42 @@ Choices where the plan is silent:
 ### Privacy: how long a clip lives
 
 Phase 2 discarded the clip as soon as it was transcribed. With detection on, the clip
-now lives until the sounds have been found, started right after the recording stops, so
-usually about as long as recognition takes. Concretely (`_listen` in
-`chat_session_controller.dart`):
+now lives until recognition **and** its sound analysis have both finished. The analysis
+starts the moment recording stops and the next question does not wait for it, so the
+clip can outlive the next question by a few seconds. Concretely (`_listen`,
+`_startAnalysis`, `_track`, `_settle` in `chat_session_controller.dart`):
 
-- success: deleted after both recognition and the sound analysis have answered (the
-  analysis is given `patternAnalysisLimit` = 30 s, then given up);
-- cancel, pause, end, dispose, recogniser error, recording error: deleted at once in
-  `finally`, without waiting for the analysis (which then just fails, its result unused);
+- success: the clip is deleted when the analysis ends, normally a few seconds. If it
+  has not ended after `patternAnalysisLimit` (30 s from the end of recording) it is
+  given up (the source is told to stop between pieces), the clip is deleted and the
+  answer keeps `phonemes: null`;
+- pause, end, abandon, dispose, a recognition or recording error, an empty
+  recognition: every analysis is cancelled and the clip deleted at once, in `finally`
+  or in `_cancelAnalyses`, without waiting; **the finished answers are kept** (without
+  sounds). Pieces of a long clip are deleted by the source after each model run;
 - nothing is written anywhere else: the posteriors and events stay in memory and only
-  the numbers above are saved.
+  the numbers above are saved;
+- before saving, the screen awaits `analysesDone` (each analysis is capped at 30 s, so
+  at most that long);
 - the existing clearing paths are unchanged (Chat tab build, session start, Delete all
-  data), and still the safety net after a crash.
+  data) and still the safety net after a crash. A crash mid-analysis can leave the clip
+  and a piece in `chat_clips`, removed by those paths;
 - Tests: `test/ui/chat/session/chat_session_patterns_test.dart` uses a recorder whose
-  clips are real files and asserts the folder is empty after success, slow analysis,
-  timeout, failed analysis, pause, recognition error, dispose while analysing, end while
-  analysing and dispose while recording.
+  recordings are real files written when recording starts, and asserts the folder is
+  empty after success, slow analysis (the conversation carries on), limit, failed,
+  throwing source, pause, end, recognition error, empty recognition, dispose while
+  analysing and dispose while recording. `turn_pattern_source_test.dart` asserts no piece
+  survives success, failure or cancel.
 
 ### T15: card, help, switch
 
 - `lib/ui/chat/patterns/speech_pattern_card.dart`: `SpeechPatternCard` (the plan's
   sentence, four links NHS / STAMMA / ASLTIP / RCSLT, "About these notes", "Turn these
   notes off"), `SpeechHelpScreen` (what it is, what it cannot do, when a note is shown,
-  filler sounds, turning it off, the same links plus NHS dysarthria, "If your speech
-  changes suddenly, call 999."), `SpeechHelpTile`.
+  filler sounds, turning it off, the same four links, "If your speech changes
+  suddenly, call 999."), `SpeechHelpTile`. The NHS dysarthria link and any
+  slurred-speech wording were removed on review; the owner may add them later (resource
+  id `nhs-dysarthria` is still in the bundled resources).
 - Route `chatSpeechHelpPath` (`/chat/speech-help`, full screen) in `app_router.dart`.
 - Summary shows the card only if detection is validated, the switch is on and the saved
   flags say `shown`.
@@ -117,7 +144,8 @@ your recordings.
    the set. Any format ffmpeg reads.
 2. For each clip `name.m4a` write `name.labels.json` next to it:
    `{"fillers":[{"startMs":1200,"endMs":1550}],"repetitions":[{"startMs":5300,"endMs":6100}]}`
-   (times from the start of the clip; use any audio editor's cursor).
+   (times from the start of the clip; use any audio editor's cursor). You need **at
+   least 30 hand labels of each kind** over the set, or the report says FAIL.
 3. Fetch the models: the Chat speech model (`python -m tools.models.chat.fetch`) and
    the phoneme model (`python tools/ci/fetch_models.py`; files appear in `.model-cache`
    named by SHA-256: `ee06d16a...` is `light-model.onnx`, `6792ce4b...` is the vocab).
@@ -131,7 +159,10 @@ your recordings.
    flutter test test/engine/chat/patterns/spike_s4_test.dart
    ```
    It prints and writes `report.txt` in the clips folder (not in git), with the numbers
-   above and PASS or FAIL for each. Run it once with the light model and once with the
+   above and PASS or FAIL for each. It scores fillers **as the app counts them**: only
+   regions where the recogniser wrote nothing are predictions, and a label the
+   recogniser already wrote down as "um" is left out. (Precision and recall with
+   nothing predicted or labelled are 0, not 1.) Run it once with the light model and once with the
    full model; the app uses whichever tier the phone has loaded.
 5. If both pass, flip the constant. If not, leave it `false`; the rule constants are all in
    `pattern_validation.dart`, and the rule is in `speech_patterns.dart`.
@@ -143,13 +174,16 @@ model failed on Windows as above. The scoring maths is unit-tested; the wiring i
 
 ## Memory and speed
 
+- Answers over 18 s run in 15 s pieces (see T14), so peak model memory no longer
+  depends on the answer's length. Pieces are written to disk beside the clip (up to
+  17 s of 16 kHz audio each, one at a time).
 - Loading the phoneme model adds the model's size in memory beside the speech model
   (light tier: 90 MB file, about twice that loaded; full tier: 355 MB file) and, with
   Phase 3, beside the conversation model (1.1 GB). Read already loads it; Chat leaves it
   loaded like Read does (it is the app's shared recognizer; Chat never unloads it).
-- Per answer: the worker reads the WAV, runs the model and sends the frames back
-  (about 392 floats per 20 ms: 3 MB per minute of answer, 9 MB at the 180 s cap). The
-  frames are decoded and dropped.
+- Per answer: the worker reads the WAV (or a piece), runs the model and sends the
+  frames back (about 392 floats per 20 ms: 3 MB per minute of answer, 9 MB at the 180 s
+  cap); the joined frames are decoded and dropped.
 - Inference runs in the recognizer's own isolate. The decode (argmax over 392 symbols)
   runs on the main isolate in slices of 500 frames with a yield between; 9,000 frames
   (180 s) decode in a few tens of milliseconds on the host (test prints no figure; the
@@ -157,8 +191,10 @@ model failed on Windows as above. The scoring maths is unit-tested; the wiring i
 - A phone with little memory should not run this. Device gating is Phase 3's T12; until
   then detection is all-or-nothing by the constant. Consider also gating on the same
   RAM check.
-- Each answer's clip is analysed in parallel with recognition, so the added wait before
-  the next question is the model run minus the recognition time, if any. Unmeasured.
+- Each answer is analysed in parallel with recognition and the next question does not
+  wait, so the cost is CPU contention with recognition and the next recording, not
+  waiting. Unmeasured on a phone. The first analysis of a session also loads the light
+  model if none is loaded, in the background.
 
 ## Files touched outside new files
 
@@ -183,8 +219,9 @@ Chat summary or help screens in a golden.
 - Spike S4 not run; rule thresholds are the plan's, untuned.
 - Light-tier quality (PER 24.5%) may make filler precision poor; S4 should be run on both
   tiers.
-- A cancelled answer's analysis keeps the recogniser busy until it finishes (about a
-  second), so the next answer's analysis waits behind it.
+- A cancelled or given-up analysis keeps the recogniser busy until its current piece
+  finishes; the next answer is simply not analysed meanwhile (see T14). The light model
+  is always used when none is loaded, even if the phone is advised the full tier.
 - Fillers per 100 words divide by the transcript's word count; acoustic fillers are not
   words in it, so the rate can read slightly high.
 - The Chat summary shows no per-answer marks for acoustic fillers or repeated sounds.

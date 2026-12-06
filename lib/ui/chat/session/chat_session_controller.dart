@@ -32,7 +32,11 @@ const Duration answerLimit = Duration(seconds: 180);
 const int _minSpeechMs = 250;
 const double _speechThreshold = 0.5;
 
-/// Longest an answer's clip is kept for sound analysis, after recognition is done.
+/// Longest an answer's clip is kept for sound analysis, counted from the moment the
+/// recording stops. The clip lives until recognition AND the analysis have both
+/// finished (the analysis starts at once and runs beside recognition, and the next
+/// question does not wait for it); after this long the analysis is given up and the
+/// clip deleted. On pause, end, dispose and every error the clip is deleted at once.
 const Duration patternAnalysisLimit = Duration(seconds: 30);
 
 /// Said when nothing was recognised.
@@ -124,6 +128,31 @@ class SessionTurn {
   /// The sounds heard in the recording (answers only); null when sound analysis was
   /// off or failed. No audio.
   final List<PhonemeEvent>? phonemes;
+
+  /// This turn with [phonemes] filled in.
+  SessionTurn withPhonemes(List<PhonemeEvent>? phonemes) => SessionTurn(
+    role: role,
+    text: text,
+    offset: offset,
+    duration: duration,
+    regions: regions,
+    speech: speech,
+    phonemes: phonemes,
+  );
+}
+
+/// The sound analysis of one answer, and the clip it needs.
+class _Analysis {
+  _Analysis(this.clip);
+
+  final AudioClip clip;
+  final settled = Completer<void>();
+  Future<List<PhonemeEvent>?> work = Future.value();
+
+  /// Read by the source between pieces: stop and give up.
+  bool cancelled = false;
+  bool clipGone = false;
+  int? turn;
 }
 
 /// What the session screen shows.
@@ -289,6 +318,11 @@ class ChatSessionController extends ChangeNotifier {
   bool _skip = false;
   bool _apologise = false;
   bool _disposed = false;
+  final _analyses = <_Analysis>[];
+
+  /// True from the start of an analysis until its work has really stopped (a timeout
+  /// or a cancel does not stop it at once), so at most one runs at a time.
+  bool _analysisBusy = false;
 
   /// What to show.
   ChatSessionState get state => _state;
@@ -310,6 +344,12 @@ class ChatSessionController extends ChangeNotifier {
 
   /// When the conversation finished.
   DateTime get endedAt => _endedAt ?? clock();
+
+  /// Completes when every answer's sound analysis is finished or given up (each
+  /// after at most [patternAnalysisLimit]). Await it before reading [turns] to
+  /// save them.
+  Future<void> get analysesDone =>
+      Future.wait([for (final a in _analyses.toList()) a.settled.future]);
 
   /// Completes when nothing is running any more (tests and [end]).
   Future<void> get idle => _work;
@@ -350,6 +390,7 @@ class ChatSessionController extends ChangeNotifier {
       return;
     }
     _interrupt();
+    _cancelAnalyses();
     _set(_state.copyWith(phase: ChatPhase.paused, partial: '', level: 0));
   }
 
@@ -373,6 +414,7 @@ class ChatSessionController extends ChangeNotifier {
   /// not answered is dropped.
   Future<void> end() async {
     _interrupt();
+    _cancelAnalyses();
     if (_turns.isNotEmpty &&
         _turns.last.role == ChatRole.partner &&
         _turns.last.text != scriptedClosingLine) {
@@ -383,7 +425,76 @@ class ChatSessionController extends ChangeNotifier {
   }
 
   /// Stops everything; nothing will be kept.
-  void abandon() => _interrupt();
+  void abandon() {
+    _interrupt();
+    _cancelAnalyses();
+  }
+
+  /// Starts finding the sounds in [clip]; null when detection is off or the last
+  /// answer's analysis is still running.
+  _Analysis? _startAnalysis(AudioClip clip) {
+    final source = patterns;
+    if (source == null || _analysisBusy) return null;
+    final analysis = _Analysis(clip);
+    _analysisBusy = true;
+    analysis.work =
+        Future.sync(
+            () => source.eventsFor(clip, isCancelled: () => analysis.cancelled),
+          ).then<List<PhonemeEvent>?>(
+            (events) => events,
+            onError: (Object e) {
+              debugPrint('Chat: sound analysis failed ($e).');
+              return null;
+            },
+          )
+          ..whenComplete(() => _analysisBusy = false).ignore();
+    return analysis;
+  }
+
+  /// Gives [analysis] the turn it belongs to; it ends when its work does or at the
+  /// limit. The clip goes then.
+  void _track(_Analysis analysis, int turn) {
+    analysis.turn = turn;
+    _analyses.add(analysis);
+    analysis.work
+        .timeout(
+          patternAnalysisLimit,
+          onTimeout: () {
+            analysis.cancelled = true;
+            return null;
+          },
+        )
+        .then((events) => _settle(analysis, events))
+        .ignore();
+  }
+
+  /// Ends [analysis]: keeps its [events] (if wanted) and deletes the clip.
+  Future<void> _settle(_Analysis analysis, List<PhonemeEvent>? events) async {
+    if (analysis.settled.isCompleted) return;
+    if (events != null && !analysis.cancelled && analysis.turn != null) {
+      final turn = analysis.turn!;
+      _turns[turn] = _turns[turn].withPhonemes(events);
+    }
+    analysis.cancelled = true;
+    _analyses.remove(analysis);
+    await _discardClip(analysis);
+    if (!analysis.settled.isCompleted) analysis.settled.complete();
+  }
+
+  Future<void> _discardClip(_Analysis analysis) async {
+    if (analysis.clipGone) return;
+    analysis.clipGone = true;
+    await recorder.discard(analysis.clip);
+  }
+
+  /// Stops every analysis now and deletes its clip; the answers stay, without
+  /// sounds.
+  void _cancelAnalyses() {
+    for (final analysis in _analyses.toList()) {
+      analysis.cancelled = true;
+      unawaited(_settle(analysis, null));
+    }
+  }
 
   void _finish() {
     _endedAt ??= clock();
@@ -552,7 +663,8 @@ class ChatSessionController extends ChangeNotifier {
     final subscriptions = <StreamSubscription<Object?>>[];
     Timer? countdown;
     AudioClip? clip;
-    Future<List<PhonemeEvent>?>? sounds;
+    _Analysis? analysis;
+    var handedOff = false;
     var recording = false;
     var finished = false;
     var live = false;
@@ -633,10 +745,8 @@ class ChatSessionController extends ChangeNotifier {
       _set(_state.copyWith(phase: ChatPhase.transcribing, level: 0));
       clip = await recorder.stop();
       recording = false;
-      // Started now, so the clip is needed no longer than recognition takes.
-      sounds = patterns
-          ?.eventsFor(clip)
-          .timeout(patternAnalysisLimit, onTimeout: () => null);
+      // Started now, beside recognition; the next question does not wait for it.
+      analysis = _startAnalysis(clip);
       if (run.stopped) return false;
       final segments = await recorder.speechSegments(clip);
       if (run.stopped) return false;
@@ -652,8 +762,6 @@ class ChatSessionController extends ChangeNotifier {
       }
       if (transcript == null || run.stopped) return false;
       finished = live;
-      final phonemes = sounds == null ? null : await run.unlessStopped(sounds);
-      if (run.stopped) return false;
 
       final text = transcript.text.trim();
       if (text.isEmpty) {
@@ -668,9 +776,12 @@ class ChatSessionController extends ChangeNotifier {
             duration: clip.duration,
             regions: transcript.regions,
             speech: segments,
-            phonemes: phonemes,
           ),
         );
+        if (analysis != null) {
+          _track(analysis, _turns.length - 1);
+          handedOff = true;
+        }
         _set(_state.copyWith(missed: 0, partial: text));
       }
       return true;
@@ -686,9 +797,15 @@ class ChatSessionController extends ChangeNotifier {
       if (!finished) session.cancel();
       // No audio is kept, whatever happened.
       if (recording) await recorder.cancel();
-      // An analysis still running when the clip goes (cancel, error) just fails.
-      sounds?.ignore();
-      if (clip != null) await recorder.discard(clip);
+      // Handed on, the clip goes when its analysis ends; otherwise now.
+      if (!handedOff) {
+        if (analysis != null) {
+          analysis.cancelled = true;
+          await _settle(analysis, null);
+        } else if (clip != null) {
+          await recorder.discard(clip);
+        }
+      }
     }
   }
 
@@ -697,6 +814,7 @@ class ChatSessionController extends ChangeNotifier {
     if (_disposed) return;
     _disposed = true;
     _interrupt();
+    _cancelAnalyses();
     // Free the models' memory once the last step has cleaned up.
     _work = _work.then((_) async {
       // Each model is let go of whatever happens to the other.

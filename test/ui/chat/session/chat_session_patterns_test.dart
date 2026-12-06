@@ -1,5 +1,6 @@
-// What happens to each answer's recording while its sounds are analysed: it is
-// kept only until analysis is done, and gone on every path.
+// What happens to each answer's recording while its sounds are analysed: the next
+// question does not wait, the clip is kept only until the analysis ends, and it is
+// gone on every path.
 import 'dart:async';
 import 'dart:io';
 
@@ -15,24 +16,33 @@ import 'package:speech_coach/ui/chat/session/chat_session_controller.dart';
 
 import 'session_fakes.dart';
 
-/// A recorder whose clips are real files in [folder].
+/// A recorder whose recordings are real files in [folder], written when recording
+/// starts (so cancelling mid-recording has a file to remove).
 class _FileRecorder extends LiveRecorder {
   _FileRecorder(this.folder);
 
   final Directory folder;
   var _n = 0;
+  File? _current;
+
+  @override
+  Future<void> start() async {
+    await super.start();
+    _current = File('${folder.path}/answer${_n++}.wav')
+      ..writeAsBytesSync(List.filled(64, 1));
+  }
 
   @override
   Future<AudioClip> stop() async {
     final clip = await super.stop();
-    final file = File('${folder.path}/answer${_n++}.wav')
-      ..writeAsBytesSync(List.filled(64, 1));
-    return clip.copyWith(path: file.path);
+    return clip.copyWith(path: _current!.path);
   }
 
   @override
   Future<void> cancel() async {
+    final recording = isRecording;
     await super.cancel();
+    if (recording && (_current?.existsSync() ?? false)) _current!.deleteSync();
   }
 
   @override
@@ -43,33 +53,36 @@ class _FileRecorder extends LiveRecorder {
   }
 }
 
-/// A source that answers when told, and notes whether the clip still existed.
+/// A source that answers when told, or throws.
 class _Source implements TurnPatternSource {
   final calls = <String>[];
   final answers = <Completer<List<PhonemeEvent>?>>[];
-  bool existedWhenAsked = false;
-  bool existedWhenAnswered = false;
+  final cancelledChecks = <bool Function()>[];
   bool answerAtOnce = true;
+  bool throwsNow = false;
+  bool failsLater = false;
 
   static const heard = [PhonemeEvent('b', 0, 60)];
 
   @override
-  Future<List<PhonemeEvent>?> eventsFor(AudioClip clip) {
+  Future<List<PhonemeEvent>?> eventsFor(
+    AudioClip clip, {
+    bool Function()? isCancelled,
+  }) {
     calls.add(clip.path);
-    existedWhenAsked = File(clip.path).existsSync();
-    if (answerAtOnce) {
-      existedWhenAnswered = File(clip.path).existsSync();
-      return Future.value(heard);
-    }
+    if (isCancelled != null) cancelledChecks.add(isCancelled);
+    if (throwsNow) throw StateError('source blew up');
+    if (failsLater) return Future.error(StateError('source failed'));
+    if (answerAtOnce) return Future.value(heard);
     final answer = Completer<List<PhonemeEvent>?>();
     answers.add(answer);
     return answer.future;
   }
 
-  void answer([List<PhonemeEvent>? events = heard]) {
-    existedWhenAnswered = File(calls.last).existsSync();
-    answers.last.complete(events);
-  }
+  void answer([int which = 0, List<PhonemeEvent>? events = heard]) =>
+      answers[which].complete(events);
+
+  bool get cancelled => cancelledChecks.last();
 }
 
 void main() {
@@ -85,7 +98,7 @@ void main() {
     _FileRecorder recorder,
     ListTranscriber transcriber,
   })
-  rig(FakeAsync async, _Source? source) {
+  rig(FakeAsync async, _Source? source, {int questions = 1}) {
     final guided = ScriptedConversationModel(['Where do we start?', 'Why?']);
     final recorder = _FileRecorder(folder);
     final transcriber = ListTranscriber();
@@ -98,7 +111,7 @@ void main() {
       mode: ChatMode.scripted,
       topicTitle: 'Release plans',
       persona: Persona.boardMember,
-      questions: 1,
+      questions: questions,
       autoFinishMs: 3000,
       clock: async.getClock(DateTime(2026, 12, 6)).now,
       patterns: source,
@@ -123,7 +136,7 @@ void main() {
     expect(controller.state.phase, ChatPhase.listening);
   }
 
-  void finishAnswer(
+  void answer(
     FakeAsync async,
     _FileRecorder recorder,
     ChatSessionController controller,
@@ -131,57 +144,76 @@ void main() {
     recorder.hear(1000);
     controller.finishAnswer();
     run(async);
+    run(async, micGuard);
   }
 
-  test(
-    'the sounds are found while the clip exists, then the clip is deleted',
-    () {
-      fakeAsync((async) {
-        final source = _Source();
-        final r = rig(async, source);
-        listen(async, r.controller);
-        finishAnswer(async, r.recorder, r.controller);
+  SessionTurn theAnswer(ChatSessionController c) =>
+      c.turns.firstWhere((t) => t.role == ChatRole.user);
 
-        expect(source.calls, hasLength(1));
-        expect(source.existedWhenAsked, isTrue);
-        expect(source.existedWhenAnswered, isTrue);
-        expect(left(), isEmpty);
-        final answer = r.controller.turns.firstWhere(
-          (t) => t.role == ChatRole.user,
-        );
-        expect(answer.phonemes, _Source.heard);
-        expect(r.controller.state.phase, ChatPhase.finished);
-      });
-    },
-  );
+  test('the sounds are found while the clip exists, then the clip goes', () {
+    fakeAsync((async) {
+      final source = _Source();
+      final r = rig(async, source);
+      listen(async, r.controller);
+      answer(async, r.recorder, r.controller);
+      expect(source.calls, hasLength(1));
+      expect(File(source.calls.single).existsSync(), isFalse);
+      expect(left(), isEmpty);
+      expect(r.controller.state.phase, ChatPhase.finished);
+      expect(theAnswer(r.controller).phonemes, _Source.heard);
+    });
+  });
 
   test('without a source nothing is analysed and the clip still goes', () {
     fakeAsync((async) {
       final r = rig(async, null);
       listen(async, r.controller);
-      finishAnswer(async, r.recorder, r.controller);
+      answer(async, r.recorder, r.controller);
       expect(left(), isEmpty);
-      expect(
-        r.controller.turns.firstWhere((t) => t.role == ChatRole.user).phonemes,
-        isNull,
-      );
+      expect(theAnswer(r.controller).phonemes, isNull);
     });
   });
 
-  test('a slow analysis holds the clip and the answer until it answers', () {
+  test(
+    'a slow analysis does not hold up the conversation, and holds the clip',
+    () {
+      fakeAsync((async) {
+        final source = _Source()..answerAtOnce = false;
+        final r = rig(async, source, questions: 2);
+        listen(async, r.controller);
+        answer(async, r.recorder, r.controller);
+        // The next question is already being listened to.
+        expect(r.controller.state.phase, ChatPhase.listening);
+        expect(r.controller.answers, 1);
+        expect(left(), hasLength(2)); // the first clip, and the new recording
+        source.answer();
+        run(async);
+        expect(left(), hasLength(1));
+        expect(theAnswer(r.controller).phonemes, _Source.heard);
+        r.controller.abandon();
+        run(async);
+        expect(left(), isEmpty);
+      });
+    },
+  );
+
+  test('analysesDone waits for the analyses, within the limit', () {
     fakeAsync((async) {
       final source = _Source()..answerAtOnce = false;
       final r = rig(async, source);
       listen(async, r.controller);
-      finishAnswer(async, r.recorder, r.controller);
-
-      expect(r.controller.state.phase, ChatPhase.transcribing);
+      answer(async, r.recorder, r.controller);
+      expect(r.controller.state.phase, ChatPhase.finished);
+      var done = false;
+      r.controller.analysesDone.then((_) => done = true);
+      run(async, const Duration(seconds: 5));
+      expect(done, isFalse);
       expect(left(), hasLength(1));
       source.answer();
       run(async);
-      expect(source.existedWhenAnswered, isTrue);
+      expect(done, isTrue);
       expect(left(), isEmpty);
-      expect(r.controller.state.phase, ChatPhase.finished);
+      expect(theAnswer(r.controller).phonemes, _Source.heard);
     });
   });
 
@@ -190,16 +222,34 @@ void main() {
       final source = _Source()..answerAtOnce = false;
       final r = rig(async, source);
       listen(async, r.controller);
-      finishAnswer(async, r.recorder, r.controller);
+      answer(async, r.recorder, r.controller);
       run(async, patternAnalysisLimit - const Duration(seconds: 1));
       expect(left(), hasLength(1));
       run(async, const Duration(seconds: 2));
       expect(left(), isEmpty);
-      final answer = r.controller.turns.firstWhere(
-        (t) => t.role == ChatRole.user,
-      );
-      expect(answer.phonemes, isNull);
-      expect(answer.text, 'we should start small');
+      expect(source.cancelled, isTrue);
+      expect(theAnswer(r.controller).phonemes, isNull);
+      expect(theAnswer(r.controller).text, 'we should start small');
+    });
+  });
+
+  test('a stuck analysis is not queued behind: the next answer skips it', () {
+    fakeAsync((async) {
+      final source = _Source()..answerAtOnce = false;
+      final r = rig(async, source, questions: 2);
+      listen(async, r.controller);
+      answer(async, r.recorder, r.controller);
+      // Past the limit: the first is given up, but its work has not stopped.
+      run(async, patternAnalysisLimit + const Duration(seconds: 1));
+      answer(async, r.recorder, r.controller);
+      expect(r.controller.state.phase, ChatPhase.finished);
+      expect(source.calls, hasLength(1));
+      expect(left(), isEmpty);
+      final answers = r.controller.turns.where((t) => t.role == ChatRole.user);
+      expect(answers.map((t) => t.phonemes), [null, null]);
+      // Once the work really ends, the next answer is analysed again.
+      source.answer();
+      run(async);
     });
   });
 
@@ -208,36 +258,109 @@ void main() {
       final source = _Source()..answerAtOnce = false;
       final r = rig(async, source);
       listen(async, r.controller);
-      finishAnswer(async, r.recorder, r.controller);
-      source.answer(null);
+      answer(async, r.recorder, r.controller);
+      source.answer(0, null);
       run(async);
       expect(left(), isEmpty);
-      expect(
-        r.controller.turns.firstWhere((t) => t.role == ChatRole.user).phonemes,
-        isNull,
-      );
+      expect(theAnswer(r.controller).phonemes, isNull);
     });
   });
 
-  test('on cancel (pause) the clip is deleted at once, not after the analysis', () {
+  test('a source that throws, now or later, cannot end the conversation', () {
+    for (final later in [false, true]) {
+      fakeAsync((async) {
+        final source = _Source()
+          ..throwsNow = !later
+          ..failsLater = later;
+        final r = rig(async, source);
+        listen(async, r.controller);
+        answer(async, r.recorder, r.controller);
+        expect(r.controller.state.phase, ChatPhase.finished);
+        expect(r.controller.state.error, isNull);
+        expect(left(), isEmpty);
+        expect(theAnswer(r.controller).text, 'we should start small');
+        expect(theAnswer(r.controller).phonemes, isNull);
+      });
+    }
+  });
+
+  test(
+    'pause after the transcript keeps the answer and deletes the clip now',
+    () {
+      fakeAsync((async) {
+        final source = _Source()..answerAtOnce = false;
+        final r = rig(async, source, questions: 2);
+        listen(async, r.controller);
+        answer(async, r.recorder, r.controller);
+        expect(left(), hasLength(2));
+        r.controller.pause();
+        run(async);
+        expect(left(), isEmpty);
+        expect(source.cancelled, isTrue);
+        expect(r.controller.answers, 1);
+        expect(theAnswer(r.controller).phonemes, isNull);
+        // The analysis answering later changes nothing.
+        source.answer();
+        run(async);
+        expect(theAnswer(r.controller).phonemes, isNull);
+        expect(left(), isEmpty);
+      });
+    },
+  );
+
+  test('end with a slow analysis keeps the finished answer', () {
+    fakeAsync((async) {
+      final source = _Source()..answerAtOnce = false;
+      final r = rig(async, source, questions: 2);
+      listen(async, r.controller);
+      answer(async, r.recorder, r.controller);
+      unawaited(r.controller.end());
+      run(async);
+      expect(r.controller.state.phase, ChatPhase.finished);
+      expect(r.controller.answers, 1);
+      expect(theAnswer(r.controller).text, 'we should start small');
+      expect(theAnswer(r.controller).phonemes, isNull);
+      expect(left(), isEmpty);
+      var settled = false;
+      r.controller.analysesDone.then((_) => settled = true);
+      run(async);
+      expect(settled, isTrue);
+    });
+  });
+
+  test('cancelling before the transcript deletes the clip at once', () {
     fakeAsync((async) {
       final source = _Source()..answerAtOnce = false;
       final r = rig(async, source);
       r.transcriber.gate = Completer<void>();
       listen(async, r.controller);
-      finishAnswer(async, r.recorder, r.controller);
-      expect(left(), hasLength(1));
+      answer(async, r.recorder, r.controller);
       expect(r.controller.state.phase, ChatPhase.transcribing);
-
+      expect(left(), hasLength(1));
       r.controller.pause();
       run(async);
       expect(left(), isEmpty);
-      expect(r.controller.state.phase, ChatPhase.paused);
-      // The analysis answering later changes nothing and leaves nothing behind.
+      expect(source.cancelled, isTrue);
+      expect(r.controller.answers, 0);
       source.answer();
       run(async);
       expect(left(), isEmpty);
+    });
+  });
+
+  test('an empty recognition deletes the clip and cancels the analysis', () {
+    fakeAsync((async) {
+      final source = _Source()..answerAtOnce = false;
+      final r = rig(async, source);
+      r.transcriber.texts = [''];
+      listen(async, r.controller);
+      answer(async, r.recorder, r.controller);
       expect(r.controller.answers, 0);
+      expect(source.cancelled, isTrue);
+      expect(left(), hasLength(1)); // only the new recording
+      r.controller.abandon();
+      run(async);
+      expect(left(), isEmpty);
     });
   });
 
@@ -247,46 +370,32 @@ void main() {
       final r = rig(async, source);
       r.transcriber.failing = true;
       listen(async, r.controller);
-      finishAnswer(async, r.recorder, r.controller);
-      run(async);
+      answer(async, r.recorder, r.controller);
       expect(r.controller.state.phase, ChatPhase.error);
       expect(left(), isEmpty);
+      expect(source.cancelled, isTrue);
     });
   });
 
   test('on dispose while analysing the clip is deleted', () {
     fakeAsync((async) {
       final source = _Source()..answerAtOnce = false;
-      final r = rig(async, source);
-      r.transcriber.gate = Completer<void>();
+      final r = rig(async, source, questions: 2);
       listen(async, r.controller);
-      finishAnswer(async, r.recorder, r.controller);
-      expect(left(), hasLength(1));
+      answer(async, r.recorder, r.controller);
       r.controller.dispose();
       run(async);
       expect(left(), isEmpty);
+      expect(source.cancelled, isTrue);
     });
   });
 
-  test('on end while analysing the clip is deleted and nothing is kept', () {
-    fakeAsync((async) {
-      final source = _Source()..answerAtOnce = false;
-      final r = rig(async, source);
-      r.transcriber.gate = Completer<void>();
-      listen(async, r.controller);
-      finishAnswer(async, r.recorder, r.controller);
-      unawaited(r.controller.end());
-      run(async);
-      expect(left(), isEmpty);
-      expect(r.controller.answers, 0);
-    });
-  });
-
-  test('on dispose while still recording nothing is left', () {
+  test('on dispose while still recording the recording is removed', () {
     fakeAsync((async) {
       final r = rig(async, _Source());
       listen(async, r.controller);
       r.recorder.hear(500);
+      expect(left(), hasLength(1));
       r.controller.dispose();
       run(async);
       expect(left(), isEmpty);

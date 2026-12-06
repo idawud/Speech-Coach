@@ -114,6 +114,29 @@ void main() {
       expect(found.map((r) => r.unit), ['b', 'd']);
     });
 
+    test('other languages sounds and stray tokens are no repeated sound', () {
+      for (final stray in [
+        'ɯ',
+        'ɵ',
+        'ä',
+        'ũ',
+        'õ',
+        'ja',
+        'ju',
+        '1',
+        '??',
+        'ʲ',
+      ]) {
+        expect(
+          findSoundRepetitions(_seq([stray, stray, stray, stray])),
+          isEmpty,
+          reason: stray,
+        );
+      }
+      // Nor do they count as syllables.
+      expect(countSyllables(_seq(['ɯ', 'ä', 'ũ', 'ə'])), 1);
+    });
+
     test('the model\'s special symbols never start a run', () {
       expect(findSoundRepetitions(_seq(['<unk>', '<unk>', '<unk>'])), isEmpty);
     });
