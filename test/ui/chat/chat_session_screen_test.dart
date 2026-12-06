@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:speech_coach/core/models/audio_clip.dart';
 import 'package:speech_coach/core/models/enums.dart';
 import 'package:speech_coach/core/providers.dart';
 import 'package:speech_coach/data/chat/chat_content.dart';
@@ -15,11 +16,23 @@ import 'package:speech_coach/data/chat/chat_providers.dart';
 import 'package:speech_coach/data/chat/chat_records.dart';
 import 'package:speech_coach/data/chat/chat_repository.dart';
 import 'package:speech_coach/data/coach/coach_store.dart';
+import 'package:speech_coach/data/chat/chat_settings.dart';
+import 'package:speech_coach/engine/chat/analysis/bands.dart'
+    show analysisVersion;
+import 'package:speech_coach/engine/chat/analysis/metrics.dart'
+    show FluencyFlags;
+import 'package:speech_coach/engine/chat/analysis/phoneme_events.dart';
+import 'package:speech_coach/engine/chat/analysis/speech_patterns.dart';
 import 'package:speech_coach/engine/chat/llm/conversation_model.dart';
+import 'package:speech_coach/engine/chat/patterns/turn_pattern_source.dart';
 import 'package:speech_coach/ui/chat/chat_routes.dart';
 import 'package:speech_coach/ui/chat/chat_session_screen.dart';
 import 'package:speech_coach/ui/chat/chat_ui_providers.dart';
+import 'package:speech_coach/ui/chat/patterns/pattern_providers.dart';
 import 'package:speech_coach/ui/chat/session/keep_screen_on.dart';
+
+import '../../data/chat/chat_samples.dart';
+
 import 'package:speech_coach/ui/theme/app_theme.dart';
 
 import 'chat_harness.dart';
@@ -48,6 +61,16 @@ class _FailingOnce extends InMemoryChatRepository {
   }
 }
 
+class _CountingSource implements TurnPatternSource {
+  int calls = 0;
+
+  @override
+  Future<List<PhonemeEvent>?> eventsFor(AudioClip clip) async {
+    calls++;
+    return const [PhonemeEvent('ə', 0, 100), PhonemeEvent('m', 100, 160)];
+  }
+}
+
 class _Rig {
   final recorder = LiveRecorder();
   final voice = GatedVoice();
@@ -57,6 +80,9 @@ class _Rig {
   final awake = <Object?>[];
   final clips = RecordingClips();
   ChatContentRepository content = InMemoryChatContentRepository(chatContent);
+  bool detection = false;
+  final source = _CountingSource();
+  final store = InMemoryCoachStore();
 
   Future<void> open(
     WidgetTester tester, {
@@ -87,7 +113,9 @@ class _Rig {
           speechTranscriberProvider.overrideWithValue(speech),
           conversationModelProvider.overrideWithValue(partner),
           chatRepositoryProvider.overrideWithValue(history),
-          chatStoreProvider.overrideWithValue(InMemoryCoachStore()),
+          chatStoreProvider.overrideWithValue(store),
+          speechPatternDetectionProvider.overrideWithValue(detection),
+          turnPatternSourceProvider.overrideWithValue(source),
           chatClipsProvider.overrideWithValue(clips),
         ],
         child: MaterialApp.router(
@@ -210,6 +238,65 @@ void main() {
     expect(saved.topicTitle, 'Rust');
     expect(saved.mode, ChatMode.scripted);
     expect(await rig.history.turns(saved.id!), hasLength(7));
+  });
+
+  testWidgets('with detection off no sounds are analysed or saved', (
+    tester,
+  ) async {
+    final rig = _Rig();
+    await rig.open(tester, questions: 1);
+    await rig.answer(tester);
+    expect(rig.source.calls, 0);
+    expect((await rig.history.sessions()).single.flagsJson, isNull);
+  });
+
+  testWidgets('with detection and the notes on, the findings are saved', (
+    tester,
+  ) async {
+    final rig = _Rig()..detection = true;
+    await rig.open(tester, questions: 2);
+    await rig.answer(tester);
+    await rig.answer(tester);
+    expect(rig.source.calls, 2);
+    final saved = (await rig.history.sessions()).single;
+    final flags = decodeFlags(saved.flagsJson)!;
+    expect(flags.syllables, 2);
+    expect(flags.acousticFillers, isNotNull);
+    expect(flags.shown, isFalse);
+    expect(saved.analysisVersion, analysisVersion);
+  });
+
+  testWidgets('earlier conversations decide whether the card is shown', (
+    tester,
+  ) async {
+    final rig = _Rig()..detection = true;
+    final earlier = FluencyFlags(
+      syllables: 400,
+      soundRepetitionsPer100Syll: 4,
+      shown: false,
+    );
+    await rig.history.saveSession(
+      sampleSession(flagsJson: encodeFlags(earlier)),
+      sampleTurns,
+    );
+    await rig.open(tester, questions: 1);
+    await rig.answer(tester);
+    // This conversation is short, so it cannot show the card whatever came before.
+    final newest = (await rig.history.sessions()).first;
+    expect(decodeFlags(newest.flagsJson)!.shown, isFalse);
+    expect(rig.source.calls, 1);
+  });
+
+  testWidgets('with the notes switched off nothing is analysed', (
+    tester,
+  ) async {
+    final rig = _Rig()..detection = true;
+    await ChatSettingsRepository(rig.store)
+        .save(const ChatSettings(fluencyNotes: false));
+    await rig.open(tester, questions: 1);
+    await rig.answer(tester);
+    expect(rig.source.calls, 0);
+    expect((await rig.history.sessions()).single.flagsJson, isNull);
   });
 
   testWidgets('a conversation that cannot be saved can be tried again', (

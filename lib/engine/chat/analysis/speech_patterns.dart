@@ -127,16 +127,28 @@ class AcousticFillers {
   final int missed;
 }
 
-/// A speech region of [fillerMinMs] to [fillerMaxMs] whose recognised text is empty
-/// or only vocal fillers and in which only [fillerPhonemes] were heard.
+/// A speech region that is an acoustic filler.
+class FillerRegion {
+  /// Creates the finding. [missed] is true when the recogniser wrote nothing for it.
+  const FillerRegion({required this.region, required this.missed});
+
+  /// Where it is in the recording.
+  final Segment region;
+
+  /// True when the recognised text was empty, false when it was a vocal filler.
+  final bool missed;
+}
+
+/// The speech regions of [fillerMinMs] to [fillerMaxMs] whose recognised text is
+/// empty or only vocal fillers and in which only [fillerPhonemes] were heard.
 ///
 /// [speech] are the voice detector's regions without padding.
-AcousticFillers findAcousticFillers({
+List<FillerRegion> findFillerRegions({
   required List<PhonemeEvent> events,
   required List<Segment> speech,
   required Transcript transcript,
 }) {
-  var confirmed = 0, missed = 0;
+  final found = <FillerRegion>[];
   for (final region in speech) {
     final from = region.start.inMilliseconds, to = region.end.inMilliseconds;
     if (to - from < fillerMinMs || to - from > fillerMaxMs) continue;
@@ -157,12 +169,29 @@ AcousticFillers findAcousticFillers({
       ].join(' '),
     );
     if (words.isEmpty) {
-      missed++;
+      found.add(FillerRegion(region: region, missed: true));
     } else if (words.every(vocalFillers.contains)) {
-      confirmed++;
+      found.add(FillerRegion(region: region, missed: false));
     }
   }
-  return AcousticFillers(confirmed: confirmed, missed: missed);
+  return found;
+}
+
+/// [findFillerRegions], counted.
+AcousticFillers findAcousticFillers({
+  required List<PhonemeEvent> events,
+  required List<Segment> speech,
+  required Transcript transcript,
+}) {
+  final regions = findFillerRegions(
+    events: events,
+    speech: speech,
+    transcript: transcript,
+  );
+  return AcousticFillers(
+    confirmed: regions.where((r) => !r.missed).length,
+    missed: regions.where((r) => r.missed).length,
+  );
 }
 
 /// What was found in one answer.

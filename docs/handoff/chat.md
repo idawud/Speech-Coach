@@ -5,6 +5,8 @@ Plan: `docs/chat-plan.md`. Phase 1 (T1-T5, merged) and Phase 2 (T6-T10, branch
 The Phase 1 sections below are as written then; where Phase 2 changed something, the
 Phase 2 sections are right.
 
+Phase 5 (speech patterns, behind a switch that is off): `docs/handoff/chat-phase5.md`.
+
 ## T1: navigation
 
 - Tabs are now Home, Practise, Progress, Coach, Chat (4), Dictionary (5).

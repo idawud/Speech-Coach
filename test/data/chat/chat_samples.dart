@@ -7,6 +7,8 @@ ChatSessionRecord sampleSession({
   DateTime? at,
   String title = 'Rewrite or refactor',
   String metricsJson = '{}',
+  String? flagsJson,
+  int analysisVersion = 1,
 }) {
   final start = at ?? DateTime(2026, 12, 1, 9);
   return ChatSessionRecord(
@@ -18,7 +20,8 @@ ChatSessionRecord sampleSession({
     mode: ChatMode.scripted,
     asrModelId: 'fake-asr',
     metricsJson: metricsJson,
-    analysisVersion: 1,
+    flagsJson: flagsJson,
+    analysisVersion: analysisVersion,
   );
 }
 
