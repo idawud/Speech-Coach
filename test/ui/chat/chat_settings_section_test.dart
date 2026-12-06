@@ -48,8 +48,33 @@ void main() {
     expect(find.text('3 s'), findsOneWidget);
     expect(find.text('5'), findsOneWidget);
     expect(
-      tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
+      tester
+          .widget<SwitchListTile>(find.byKey(const Key('chat-fluency-notes')))
+          .value,
       true,
+    );
+    // The AI opinion is off by default and says what it is.
+    expect(
+      tester
+          .widget<SwitchListTile>(find.byKey(const Key('chat-content-comment')))
+          .value,
+      false,
+    );
+    expect(find.textContaining('Off by default'), findsOneWidget);
+    expect(find.textContaining('shown once and not saved'), findsOneWidget);
+  });
+
+  testWidgets('the AI opinion switch is saved on its own', (tester) async {
+    final fakes = ChatFakes();
+    await pump(tester, fakes);
+    await tap(tester, find.byKey(const Key('chat-content-comment')));
+    final saved = await ChatSettingsRepository(fakes.store).load();
+    expect(saved.contentComment, isTrue);
+    expect(saved.fluencyNotes, isTrue);
+    await tap(tester, find.byKey(const Key('chat-content-comment')));
+    expect(
+      (await ChatSettingsRepository(fakes.store).load()).contentComment,
+      isFalse,
     );
   });
 
@@ -66,7 +91,7 @@ void main() {
     await tap(tester, find.text('Off').last);
     await tap(tester, find.byKey(const Key('chat-questions')));
     await tap(tester, find.text('8').last);
-    await tap(tester, find.byType(SwitchListTile));
+    await tap(tester, find.byKey(const Key('chat-fluency-notes')));
 
     expect(
       await ChatSettingsRepository(fakes.store).load(),
@@ -78,13 +103,15 @@ void main() {
 
   testWidgets('says when a setting cannot be saved', (tester) async {
     await pump(tester, ChatFakes()..store = _ReadOnlyStore());
-    await tap(tester, find.byType(SwitchListTile));
+    await tap(tester, find.byKey(const Key('chat-fluency-notes')));
     expect(
       find.text("The setting couldn't be saved. Please try again."),
       findsOneWidget,
     );
     expect(
-      tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
+      tester
+          .widget<SwitchListTile>(find.byKey(const Key('chat-fluency-notes')))
+          .value,
       true,
     );
   });

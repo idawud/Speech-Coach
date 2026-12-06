@@ -63,10 +63,81 @@ final RegExp _aimedAtUser = RegExp(
   caseSensitive: false,
 );
 
+/// Cyrillic and Greek letters that look like Latin ones, and what they look like.
+const Map<String, String> _lookalikes = {
+  'а': 'a',
+  'е': 'e',
+  'о': 'o',
+  'р': 'p',
+  'с': 'c',
+  'х': 'x',
+  'у': 'y',
+  'і': 'i',
+  'ј': 'j',
+  'ѕ': 's',
+  'к': 'k',
+  'м': 'm',
+  'н': 'h',
+  'т': 't',
+  'в': 'b',
+  'ԁ': 'd',
+  'ԛ': 'q',
+  'ɡ': 'g',
+  'А': 'A',
+  'В': 'B',
+  'Е': 'E',
+  'К': 'K',
+  'М': 'M',
+  'Н': 'H',
+  'О': 'O',
+  'Р': 'P',
+  'С': 'C',
+  'Т': 'T',
+  'Х': 'X',
+  'І': 'I',
+  'Ј': 'J',
+  'Ѕ': 'S',
+  'α': 'a',
+  'ε': 'e',
+  'ι': 'i',
+  'κ': 'k',
+  'ο': 'o',
+  'ρ': 'p',
+  'υ': 'u',
+  'ν': 'v',
+  'τ': 't',
+  'χ': 'x',
+  'γ': 'y',
+  'Α': 'A',
+  'Β': 'B',
+  'Ε': 'E',
+  'Ζ': 'Z',
+  'Η': 'H',
+  'Ι': 'I',
+  'Κ': 'K',
+  'Μ': 'M',
+  'Ν': 'N',
+  'Ο': 'O',
+  'Ρ': 'P',
+  'Τ': 'T',
+  'Υ': 'Y',
+  'Χ': 'X',
+};
+
+/// [text] with Cyrillic and Greek look-alike letters written as Latin ones, so that
+/// "аccent" (Cyrillic а) is still found by the word checks.
+String foldLookalikes(String text) {
+  final out = StringBuffer();
+  for (final c in text.split('')) {
+    out.write(_lookalikes[c] ?? c);
+  }
+  return out.toString();
+}
+
 /// Whether [text] talks about a speech or medical condition, or about how the user
 /// speaks or feels.
 bool mentionsDiagnosis(String text) {
-  final plain = text.replaceAll(_invisible, '');
+  final plain = foldLookalikes(text.replaceAll(_invisible, ''));
   return _bannedWords.hasMatch(plain) || _aimedAtUser.hasMatch(plain);
 }
 
@@ -107,20 +178,18 @@ List<String> sentencesOf(String text) {
   return merged;
 }
 
-/// [raw] as the partner should say it, or null when it cannot be used (nothing left
-/// after cleaning, or it mentions a speech or medical condition).
-///
-/// Removes `<think>` blocks, bracketed stage directions, markdown markers, emoji and
-/// a leading speaker label; keeps at most [maxReplySentences] sentences, stopping
-/// after the first question. When [probe] is given and no question is left, it is
-/// appended.
-String? cleanReply(String raw, {String? probe}) {
+/// The cleaned text of [raw]: no `<think>` blocks, stage directions, markdown, emoji
+/// or leading speaker label. With [partial] a bracket that is still open at the end is
+/// cut off too (the reply is still being written).
+String _clean(String raw, {bool partial = false}) {
   var text = raw
       .replaceAll(_invisible, '')
       .replaceAll(_thinkBlock, ' ')
       .replaceAll(_openThink, ' ')
       .replaceAll(_stray, ' ')
-      .replaceAll(_brackets, ' ')
+      .replaceAll(_brackets, ' ');
+  if (partial) text = text.replaceAll(_openBracket, ' ');
+  return text
       .replaceAll(_lineMarkers, '')
       .replaceAll(_inlineMarkers, '')
       .replaceAll(_emoji, '')
@@ -129,9 +198,49 @@ String? cleanReply(String raw, {String? probe}) {
       .replaceAll(RegExp(r'!{2,}'), '!')
       .replaceAll(RegExp(r'\s+'), ' ')
       .trim();
+}
+
+final RegExp _openBracket = RegExp(r'\[[^\]]*$|\([^)]*$|<[a-z/]*$');
+
+/// Whether [sentence] ends with a question mark.
+bool endsWithQuestion(String sentence) =>
+    _questionEnd.hasMatch(sentence.trim());
+
+/// Whether [text] ends a sentence for certain: not after an abbreviation ("Dr.") or
+/// a number ("3."), which may be followed by more of the same sentence.
+bool endsSentenceForSure(String text) =>
+    endsSentence(text) &&
+    !_abbreviation.hasMatch(text.trim()) &&
+    !_numberEnd.hasMatch(text.trim());
+
+final RegExp _numberEnd = RegExp(r'\d\.$');
+
+/// Whether [text] ends with the end of a sentence (. ! or ?).
+bool endsSentence(String text) => _terminalEnd.hasMatch(text.trim());
+
+/// [raw] as the partner should say it, or null when it cannot be used (nothing left
+/// after cleaning, or it mentions a speech or medical condition).
+///
+/// Removes `<think>` blocks, bracketed stage directions, markdown markers, emoji and
+/// a leading speaker label; keeps at most [maxReplySentences] sentences, stopping
+/// after the first question. When [probe] is given and no question is left, it is
+/// appended.
+String? cleanReply(String raw, {String? probe}) {
+  var text = _clean(raw);
   if (text.isEmpty || mentionsDiagnosis(text) || mostlyForeign(text)) {
     return null;
   }
+  final kept = _keep(text);
+  text = kept.join(' ');
+  if (!text.contains('?') && probe != null && probe.trim().isNotEmpty) {
+    text = '$text ${probe.trim()}';
+  }
+  return text;
+}
+
+/// The sentences of cleaned [text] that are kept: at most [maxReplySentences],
+/// stopping after the first question, without an unfinished last sentence.
+List<String> _keep(String text) {
   final kept = <String>[];
   for (final sentence in sentencesOf(text)) {
     if (kept.length == maxReplySentences) break;
@@ -146,9 +255,151 @@ String? cleanReply(String raw, {String? probe}) {
       kept[0] = '${kept.first}.';
     }
   }
-  text = kept.join(' ');
-  if (!text.contains('?') && probe != null && probe.trim().isNotEmpty) {
-    text = '$text ${probe.trim()}';
-  }
-  return text;
+  return kept;
 }
+
+/// Words and letters that must follow a sentence before it is let out: the checks
+/// look at a few words around a mention ("you ... accent"), and a sentence that has
+/// been spoken cannot be taken back.
+const int _lookaheadWords = 6;
+const int _lookaheadChars = 30;
+
+/// Lets a reply out one sentence at a time while it is still being written.
+///
+/// A sentence is released only when it is complete, and only after the text up to
+/// it and a few words beyond it have passed the same checks as [cleanReply] (no
+/// remark on the speaker's speech, accent, health or feelings; mostly Latin
+/// letters). It stops at the first question and at [maxReplySentences]. If a check
+/// fails later, nothing more is released; [finish] then supplies the prepared
+/// question, so the reply still ends with a question. Pure Dart.
+class ReplyStreamer {
+  final StringBuffer _raw = StringBuffer();
+  final List<String> _released = [];
+  bool _closed = false;
+  bool _failedCheck = false;
+
+  /// The sentences let out so far, in order.
+  List<String> get released => List.unmodifiable(_released);
+
+  /// Whether nothing more will be released (a question or the limit was reached, or a
+  /// check failed).
+  bool get isClosed => _closed;
+
+  /// Whether the text so far failed a check.
+  bool get failedCheck => _failedCheck;
+
+  /// Whether the text so far, as written, ends with a question.
+  bool get rawEndsWithQuestion => _rawQuestion.hasMatch(_raw.toString());
+
+  static final RegExp _rawQuestion = RegExp(r'\?["’”]*\s*$');
+
+  /// Takes the next piece of the reply; returns the sentences that may now be
+  /// spoken.
+  static final RegExp _unfinishedWord = RegExp(
+    r"[\p{L}\p{N}']+$",
+    unicode: true,
+  );
+
+  List<String> add(String delta) {
+    if (_closed) return const [];
+    _raw.write(delta);
+    final text = _clean(_raw.toString(), partial: true);
+    if (text.isEmpty) return const [];
+    // The word still being written is not checked: "accent" may become
+    // "accentuate". It is checked once it is complete.
+    final checked = _unfinishedWord.hasMatch(text)
+        ? text.replaceFirst(_unfinishedWord, '')
+        : text;
+    if (mentionsDiagnosis(checked) ||
+        mostlyForeign(checked) ||
+        sentencesOf(checked).any(mostlyForeign)) {
+      _failedCheck = true;
+      _closed = true;
+      return const [];
+    }
+    final sentences = sentencesOf(text);
+    final out = <String>[];
+    while (!_closed && _released.length < sentences.length) {
+      if (_released.length == maxReplySentences) {
+        _closed = true;
+        break;
+      }
+      final i = _released.length;
+      final sentence = sentences[i];
+      final question = _questionEnd.hasMatch(sentence);
+      final last = i == sentences.length - 1;
+      if (!question) {
+        // Not known to be complete until something follows it.
+        if (last) break;
+        final rest = sentences.sublist(i + 1);
+        final known = rest.any(_questionEnd.hasMatch);
+        if (!known && !_enough(rest.join(' '))) break;
+      }
+      _released.add(sentence);
+      out.add(sentence);
+      if (question || _released.length == maxReplySentences) _closed = true;
+    }
+    return out;
+  }
+
+  static bool _enough(String rest) =>
+      rest.length >= _lookaheadChars &&
+      rest.split(' ').length >= _lookaheadWords;
+
+  /// Called when the reply has ended (or failed, with [failed]); returns the rest of
+  /// the sentences to speak, which end with a question: [probe] is added when the
+  /// model's own did not survive.
+  ///
+  /// [usable] is whether the model's reply was fit as it was (nothing failed, it
+  /// had text and, with [probe] added, a question).
+  ({List<String> sentences, bool usable}) finish({
+    String? probe,
+    bool failed = false,
+  }) {
+    final out = <String>[];
+    var modelText = _released.isNotEmpty;
+    if (!_failedCheck && !failed) {
+      final text = _clean(_raw.toString());
+      if (text.isNotEmpty &&
+          !mentionsDiagnosis(text) &&
+          !mostlyForeign(text) &&
+          !sentencesOf(text).any(mostlyForeign)) {
+        final kept = _keep(text);
+        modelText = true;
+        if (kept.length >= _released.length &&
+            [for (var i = 0; i < _released.length; i++) kept[i]].join(' ') ==
+                _released.join(' ')) {
+          out.addAll(kept.skip(_released.length));
+        }
+      }
+    }
+    final all = [..._released, ...out];
+    final asks = all.any(_questionEnd.hasMatch);
+    var usable = !failed && !_failedCheck && modelText && asks;
+    if (!asks && probe != null && probe.trim().isNotEmpty) {
+      final extra = sentencesOf(probe);
+      out.addAll(extra);
+      usable =
+          !failed &&
+          !_failedCheck &&
+          modelText &&
+          extra.any(_questionEnd.hasMatch);
+    }
+    _released.addAll(out);
+    _closed = true;
+    return (sentences: out, usable: usable);
+  }
+}
+
+/// [raw] for a comment on the answers: no `<think>` blocks, markdown markers, emoji
+/// or invisible characters; line breaks and the numbering of the points stay.
+String cleanForComment(String raw) => raw
+    .replaceAll(_invisible, '')
+    .replaceAll(_thinkBlock, ' ')
+    .replaceAll(_openThink, ' ')
+    .replaceAll(_stray, ' ')
+    .replaceAll(_inlineMarkers, '')
+    .replaceAll(_emoji, '')
+    .replaceAll(RegExp(r'[ \t]+'), ' ')
+    .replaceAll(RegExp(r'\n\s*\n+'), '\n')
+    .trim();

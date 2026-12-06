@@ -27,6 +27,11 @@ abstract class ProgressBackup with _$ProgressBackup {
     @Default(<ReviewItem>[]) List<ReviewItem> reviewQueue,
     @Default(<LevelChange>[]) List<LevelChange> levelHistory,
     @Default(<PracticeSession>[]) List<PracticeSession> practiceSessions,
+
+    /// Saved Chat conversations (text and figures, never audio), written and read
+    /// by `lib/data/chat/chat_backup.dart`. Null in files from apps without Chat
+    /// backup; an older app ignores it. Added without a schema bump.
+    Map<String, dynamic>? chat,
   }) = _ProgressBackup;
 
   /// Decodes from JSON.

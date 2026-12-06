@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:speech_coach/core/models/segment.dart';
 import 'package:speech_coach/data/chat/chat_records.dart';
 import 'package:speech_coach/engine/chat/analysis/metrics.dart';
+import 'package:speech_coach/engine/chat/analysis/phoneme_events.dart';
 import 'package:speech_coach/engine/chat/asr/speech_transcriber.dart';
 import 'package:speech_coach/engine/chat/llm/conversation_model.dart';
 import 'package:speech_coach/engine/chat/models/chat_manifest.dart';
@@ -82,6 +83,46 @@ void main() {
     );
     expect(answer.vocalFillers, 1);
     expect(answer.openingLatencyMs, 1000);
+  });
+
+  test('keeps per-answer sound counts only when the sounds were analysed', () {
+    // "b" three times in a row inside 1.5 s, each short, then a lone filler region.
+    final events = [
+      for (var i = 0; i < 3; i++)
+        PhonemeEvent('b', 900 + i * 200, 960 + i * 200),
+      const PhonemeEvent('a', 1600, 1700),
+    ];
+    final analysed = [
+      _turns.first,
+      SessionTurn(
+        role: ChatRole.user,
+        text: 'um I recommend we wait',
+        offset: const Duration(seconds: 3),
+        duration: const Duration(seconds: 6),
+        regions: _turns.last.regions,
+        speech: _turns.last.speech,
+        phonemes: events,
+      ),
+    ];
+    (ChatSessionRecord, List<ChatTurnRecord>) build(List<SessionTurn> t) =>
+        buildSessionRecord(
+          topicId: null,
+          topicTitle: 't',
+          persona: Persona.boardMember,
+          mode: ChatMode.scripted,
+          llmModelId: null,
+          startedAt: DateTime(2026),
+          endedAt: DateTime(2026),
+          turns: t,
+        );
+    final found = decodeTurnPatterns(build(analysed).$2.last.metricsJson);
+    expect(found, isNotNull);
+    expect(found!.repeatedSounds, 1);
+    expect(decodeTurnPatterns(build(_turns).$2.last.metricsJson), isNull);
+    // The extra key does not disturb the answer's own figures.
+    TurnMetrics.fromJson(
+      jsonDecode(build(analysed).$2.last.metricsJson!) as Map<String, dynamic>,
+    );
   });
 
   test('an answer with no timed speech has no opening latency', () {

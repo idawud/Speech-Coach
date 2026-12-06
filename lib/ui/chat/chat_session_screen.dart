@@ -24,6 +24,7 @@ import 'session/device_providers.dart';
 import 'session/keep_screen_on.dart';
 import 'session/pause_card.dart';
 import 'session/session_registry.dart';
+import 'summary/answer_comment_section.dart';
 import 'summary/session_record.dart';
 
 /// Asked instead of a follow-up list when the user typed their own topic.
@@ -146,6 +147,7 @@ class _ChatSessionScreenState extends ConsumerState<ChatSessionScreen> {
     // Read now: the user may leave during the wait below, and the save must still
     // complete then.
     final repository = ref.read(chatRepositoryProvider);
+    final fresh = ref.read(freshChatSessionsProvider);
     setState(() {
       _saving = true;
       _saveFailed = false;
@@ -178,6 +180,9 @@ class _ChatSessionScreenState extends ConsumerState<ChatSessionScreen> {
       if (_wiped || !mounted || !(ModalRoute.of(context)?.isCurrent ?? false)) {
         return;
       }
+      // The summary may write its one-off comment on this conversation, only if it
+      // is opened now: never on a later visit from History.
+      fresh.add(id);
       context.pushReplacement(chatSummaryPath(id));
     } on Object catch (e) {
       debugPrint('Chat: saving failed ($e).');

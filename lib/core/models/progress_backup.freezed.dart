@@ -16,7 +16,10 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$ProgressBackup {
 
- int get schemaVersion; DateTime get exportedAt; UserProfile get profile; List<AttemptResult> get attempts; List<SoundStat> get soundStats; List<ReviewItem> get reviewQueue; List<LevelChange> get levelHistory; List<PracticeSession> get practiceSessions;
+ int get schemaVersion; DateTime get exportedAt; UserProfile get profile; List<AttemptResult> get attempts; List<SoundStat> get soundStats; List<ReviewItem> get reviewQueue; List<LevelChange> get levelHistory; List<PracticeSession> get practiceSessions;/// Saved Chat conversations (text and figures, never audio), written and read
+/// by `lib/data/chat/chat_backup.dart`. Null in files from apps without Chat
+/// backup; an older app ignores it. Added without a schema bump.
+ Map<String, dynamic>? get chat;
 /// Create a copy of ProgressBackup
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -30,20 +33,20 @@ $ProgressBackupCopyWith<ProgressBackup> get copyWith => _$ProgressBackupCopyWith
 @override
 bool operator ==(Object other) {
   final _this = this as ProgressBackup;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ProgressBackup&&(identical(other.schemaVersion, _this.schemaVersion) || other.schemaVersion == _this.schemaVersion)&&(identical(other.exportedAt, _this.exportedAt) || other.exportedAt == _this.exportedAt)&&(identical(other.profile, _this.profile) || other.profile == _this.profile)&&const DeepCollectionEquality().equals(other.attempts, _this.attempts)&&const DeepCollectionEquality().equals(other.soundStats, _this.soundStats)&&const DeepCollectionEquality().equals(other.reviewQueue, _this.reviewQueue)&&const DeepCollectionEquality().equals(other.levelHistory, _this.levelHistory)&&const DeepCollectionEquality().equals(other.practiceSessions, _this.practiceSessions));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ProgressBackup&&(identical(other.schemaVersion, _this.schemaVersion) || other.schemaVersion == _this.schemaVersion)&&(identical(other.exportedAt, _this.exportedAt) || other.exportedAt == _this.exportedAt)&&(identical(other.profile, _this.profile) || other.profile == _this.profile)&&const DeepCollectionEquality().equals(other.attempts, _this.attempts)&&const DeepCollectionEquality().equals(other.soundStats, _this.soundStats)&&const DeepCollectionEquality().equals(other.reviewQueue, _this.reviewQueue)&&const DeepCollectionEquality().equals(other.levelHistory, _this.levelHistory)&&const DeepCollectionEquality().equals(other.practiceSessions, _this.practiceSessions)&&const DeepCollectionEquality().equals(other.chat, _this.chat));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as ProgressBackup;
-  return Object.hash(runtimeType,_this.schemaVersion,_this.exportedAt,_this.profile,const DeepCollectionEquality().hash(_this.attempts),const DeepCollectionEquality().hash(_this.soundStats),const DeepCollectionEquality().hash(_this.reviewQueue),const DeepCollectionEquality().hash(_this.levelHistory),const DeepCollectionEquality().hash(_this.practiceSessions));
+  return Object.hash(runtimeType,_this.schemaVersion,_this.exportedAt,_this.profile,const DeepCollectionEquality().hash(_this.attempts),const DeepCollectionEquality().hash(_this.soundStats),const DeepCollectionEquality().hash(_this.reviewQueue),const DeepCollectionEquality().hash(_this.levelHistory),const DeepCollectionEquality().hash(_this.practiceSessions),const DeepCollectionEquality().hash(_this.chat));
 }
 
 @override
 String toString() {
   final _this = this as ProgressBackup;
-  return 'ProgressBackup(schemaVersion: ${_this.schemaVersion}, exportedAt: ${_this.exportedAt}, profile: ${_this.profile}, attempts: ${_this.attempts}, soundStats: ${_this.soundStats}, reviewQueue: ${_this.reviewQueue}, levelHistory: ${_this.levelHistory}, practiceSessions: ${_this.practiceSessions})';
+  return 'ProgressBackup(schemaVersion: ${_this.schemaVersion}, exportedAt: ${_this.exportedAt}, profile: ${_this.profile}, attempts: ${_this.attempts}, soundStats: ${_this.soundStats}, reviewQueue: ${_this.reviewQueue}, levelHistory: ${_this.levelHistory}, practiceSessions: ${_this.practiceSessions}, chat: ${_this.chat})';
 }
 
 
@@ -54,7 +57,7 @@ abstract mixin class $ProgressBackupCopyWith<$Res>  {
   factory $ProgressBackupCopyWith(ProgressBackup value, $Res Function(ProgressBackup) _then) = _$ProgressBackupCopyWithImpl;
 @useResult
 $Res call({
- int schemaVersion, DateTime exportedAt, UserProfile profile, List<AttemptResult> attempts, List<SoundStat> soundStats, List<ReviewItem> reviewQueue, List<LevelChange> levelHistory, List<PracticeSession> practiceSessions
+ int schemaVersion, DateTime exportedAt, UserProfile profile, List<AttemptResult> attempts, List<SoundStat> soundStats, List<ReviewItem> reviewQueue, List<LevelChange> levelHistory, List<PracticeSession> practiceSessions, Map<String, dynamic>? chat
 });
 
 
@@ -71,7 +74,7 @@ class _$ProgressBackupCopyWithImpl<$Res>
 
 /// Create a copy of ProgressBackup
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? schemaVersion = null,Object? exportedAt = null,Object? profile = null,Object? attempts = null,Object? soundStats = null,Object? reviewQueue = null,Object? levelHistory = null,Object? practiceSessions = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? schemaVersion = null,Object? exportedAt = null,Object? profile = null,Object? attempts = null,Object? soundStats = null,Object? reviewQueue = null,Object? levelHistory = null,Object? practiceSessions = null,Object? chat = freezed,}) {
   return _then(ProgressBackup(
 schemaVersion: null == schemaVersion ? _self.schemaVersion : schemaVersion // ignore: cast_nullable_to_non_nullable
 as int,exportedAt: null == exportedAt ? _self.exportedAt : exportedAt // ignore: cast_nullable_to_non_nullable
@@ -81,7 +84,8 @@ as List<AttemptResult>,soundStats: null == soundStats ? _self.soundStats : sound
 as List<SoundStat>,reviewQueue: null == reviewQueue ? _self.reviewQueue : reviewQueue // ignore: cast_nullable_to_non_nullable
 as List<ReviewItem>,levelHistory: null == levelHistory ? _self.levelHistory : levelHistory // ignore: cast_nullable_to_non_nullable
 as List<LevelChange>,practiceSessions: null == practiceSessions ? _self.practiceSessions : practiceSessions // ignore: cast_nullable_to_non_nullable
-as List<PracticeSession>,
+as List<PracticeSession>,chat: freezed == chat ? _self.chat : chat // ignore: cast_nullable_to_non_nullable
+as Map<String, dynamic>?,
   ));
 }
 /// Create a copy of ProgressBackup
@@ -175,10 +179,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int schemaVersion,  DateTime exportedAt,  UserProfile profile,  List<AttemptResult> attempts,  List<SoundStat> soundStats,  List<ReviewItem> reviewQueue,  List<LevelChange> levelHistory,  List<PracticeSession> practiceSessions)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int schemaVersion,  DateTime exportedAt,  UserProfile profile,  List<AttemptResult> attempts,  List<SoundStat> soundStats,  List<ReviewItem> reviewQueue,  List<LevelChange> levelHistory,  List<PracticeSession> practiceSessions,  Map<String, dynamic>? chat)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ProgressBackup() when $default != null:
-return $default(_that.schemaVersion,_that.exportedAt,_that.profile,_that.attempts,_that.soundStats,_that.reviewQueue,_that.levelHistory,_that.practiceSessions);case _:
+return $default(_that.schemaVersion,_that.exportedAt,_that.profile,_that.attempts,_that.soundStats,_that.reviewQueue,_that.levelHistory,_that.practiceSessions,_that.chat);case _:
   return orElse();
 
 }
@@ -196,10 +200,10 @@ return $default(_that.schemaVersion,_that.exportedAt,_that.profile,_that.attempt
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int schemaVersion,  DateTime exportedAt,  UserProfile profile,  List<AttemptResult> attempts,  List<SoundStat> soundStats,  List<ReviewItem> reviewQueue,  List<LevelChange> levelHistory,  List<PracticeSession> practiceSessions)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int schemaVersion,  DateTime exportedAt,  UserProfile profile,  List<AttemptResult> attempts,  List<SoundStat> soundStats,  List<ReviewItem> reviewQueue,  List<LevelChange> levelHistory,  List<PracticeSession> practiceSessions,  Map<String, dynamic>? chat)  $default,) {final _that = this;
 switch (_that) {
 case _ProgressBackup():
-return $default(_that.schemaVersion,_that.exportedAt,_that.profile,_that.attempts,_that.soundStats,_that.reviewQueue,_that.levelHistory,_that.practiceSessions);case _:
+return $default(_that.schemaVersion,_that.exportedAt,_that.profile,_that.attempts,_that.soundStats,_that.reviewQueue,_that.levelHistory,_that.practiceSessions,_that.chat);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -216,10 +220,10 @@ return $default(_that.schemaVersion,_that.exportedAt,_that.profile,_that.attempt
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int schemaVersion,  DateTime exportedAt,  UserProfile profile,  List<AttemptResult> attempts,  List<SoundStat> soundStats,  List<ReviewItem> reviewQueue,  List<LevelChange> levelHistory,  List<PracticeSession> practiceSessions)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int schemaVersion,  DateTime exportedAt,  UserProfile profile,  List<AttemptResult> attempts,  List<SoundStat> soundStats,  List<ReviewItem> reviewQueue,  List<LevelChange> levelHistory,  List<PracticeSession> practiceSessions,  Map<String, dynamic>? chat)?  $default,) {final _that = this;
 switch (_that) {
 case _ProgressBackup() when $default != null:
-return $default(_that.schemaVersion,_that.exportedAt,_that.profile,_that.attempts,_that.soundStats,_that.reviewQueue,_that.levelHistory,_that.practiceSessions);case _:
+return $default(_that.schemaVersion,_that.exportedAt,_that.profile,_that.attempts,_that.soundStats,_that.reviewQueue,_that.levelHistory,_that.practiceSessions,_that.chat);case _:
   return null;
 
 }
@@ -231,7 +235,7 @@ return $default(_that.schemaVersion,_that.exportedAt,_that.profile,_that.attempt
 @JsonSerializable()
 
 class _ProgressBackup implements ProgressBackup {
-  const _ProgressBackup({this.schemaVersion = ProgressBackup.currentSchemaVersion, required this.exportedAt, required this.profile,  List<AttemptResult> attempts = const <AttemptResult>[],  List<SoundStat> soundStats = const <SoundStat>[],  List<ReviewItem> reviewQueue = const <ReviewItem>[],  List<LevelChange> levelHistory = const <LevelChange>[],  List<PracticeSession> practiceSessions = const <PracticeSession>[]}): _attempts = attempts,_soundStats = soundStats,_reviewQueue = reviewQueue,_levelHistory = levelHistory,_practiceSessions = practiceSessions;
+  const _ProgressBackup({this.schemaVersion = ProgressBackup.currentSchemaVersion, required this.exportedAt, required this.profile,  List<AttemptResult> attempts = const <AttemptResult>[],  List<SoundStat> soundStats = const <SoundStat>[],  List<ReviewItem> reviewQueue = const <ReviewItem>[],  List<LevelChange> levelHistory = const <LevelChange>[],  List<PracticeSession> practiceSessions = const <PracticeSession>[],  Map<String, dynamic>? chat}): _attempts = attempts,_soundStats = soundStats,_reviewQueue = reviewQueue,_levelHistory = levelHistory,_practiceSessions = practiceSessions,_chat = chat;
   factory _ProgressBackup.fromJson(Map<String, dynamic> json) => _$ProgressBackupFromJson(json);
 
 @override@JsonKey() final  int schemaVersion;
@@ -272,6 +276,21 @@ class _ProgressBackup implements ProgressBackup {
   return EqualUnmodifiableListView(_practiceSessions);
 }
 
+/// Saved Chat conversations (text and figures, never audio), written and read
+/// by `lib/data/chat/chat_backup.dart`. Null in files from apps without Chat
+/// backup; an older app ignores it. Added without a schema bump.
+ final  Map<String, dynamic>? _chat;
+/// Saved Chat conversations (text and figures, never audio), written and read
+/// by `lib/data/chat/chat_backup.dart`. Null in files from apps without Chat
+/// backup; an older app ignores it. Added without a schema bump.
+@override Map<String, dynamic>? get chat {
+  final value = _chat;
+  if (value == null) return null;
+  if (_chat is EqualUnmodifiableMapView) return _chat;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableMapView(value);
+}
+
 
 /// Create a copy of ProgressBackup
 /// with the given fields replaced by the non-null parameter values.
@@ -286,18 +305,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ProgressBackup&&(identical(other.schemaVersion, schemaVersion) || other.schemaVersion == schemaVersion)&&(identical(other.exportedAt, exportedAt) || other.exportedAt == exportedAt)&&(identical(other.profile, profile) || other.profile == profile)&&const DeepCollectionEquality().equals(other.attempts, _attempts)&&const DeepCollectionEquality().equals(other.soundStats, _soundStats)&&const DeepCollectionEquality().equals(other.reviewQueue, _reviewQueue)&&const DeepCollectionEquality().equals(other.levelHistory, _levelHistory)&&const DeepCollectionEquality().equals(other.practiceSessions, _practiceSessions));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ProgressBackup&&(identical(other.schemaVersion, schemaVersion) || other.schemaVersion == schemaVersion)&&(identical(other.exportedAt, exportedAt) || other.exportedAt == exportedAt)&&(identical(other.profile, profile) || other.profile == profile)&&const DeepCollectionEquality().equals(other.attempts, _attempts)&&const DeepCollectionEquality().equals(other.soundStats, _soundStats)&&const DeepCollectionEquality().equals(other.reviewQueue, _reviewQueue)&&const DeepCollectionEquality().equals(other.levelHistory, _levelHistory)&&const DeepCollectionEquality().equals(other.practiceSessions, _practiceSessions)&&const DeepCollectionEquality().equals(other.chat, _chat));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,schemaVersion,exportedAt,profile,const DeepCollectionEquality().hash(_attempts),const DeepCollectionEquality().hash(_soundStats),const DeepCollectionEquality().hash(_reviewQueue),const DeepCollectionEquality().hash(_levelHistory),const DeepCollectionEquality().hash(_practiceSessions));
+    return Object.hash(runtimeType,schemaVersion,exportedAt,profile,const DeepCollectionEquality().hash(_attempts),const DeepCollectionEquality().hash(_soundStats),const DeepCollectionEquality().hash(_reviewQueue),const DeepCollectionEquality().hash(_levelHistory),const DeepCollectionEquality().hash(_practiceSessions),const DeepCollectionEquality().hash(_chat));
 }
 
 @override
 String toString() {
-    return 'ProgressBackup(schemaVersion: $schemaVersion, exportedAt: $exportedAt, profile: $profile, attempts: $attempts, soundStats: $soundStats, reviewQueue: $reviewQueue, levelHistory: $levelHistory, practiceSessions: $practiceSessions)';
+    return 'ProgressBackup(schemaVersion: $schemaVersion, exportedAt: $exportedAt, profile: $profile, attempts: $attempts, soundStats: $soundStats, reviewQueue: $reviewQueue, levelHistory: $levelHistory, practiceSessions: $practiceSessions, chat: $chat)';
 }
 
 
@@ -308,7 +327,7 @@ abstract mixin class _$ProgressBackupCopyWith<$Res> implements $ProgressBackupCo
   factory _$ProgressBackupCopyWith(_ProgressBackup value, $Res Function(_ProgressBackup) _then) = __$ProgressBackupCopyWithImpl;
 @override @useResult
 $Res call({
- int schemaVersion, DateTime exportedAt, UserProfile profile, List<AttemptResult> attempts, List<SoundStat> soundStats, List<ReviewItem> reviewQueue, List<LevelChange> levelHistory, List<PracticeSession> practiceSessions
+ int schemaVersion, DateTime exportedAt, UserProfile profile, List<AttemptResult> attempts, List<SoundStat> soundStats, List<ReviewItem> reviewQueue, List<LevelChange> levelHistory, List<PracticeSession> practiceSessions, Map<String, dynamic>? chat
 });
 
 
@@ -325,7 +344,7 @@ class __$ProgressBackupCopyWithImpl<$Res>
 
 /// Create a copy of ProgressBackup
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? schemaVersion = null,Object? exportedAt = null,Object? profile = null,Object? attempts = null,Object? soundStats = null,Object? reviewQueue = null,Object? levelHistory = null,Object? practiceSessions = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? schemaVersion = null,Object? exportedAt = null,Object? profile = null,Object? attempts = null,Object? soundStats = null,Object? reviewQueue = null,Object? levelHistory = null,Object? practiceSessions = null,Object? chat = freezed,}) {
   return _then(_ProgressBackup(
 schemaVersion: null == schemaVersion ? _self.schemaVersion : schemaVersion // ignore: cast_nullable_to_non_nullable
 as int,exportedAt: null == exportedAt ? _self.exportedAt : exportedAt // ignore: cast_nullable_to_non_nullable
@@ -335,7 +354,8 @@ as List<AttemptResult>,soundStats: null == soundStats ? _self._soundStats : soun
 as List<SoundStat>,reviewQueue: null == reviewQueue ? _self._reviewQueue : reviewQueue // ignore: cast_nullable_to_non_nullable
 as List<ReviewItem>,levelHistory: null == levelHistory ? _self._levelHistory : levelHistory // ignore: cast_nullable_to_non_nullable
 as List<LevelChange>,practiceSessions: null == practiceSessions ? _self._practiceSessions : practiceSessions // ignore: cast_nullable_to_non_nullable
-as List<PracticeSession>,
+as List<PracticeSession>,chat: freezed == chat ? _self._chat : chat // ignore: cast_nullable_to_non_nullable
+as Map<String, dynamic>?,
   ));
 }
 

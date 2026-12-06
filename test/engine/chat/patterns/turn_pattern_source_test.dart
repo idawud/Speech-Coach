@@ -126,6 +126,50 @@ void main() {
     expect(recognizer.asked, isFalse);
   });
 
+  group('tier when nothing is loaded', () {
+    test('uses the preferred full tier when it is on the phone', () async {
+      final recognizer = _NoBenchmark(fullAvailable: true);
+      await PhonemeEventSource(
+        recognizer,
+        preferredTier: () async => ModelTier.full,
+      ).eventsFor(_short);
+      expect(recognizer.loadedTier, ModelTier.full);
+      expect(recognizer.asked, isFalse, reason: 'no benchmark');
+    });
+
+    test(
+      'falls back to light when the full model is not on the phone',
+      () async {
+        final recognizer = _NoBenchmark();
+        await PhonemeEventSource(
+          recognizer,
+          preferredTier: () async => ModelTier.full,
+        ).eventsFor(_short);
+        expect(recognizer.loadedTier, ModelTier.light);
+      },
+    );
+
+    test('falls back to light when the choice fails', () async {
+      final recognizer = _NoBenchmark(fullAvailable: true);
+      final events = await PhonemeEventSource(
+        recognizer,
+        preferredTier: () async => throw StateError('no profile'),
+      ).eventsFor(_short);
+      expect(events, isNotNull);
+      expect(recognizer.loadedTier, ModelTier.light);
+    });
+
+    test('a loaded tier is kept, so only one is ever loaded', () async {
+      final recognizer = _NoBenchmark(fullAvailable: true);
+      await recognizer.load(ModelTier.light);
+      await PhonemeEventSource(
+        recognizer,
+        preferredTier: () async => ModelTier.full,
+      ).eventsFor(_short);
+      expect(recognizer.loadedTier, ModelTier.light);
+    });
+  });
+
   test('a failure is no result, not an error', () async {
     final source = PhonemeEventSource(_Failing());
     expect(await source.eventsFor(_short), isNull);

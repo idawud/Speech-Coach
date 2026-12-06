@@ -101,9 +101,28 @@ class ChatSettingsSection extends ConsumerWidget {
                 : null,
           ),
         ),
+        SwitchListTile(
+          key: const Key('chat-content-comment'),
+          secondary: const Icon(Icons.smart_toy_outlined),
+          title: const Text('AI opinion on your answers'),
+          subtitle: const Text(
+            'Off by default. After a conversation with the conversation model, a '
+            'short comment on what you said, from the transcript alone. It is '
+            'made on this phone, shown once and not saved, and may be wrong.',
+          ),
+          value: settings.contentComment,
+          onChanged: ready
+              ? (v) => saveChatSettings(
+                  context,
+                  ref,
+                  (s) => s.copyWith(contentComment: v),
+                )
+              : null,
+        ),
         // Hidden until the owner has validated the detection (spike S4).
         if (ref.watch(speechPatternDetectionProvider)) ...[
           SwitchListTile(
+            key: const Key('chat-fluency-notes'),
             secondary: const Icon(Icons.graphic_eq),
             title: const Text('Speech-pattern notes'),
             subtitle: const Text(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/providers.dart';
+import 'ui/chat/chat_ui_providers.dart';
 import 'ui/dictionary/dictionary_providers.dart';
 import 'ui/dictionary/word_of_day/word_of_day_scheduler.dart';
 import 'ui/settings/reminder_scheduler.dart';
@@ -61,6 +62,8 @@ class _ReadyApp extends ConsumerWidget {
     ref.listen(reminderRestoreProvider, (_, _) {});
     // Top up the coming word-of-the-day notifications, also once per launch.
     ref.listen(wordOfDayRestoreProvider, (_, _) {});
+    // Empty Chat's own clip folder once per launch (a crash may have left clips).
+    ref.listen(chatClipsStartupProvider, (_, _) {});
     // A tapped notification carries the app path to open.
     ref.listen(notificationTapsProvider, (_, next) {
       final path = next.value;

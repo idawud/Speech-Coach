@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -5,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/contracts/navigation.dart';
 import '../../core/models/models.dart';
 import '../../core/providers.dart';
+import '../../data/chat/chat_backup.dart';
 import '../../data/chat/chat_providers.dart';
 import '../chat/chat_settings_section.dart';
 import '../chat/chat_ui_providers.dart' show chatClipsProvider;
@@ -183,14 +186,19 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
   }
 
   Future<void> _export() => _run(() async {
-    final name = await _saveProgress();
+    final name = await _saveProgress(includeChat: true);
     if (name != null) _say('Progress saved as $name.');
   });
 
   /// Lets the user save the progress file; its name, or null when cancelled or failed.
-  Future<String?> _saveProgress() async {
+  /// [includeChat] adds the saved conversations (text only); the feedback email
+  /// does not, as it is meant to carry progress, not what the user said.
+  Future<String?> _saveProgress({bool includeChat = false}) async {
     try {
-      final json = await ref.read(progressRepositoryProvider).exportJson();
+      var json = await ref.read(progressRepositoryProvider).exportJson();
+      if (includeChat) {
+        json = await ChatBackup.addTo(json, ref.read(chatRepositoryProvider));
+      }
       final name = backupFileName(ref.read(clockProvider)());
       final saved = await ref.read(backupFilesProvider).save(name, json);
       return saved ? name : null;
@@ -227,7 +235,8 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
       title: 'Import progress?',
       body:
           'This replaces all your current progress and settings with the '
-          'backup file.',
+          'backup file. It also replaces your saved conversations and stops '
+          'a conversation that is open.',
       action: 'Choose file',
     );
     if (!ok) return;
@@ -236,7 +245,7 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
         final json = await ref.read(backupFilesProvider).pick();
         if (json == null) return;
         final repo = ref.read(progressRepositoryProvider);
-        await repo.importJson(json);
+        await _importAll(json);
         final minutes = (await repo.profile()).reminderMinutes;
         final scheduler = ref.read(reminderSchedulerProvider);
         if (minutes == null) {
@@ -251,6 +260,56 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
         _say("The backup couldn't be imported. Please try again.");
       }
     });
+  }
+
+  /// Imports progress and, when the file has them, conversations. The file is
+  /// checked first; if the progress import then fails, the conversations are put
+  /// back, so a failed import changes nothing.
+  Future<void> _importAll(String json) async {
+    final repo = ref.read(progressRepositoryProvider);
+    // Check the whole file first, with the progress repository's own rules, so a
+    // rejected file stops nothing and changes nothing.
+    final chat = ChatBackup.parse(json); // throws FormatException when wrong
+    _checkProgressPart(json);
+    if (chat == null) {
+      await repo.importJson(json);
+      return;
+    }
+    // An open conversation stops first, as for Delete all.
+    await ref.read(chatSessionRegistryProvider).stopAll();
+    final chatRepo = ref.read(chatRepositoryProvider);
+    final previous = await ChatBackup.apply(chat, chatRepo);
+    try {
+      await repo.importJson(json);
+    } catch (_) {
+      try {
+        await chatRepo.replaceAll(previous ?? const []);
+      } on Object catch (e) {
+        debugPrint('Import: conversations not put back ($e).');
+      }
+      rethrow;
+    }
+  }
+
+  /// The checks `importJson` makes before writing (a JSON object that decodes as a
+  /// backup, with a supported schema version), so they can come first.
+  static void _checkProgressPart(String json) {
+    final Object? decoded = jsonDecode(json);
+    if (decoded is! Map<String, dynamic>) {
+      throw const FormatException('Backup must be a JSON object');
+    }
+    final ProgressBackup backup;
+    try {
+      backup = ProgressBackup.fromJson(decoded);
+    } catch (e) {
+      throw FormatException('Invalid backup: $e');
+    }
+    if (backup.schemaVersion < 1 ||
+        backup.schemaVersion > ProgressBackup.currentSchemaVersion) {
+      throw FormatException(
+        'Unsupported backup schema ${backup.schemaVersion}',
+      );
+    }
   }
 
   Future<void> _deleteAll() async {

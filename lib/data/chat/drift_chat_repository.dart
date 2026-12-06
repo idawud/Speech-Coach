@@ -53,43 +53,62 @@ class DriftChatRepository implements ChatRepository {
     ChatSessionRecord record,
     List<ChatTurnRecord> turns,
   ) async {
-    final id = await _db.transaction(() async {
-      final id = await _db
-          .into(_db.chatSessions)
-          .insert(
-            ChatSessionsCompanion.insert(
-              startedAt: record.startedAt,
-              endedAt: record.endedAt,
-              topicId: Value(record.topicId),
-              topicTitle: record.topicTitle,
-              persona: record.persona,
-              mode: record.mode,
-              llmModelId: Value(record.llmModelId),
-              asrModelId: record.asrModelId,
-              metricsJson: record.metricsJson,
-              flagsJson: Value(record.flagsJson),
-              analysisVersion: record.analysisVersion,
-            ),
-          );
-      await _db.batch((batch) {
-        batch.insertAll(_db.chatTurns, [
-          for (final (i, turn) in turns.indexed)
-            ChatTurnsCompanion.insert(
-              sessionId: id,
-              idx: i,
-              role: turn.role,
-              body: turn.body,
-              offsetMs: turn.offsetMs,
-              durationMs: turn.durationMs,
-              regionsJson: Value(turn.regionsJson),
-              metricsJson: Value(turn.metricsJson),
-            ),
-        ]);
-      });
-      return id;
-    });
+    final id = await _db.transaction(() => _insert(record, turns));
     _changed();
     return id;
+  }
+
+  Future<int> _insert(
+    ChatSessionRecord record,
+    List<ChatTurnRecord> turns,
+  ) async {
+    final id = await _db
+        .into(_db.chatSessions)
+        .insert(
+          ChatSessionsCompanion.insert(
+            startedAt: record.startedAt,
+            endedAt: record.endedAt,
+            topicId: Value(record.topicId),
+            topicTitle: record.topicTitle,
+            persona: record.persona,
+            mode: record.mode,
+            llmModelId: Value(record.llmModelId),
+            asrModelId: record.asrModelId,
+            metricsJson: record.metricsJson,
+            flagsJson: Value(record.flagsJson),
+            analysisVersion: record.analysisVersion,
+          ),
+        );
+    await _db.batch((batch) {
+      batch.insertAll(_db.chatTurns, [
+        for (final (i, turn) in turns.indexed)
+          ChatTurnsCompanion.insert(
+            sessionId: id,
+            idx: i,
+            role: turn.role,
+            body: turn.body,
+            offsetMs: turn.offsetMs,
+            durationMs: turn.durationMs,
+            regionsJson: Value(turn.regionsJson),
+            metricsJson: Value(turn.metricsJson),
+          ),
+      ]);
+    });
+    return id;
+  }
+
+  @override
+  Future<void> replaceAll(
+    List<(ChatSessionRecord, List<ChatTurnRecord>)> sessions,
+  ) async {
+    await _db.transaction(() async {
+      await _db.delete(_db.chatTurns).go();
+      await _db.delete(_db.chatSessions).go();
+      for (final (record, turns) in sessions) {
+        await _insert(record, turns);
+      }
+    });
+    _changed();
   }
 
   @override
