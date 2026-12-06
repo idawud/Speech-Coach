@@ -69,3 +69,9 @@ store/screenshots/
 
 # Open English WordNet download used by tools/content/dictionary (never committed)
 tools/content/dictionary/data/
+
+# Diff images written by failing golden tests (the goldens themselves are committed)
+test/**/failures/
+
+# Kotlin compiler session files
+/android/.kotlin/
