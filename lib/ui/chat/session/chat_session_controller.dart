@@ -22,6 +22,7 @@ import '../../../engine/chat/device/device_events.dart';
 import '../../../engine/chat/device/interruption_machine.dart';
 import '../../../engine/chat/device/long_session_guard.dart';
 import '../../../engine/chat/llm/conversation_model.dart';
+import '../../../engine/chat/llm/reply_cleaner.dart';
 import '../../../engine/chat/llm/scripted_conversation_model.dart';
 import '../../../engine/chat/patterns/turn_pattern_source.dart';
 
@@ -247,6 +248,18 @@ class ChatSessionState {
     pauseReason: pauseReason,
     wrapUp: wrapUp ?? this.wrapUp,
   );
+}
+
+/// What [ChatSessionController._think] did.
+enum _Thought {
+  /// The run was stopped or failed.
+  over,
+
+  /// The partner's reply was spoken as it arrived.
+  spoken,
+
+  /// A line was added and is yet to be said.
+  toSay,
 }
 
 /// One attempt at running the loop; stopping it abandons whatever it is doing.
@@ -719,13 +732,22 @@ class ChatSessionController extends ChangeNotifier {
       while (!run.stopped) {
         _applyLength();
         if (_turns.isEmpty || _turns.last.role == ChatRole.user) {
-          if (!await _think(run)) return;
+          // The new question is spoken as it is written.
+          switch (await _think(run)) {
+            case _Thought.over:
+              return;
+            case _Thought.spoken:
+              break;
+            case _Thought.toSay:
+              await _say(run, _turns.last.text);
+              if (run.stopped) return;
+          }
+        } else {
+          await _say(run, _apologise ? didNotCatchLine : _turns.last.text);
+          if (run.stopped) return;
         }
-        final line = _turns.last.text;
-        final closing = line == scriptedClosingLine;
-        await _say(run, _apologise ? didNotCatchLine : line);
-        if (run.stopped) return;
         _apologise = false;
+        final closing = _turns.last.text == scriptedClosingLine;
         if (closing) {
           _finish();
           return;
@@ -773,44 +795,122 @@ class ChatSessionController extends ChangeNotifier {
     timer.cancel();
   }
 
-  /// Adds the partner's next line; false when the run is over.
-  Future<bool> _think(_Run run) async {
+  /// Adds the partner's next line. A reply from the model is spoken sentence by
+  /// sentence as it arrives ([_Thought.spoken]); the closing line is only added
+  /// ([_Thought.toSay]).
+  Future<_Thought> _think(_Run run) async {
     _set(_state.copyWith(phase: ChatPhase.thinking, partial: '', level: 0));
-    var text = scriptedClosingLine;
     final level = _long.level(clock());
     if (level != LongSessionLevel.ok && !_state.wrapUp) {
       _set(_state.copyWith(wrapUp: true));
     }
-    if (answers < questions && level != LongSessionLevel.mustFinish) {
-      try {
-        final reply = await run.unlessStopped(
-          _partner
-              .reply(
-                ConversationContext(
-                  topicTitle: topicTitle,
-                  topicBrief: topicBrief,
-                  persona: persona,
-                  history: [
-                    for (final t in _turns)
-                      ChatTurn(role: t.role, text: t.text),
-                  ],
-                ),
-              )
-              .join(),
-        );
-        if (run.stopped) return false;
-        text = (reply ?? '').trim();
-        if (text.isEmpty) throw const ChatModelException('Empty reply');
-      } on Object catch (e) {
-        debugPrint('Chat: no reply from the partner ($e).');
-        if (!run.stopped) _fail(ChatSessionError.partner);
-        return false;
-      }
+    if (answers >= questions || level == LongSessionLevel.mustFinish) {
+      _turns.add(
+        SessionTurn(
+          role: ChatRole.partner,
+          text: scriptedClosingLine,
+          offset: _elapsed,
+        ),
+      );
+      return run.stopped ? _Thought.over : _Thought.toSay;
     }
-    _turns.add(
-      SessionTurn(role: ChatRole.partner, text: text, offset: _elapsed),
+    final context = ConversationContext(
+      topicTitle: topicTitle,
+      topicBrief: topicBrief,
+      persona: persona,
+      history: [for (final t in _turns) ChatTurn(role: t.role, text: t.text)],
     );
-    return !run.stopped;
+    final asked = _turns.where((t) => t.role == ChatRole.partner).length + 1;
+    final offset = _elapsed;
+    final sentences = <String>[];
+    // What has arrived but is not yet a whole sentence.
+    var pending = '';
+    var skipped = false;
+    _skip = false;
+    final iterator = StreamIterator<String>(_partner.reply(context));
+
+    /// Shows [sentence] and says it, unless the user skipped; false when the run is
+    /// over. Each sentence has been cleared by the model before it arrives here.
+    Future<bool> utter(String sentence) async {
+      sentences.add(sentence);
+      skipped = skipped || _skip;
+      _set(
+        _state.copyWith(
+          phase: skipped ? ChatPhase.thinking : ChatPhase.partnerSpeaking,
+          caption: sentences.join(' '),
+          partial: '',
+          level: 0,
+          question: asked > questions ? questions : asked,
+        ),
+      );
+      if (skipped) return true;
+      try {
+        await run.unlessStopped(voice.speak(sentence));
+      } on Object catch (e) {
+        // The caption is on screen; carry on without the voice.
+        debugPrint('Chat: could not speak ($e).');
+      }
+      return !run.stopped;
+    }
+
+    try {
+      while (true) {
+        final bool? more;
+        try {
+          more = await run.unlessStopped(iterator.moveNext());
+        } on Object catch (e) {
+          debugPrint('Chat: no reply from the partner (${e.runtimeType}).');
+          if (run.stopped) return _Thought.over;
+          if (sentences.isEmpty) {
+            _fail(ChatSessionError.partner);
+            return _Thought.over;
+          }
+          // Part of the reply is out: a half-spoken question cannot be taken
+          // back, so the prepared one ends it.
+          pending = '';
+          break;
+        }
+        if (run.stopped || more == null) return _Thought.over;
+        if (!more) break;
+        pending += iterator.current;
+        final found = sentencesOf(pending);
+        // The last one is whole when it ends a sentence; the rest wait for more.
+        final rest = found.isNotEmpty && !endsSentence(found.last)
+            ? found.removeLast()
+            : '';
+        // Kept as it came, spaces included: pieces may be single words.
+        pending = rest.isEmpty
+            ? ''
+            : pending.substring(pending.lastIndexOf(rest));
+        for (final sentence in found) {
+          if (!await utter(sentence)) return _Thought.over;
+        }
+      }
+      if (pending.trim().isNotEmpty && !await utter(pending.trim())) {
+        return _Thought.over;
+      }
+      if (sentences.isEmpty) {
+        debugPrint('Chat: the partner said nothing.');
+        _fail(ChatSessionError.partner);
+        return _Thought.over;
+      }
+      if (!sentences.any(endsWithQuestion)) {
+        // A reply that ends with a question is a rule; the model's own did not.
+        for (final sentence in sentencesOf(
+          await run.unlessStopped(guided.reply(context).join()) ?? '',
+        )) {
+          if (!await utter(sentence)) return _Thought.over;
+        }
+        if (run.stopped) return _Thought.over;
+      }
+    } finally {
+      // Not awaited: the model may take a moment to let go of the engine.
+      iterator.cancel().ignore();
+    }
+    final text = sentences.join(' ');
+    _set(_state.copyWith(caption: text));
+    _turns.add(SessionTurn(role: ChatRole.partner, text: text, offset: offset));
+    return _Thought.spoken;
   }
 
   /// Speaks [text] sentence by sentence, showing each as it starts.

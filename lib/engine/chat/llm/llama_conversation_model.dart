@@ -134,45 +134,102 @@ class LlamaConversationModel
     fallbackTurns = 0;
   }
 
+  /// The reply, one cleared sentence at a time, as it is written. Every sentence has
+  /// passed the checks of [ReplyStreamer] before it is let out, because a sentence
+  /// that has been spoken cannot be taken back. The first sentence of the reply is
+  /// the whole sentence, later ones start with a space, so that the pieces join into
+  /// the text. Cancelling the subscription stops the generation at once.
   @override
-  Stream<String> reply(ConversationContext ctx) =>
-      Stream.fromFuture(_replyText(ctx)).expand(
-        (text) => [
-          for (final (i, s) in sentencesOf(text).indexed) i == 0 ? s : ' $s',
-        ],
-      );
+  Stream<String> reply(ConversationContext ctx) {
+    final run = _ReplyRun();
+    late final StreamController<String> out;
+    out = StreamController<String>(
+      onListen: () => unawaited(_replyInto(ctx, out, run)),
+      onCancel: run.cancel,
+    );
+    return out.stream;
+  }
 
   Future<String> _scriptedText(ConversationContext ctx) =>
       scripted.reply(ctx).join();
 
-  Future<String> _replyText(ConversationContext ctx) async {
+  Future<void> _replyInto(
+    ConversationContext ctx,
+    StreamController<String> out,
+    _ReplyRun run,
+  ) async {
+    var said = 0;
+    void say(Iterable<String> sentences) {
+      for (final s in sentences) {
+        if (run.cancelled || out.isClosed) return;
+        out.add(said++ == 0 ? s : ' $s');
+      }
+    }
+
+    try {
+      await _replySentences(ctx, run, say);
+    } on Object catch (e) {
+      debugPrint('Chat: the reply failed (${e.runtimeType}).');
+      if (!run.cancelled && said == 0) {
+        // Nothing was said: the prepared turn takes over.
+        say(sentencesOf(await _fallback(ctx)));
+      }
+    } finally {
+      run.finish();
+      if (!out.isClosed) unawaited(out.close());
+    }
+  }
+
+  Future<void> _replySentences(
+    ConversationContext ctx,
+    _ReplyRun run,
+    void Function(Iterable<String>) say,
+  ) async {
     final engine = _engine;
     // The opener is the topic's own; nothing was said yet to react to.
-    if (ctx.history.isEmpty) return _scriptedText(ctx);
+    if (ctx.history.isEmpty) {
+      say(sentencesOf(await _scriptedText(ctx)));
+      return;
+    }
     if (engine == null || _failures >= maxFailuresInARow) {
-      return _fallback(ctx);
+      say(sentencesOf(await _fallback(ctx)));
+      return;
     }
     final epoch = _epoch;
     final generation = ++_generation;
+    final streamer = ReplyStreamer();
+    var failed = false;
     try {
-      final raw = await _generate(engine, ctx);
-      // Every spoken reply ends with a question: the prepared one if the model's
-      // own did not survive the cleaning.
-      final text = cleanReply(raw, probe: await _scriptedText(ctx));
-      if (text == null || !text.contains('?')) {
-        throw const ChatModelException('Unusable reply');
-      }
-      _failures = 0;
-      return text;
+      await _generate(engine, ctx, run, (delta) {
+        say(streamer.add(delta));
+        // Nothing more is wanted after the first question or the third sentence.
+        return streamer.isClosed || streamer.rawEndsWithQuestion;
+      });
     } on Object catch (e) {
       // Only the kind of failure: the reply itself holds what the user said.
       debugPrint(
         'Chat: the conversation model failed a turn (${e.runtimeType}).',
       );
-      // A reply that was cancelled, superseded or unloaded is not the model's fault.
-      if (epoch == _epoch && generation == _generation) _failures++;
-      return _fallback(ctx);
+      failed = true;
     }
+    // Cancelled by the listener: nothing more is said and nothing is counted.
+    if (run.cancelled) return;
+    // Every spoken reply ends with a question: the prepared one if the model's own
+    // did not survive the cleaning.
+    final end = streamer.finish(
+      probe: await _scriptedText(ctx),
+      failed: failed,
+    );
+    if (run.cancelled) return;
+    say(end.sentences);
+    if (end.usable) {
+      // A newer or an unloaded reply is not this one's business.
+      if (epoch == _epoch && generation == _generation) _failures = 0;
+      return;
+    }
+    fallbackTurns++;
+    // A reply that was superseded or unloaded is not the model's fault.
+    if (epoch == _epoch && generation == _generation) _failures++;
   }
 
   Future<String> _fallback(ConversationContext ctx) {
@@ -180,32 +237,44 @@ class LlamaConversationModel
     return _scriptedText(ctx);
   }
 
-  /// Raw text of one reply. Stops the engine at the first question (the last thing
-  /// asked for), at [LlmSampling.maxTokens] and after [replyTimeout].
-  Future<String> _generate(LlmEngine engine, ConversationContext ctx) async {
-    // One generation at a time; an abandoned one is cut short first.
+  /// Feeds the engine's text to [onDelta] as it is written, until it returns true
+  /// (enough), the engine ends, [replyTimeout] passes (throws) or [run] is
+  /// cancelled. One generation at a time; an abandoned one is cut short first.
+  Future<void> _generate(
+    LlmEngine engine,
+    ConversationContext ctx,
+    _ReplyRun run,
+    bool Function(String delta) onDelta,
+  ) async {
     final before = _previous;
     final mine = Completer<void>();
     _previous = mine.future;
-    await engine.cancel();
-    await before;
-    final raw = StringBuffer();
     final done = Completer<void>();
-    var timedOut = false;
+    unawaited(
+      run.whenCancelled.then((_) {
+        if (!done.isCompleted) done.complete();
+      }),
+    );
     StreamSubscription<String>? subscription;
-    final timer = Timer(replyTimeout, () {
-      timedOut = true;
-      if (!done.isCompleted) done.complete();
-    });
+    Timer? timer;
+    var timedOut = false;
     try {
+      await engine.cancel();
+      // A listener that left while waiting never starts a generation.
+      await Future.any<void>([before, run.whenCancelled]);
+      if (run.cancelled) return;
+      await before;
+      if (run.cancelled) return;
+      timer = Timer(replyTimeout, () {
+        timedOut = true;
+        if (!done.isCompleted) done.complete();
+      });
       subscription = engine
           .generate(buildMessages(ctx, noThink: noThink), sampling)
           .listen(
             (delta) {
-              raw.write(delta);
-              if (_endsWithQuestion(raw.toString()) && !done.isCompleted) {
-                done.complete();
-              }
+              if (done.isCompleted) return;
+              if (onDelta(delta)) done.complete();
             },
             onError: (Object e, StackTrace s) {
               if (!done.isCompleted) done.completeError(e, s);
@@ -218,19 +287,13 @@ class LlamaConversationModel
       if (timedOut) {
         throw const ChatModelException('The model took too long');
       }
-      return raw.toString();
     } finally {
-      timer.cancel();
-      await subscription?.cancel();
+      timer?.cancel();
+      subscription?.cancel().ignore();
       await _quietly(engine.cancel);
       mine.complete();
     }
   }
-
-  static final RegExp _questionAtEnd = RegExp(r'\?["’”]*\s*$');
-
-  /// Whether the text so far finishes with a question: nothing more is wanted.
-  static bool _endsWithQuestion(String text) => _questionAtEnd.hasMatch(text);
 
   static Future<void> _quietly(Future<void> Function() action) async {
     try {
@@ -255,4 +318,25 @@ class LlamaConversationModel
 
   @override
   Future<void> dispose() => unload();
+}
+
+/// One call of [LlamaConversationModel.reply]; cancelled when its listener leaves.
+class _ReplyRun {
+  final _cancelled = Completer<void>();
+  final _finished = Completer<void>();
+
+  bool get cancelled => _cancelled.isCompleted;
+
+  Future<void> get whenCancelled => _cancelled.future;
+
+  /// The listener has left: stop at once. Completes when the run has let go of the
+  /// engine.
+  Future<void> cancel() {
+    if (!_cancelled.isCompleted) _cancelled.complete();
+    return _finished.future;
+  }
+
+  void finish() {
+    if (!_finished.isCompleted) _finished.complete();
+  }
 }
