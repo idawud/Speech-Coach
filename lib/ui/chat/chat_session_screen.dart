@@ -10,6 +10,7 @@ import '../../data/chat/chat_content_repository.dart';
 import '../../data/chat/chat_providers.dart';
 import '../../data/chat/chat_records.dart';
 import '../../data/chat/chat_settings.dart';
+import '../../engine/chat/llm/llama_conversation_model.dart';
 import '../../engine/chat/llm/scripted_conversation_model.dart';
 import '../shell/state_views.dart';
 import 'chat_routes.dart';
@@ -127,13 +128,18 @@ class _ChatSessionScreenState extends ConsumerState<ChatSessionScreen> {
         count: args.questions,
       ),
     );
+    final model = ref.read(conversationModelProvider);
+    // A model that can fall back to the prepared questions turn by turn.
+    if (args.mode == ChatMode.llm) {
+      if (model case final AcceptsGuidedFallback aware) {
+        aware.attachGuided(guided);
+      }
+    }
     final controller = ChatSessionController(
       recorder: ref.read(chatAudioRecorderProvider),
       voice: ref.read(voiceServiceProvider),
       transcriber: ref.read(speechTranscriberProvider),
-      partner: args.mode == ChatMode.llm
-          ? ref.read(conversationModelProvider)
-          : guided,
+      partner: args.mode == ChatMode.llm ? model : guided,
       guided: guided,
       mode: args.mode,
       topicTitle: args.topicTitle,

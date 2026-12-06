@@ -1,6 +1,8 @@
 // The Phase 1 fakes and the stand-ins a real build binds.
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, debugDefaultTargetPlatformOverride;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:speech_coach/core/contracts/live_recognition.dart';
@@ -13,6 +15,7 @@ import 'package:speech_coach/engine/chat/fakes/fake_chat_model_store.dart';
 import 'package:speech_coach/engine/chat/fakes/fake_conversation_model.dart';
 import 'package:speech_coach/engine/chat/fakes/fake_speech_transcriber.dart';
 import 'package:speech_coach/engine/chat/llm/conversation_model.dart';
+import 'package:speech_coach/engine/chat/llm/llama_conversation_model.dart';
 import 'package:speech_coach/engine/chat/models/chat_model_store.dart';
 import 'package:speech_coach/engine/chat/models/file_chat_model_store.dart';
 import 'package:speech_coach/engine/chat/unavailable.dart';
@@ -155,7 +158,7 @@ void main() {
   });
 
   group('providers', () {
-    test('bind the real recognition without fakes, and no partner', () {
+    test('bind the real recognition and the llama partner without fakes', () {
       debugUseFakesOverride = false;
       addTearDown(() => debugUseFakesOverride = true);
       final container = ProviderContainer();
@@ -166,7 +169,7 @@ void main() {
       );
       expect(
         container.read(conversationModelProvider),
-        isA<UnavailableConversationModel>(),
+        isA<LlamaConversationModel>(),
       );
       expect(container.read(chatModelStoreProvider), isA<FileChatModelStore>());
       expect(
@@ -174,6 +177,72 @@ void main() {
         PartnerSupport.notAvailable,
       );
     });
+
+    test('partner support follows the memory of the phone', () async {
+      debugUseFakesOverride = false;
+      addTearDown(() => debugUseFakesOverride = true);
+      for (final (mb, support) in [
+        (2000, PartnerSupport.notAvailable),
+        (4000, PartnerSupport.maySlow),
+        (11000, PartnerSupport.recommended),
+        (null, PartnerSupport.maySlow),
+      ]) {
+        final container = ProviderContainer(
+          overrides: [deviceRamMbProvider.overrideWith((ref) => mb)],
+        );
+        addTearDown(container.dispose);
+        await container.read(deviceRamMbProvider.future);
+        expect(container.read(partnerSupportProvider), support, reason: '$mb');
+      }
+    });
+
+    test(
+      'a phone that is not arm64-v8a, or not Android, has no model',
+      () async {
+        debugUseFakesOverride = false;
+        addTearDown(() {
+          debugUseFakesOverride = true;
+          debugDefaultTargetPlatformOverride = null;
+        });
+        Future<PartnerSupport> supportOn(String? abi) async {
+          final container = ProviderContainer(
+            overrides: [
+              deviceRamMbProvider.overrideWith((ref) => 12000),
+              deviceAbiProvider.overrideWith((ref) => abi),
+            ],
+          );
+          addTearDown(container.dispose);
+          await container.read(deviceRamMbProvider.future);
+          await container.read(deviceAbiProvider.future);
+          return container.read(partnerSupportProvider);
+        }
+
+        debugDefaultTargetPlatformOverride = TargetPlatform.android;
+        expect(await supportOn('arm64-v8a'), PartnerSupport.recommended);
+        expect(await supportOn('armeabi-v7a'), PartnerSupport.notAvailable);
+        expect(await supportOn('x86_64'), PartnerSupport.notAvailable);
+        debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+        expect(await supportOn('arm64-v8a'), PartnerSupport.notAvailable);
+      },
+    );
+
+    test(
+      'partner support waits for the memory, and survives its failure',
+      () async {
+        debugUseFakesOverride = false;
+        addTearDown(() => debugUseFakesOverride = true);
+        final failing = ProviderContainer(
+          overrides: [
+            deviceRamMbProvider.overrideWith((ref) => throw StateError('x')),
+          ],
+        );
+        addTearDown(failing.dispose);
+        await failing
+            .read(deviceRamMbProvider.future)
+            .then((_) {}, onError: (_) {});
+        expect(failing.read(partnerSupportProvider), PartnerSupport.maySlow);
+      },
+    );
 
     test('bind working fakes with fakes', () async {
       final container = ProviderContainer();

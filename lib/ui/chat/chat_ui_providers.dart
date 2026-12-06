@@ -15,22 +15,17 @@ import '../../engine/chat/fakes/fake_chat_model_store.dart';
 import '../../engine/chat/fakes/fake_conversation_model.dart';
 import '../../engine/chat/fakes/fake_speech_transcriber.dart';
 import '../../engine/chat/llm/conversation_model.dart';
+import '../../engine/chat/llm/device_gate.dart';
+import '../../engine/chat/llm/llama_conversation_model.dart';
+import '../../engine/chat/llm/llamadart_llm_engine.dart';
+import '../../engine/chat/llm/llm_model_files.dart';
+import '../../engine/chat/models/device_memory.dart';
 import '../../engine/chat/models/chat_model_store.dart';
 import '../../engine/chat/models/file_chat_model_store.dart';
 import '../../engine/chat/models/sideload_transport.dart';
 import '../../engine/chat/unavailable.dart';
 
-/// How well this phone can run the conversation model.
-enum PartnerSupport {
-  /// Fine.
-  recommended,
-
-  /// It works, but replies may take a while.
-  maySlow,
-
-  /// It cannot be used.
-  notAvailable,
-}
+export '../../engine/chat/llm/device_gate.dart' show PartnerSupport;
 
 /// Where Chat's clips live while an answer is being recognised.
 final chatClipsProvider = Provider<ChatClips>(
@@ -81,11 +76,20 @@ final speechTranscriberProvider = Provider<SpeechTranscriber>((ref) {
   return transcriber;
 });
 
-/// The conversation model. Not built yet outside fakes (task T11).
-final conversationModelProvider = Provider<ConversationModel>(
-  (ref) =>
-      useFakes ? FakeConversationModel() : const UnavailableConversationModel(),
-);
+/// The conversation model: Qwen2.5 on the CPU once it is downloaded. With fakes, a
+/// fake. A build without the model downloads reports it as not available.
+final conversationModelProvider = Provider<ConversationModel>((ref) {
+  if (useFakes) return FakeConversationModel();
+  final store = ref.watch(chatModelStoreProvider);
+  if (store is! FileChatModelStore) return const UnavailableConversationModel();
+  final model = LlamaConversationModel(
+    modelId: llmModelId,
+    locate: () => locateLlmModel(store),
+    createEngine: LlamadartLlmEngine.new,
+  );
+  ref.onDispose(() => model.dispose().ignore());
+  return model;
+});
 
 /// The model downloads. Only asking for one uses the network.
 final chatModelStoreProvider = Provider<ChatModelStore>((ref) {
@@ -97,10 +101,32 @@ final chatModelStoreProvider = Provider<ChatModelStore>((ref) {
   return store;
 });
 
-/// What this phone supports. Real device gating comes with task T12.
-final partnerSupportProvider = Provider<PartnerSupport>(
-  (ref) => useFakes ? PartnerSupport.recommended : PartnerSupport.notAvailable,
+/// The phone's memory in MiB, or null when the platform cannot say.
+final deviceRamMbProvider = FutureProvider<int?>(
+  (ref) => useFakes ? Future.value(8000) : platformTotalRamMb(),
+  retry: (_, _) => null,
 );
+
+/// The phone's preferred instruction set, or null when the platform cannot say.
+final deviceAbiProvider = FutureProvider<String?>(
+  (ref) => useFakes ? Future.value(supportedAbi) : platformPrimaryAbi(),
+  retry: (_, _) => null,
+);
+
+/// What this phone supports: by memory and instruction set, and only on Android, see
+/// [partnerSupportFor]. Until the memory is known the model is not offered.
+final partnerSupportProvider = Provider<PartnerSupport>((ref) {
+  if (useFakes) return PartnerSupport.recommended;
+  final abi = ref.watch(deviceAbiProvider).asData?.value;
+  final android = defaultTargetPlatform == TargetPlatform.android;
+  return ref
+      .watch(deviceRamMbProvider)
+      .when(
+        data: (mb) => partnerSupportFor(mb, abi: abi, androidPhone: android),
+        loading: () => PartnerSupport.notAvailable,
+        error: (_, _) => PartnerSupport.maySlow,
+      );
+});
 
 /// A model's state now, then every change.
 final chatModelStatusProvider =

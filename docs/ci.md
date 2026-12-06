@@ -50,6 +50,15 @@ verifies SHA-256, and copies `bundle: true` files into `assets/models/`. Model b
 are git-ignored and never committed, except `assets/models/silero_vad.onnx` (Silero VAD,
 2.3 MB, MIT), which is committed.
 
+## Native build hook (llamadart)
+
+`llamadart` has a Dart build hook that downloads its llama.cpp libraries from GitHub
+releases at **build** time (cached in `.dart_tool/hooks_runner`). CI jobs that build the
+app (APK, AAB, IPA) therefore need network at build time and should cache
+`.dart_tool/hooks_runner`; the built app downloads nothing. The block under `hooks:`
+in `pubspec.yaml` (CPU only, `android-arm64` and `android-x64`) keeps the arm64 APK
+under the 150 MB limit; a change to it needs a size check (`tools.release.app_size`).
+
 ## Costs
 
 Public repositories run Actions free; private ones use the monthly allowance. macOS

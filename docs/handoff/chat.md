@@ -2,6 +2,7 @@
 
 Plan: `docs/chat-plan.md`. Phase 1 (T1-T5, merged) and Phase 2 (T6-T10, branch
 `feat/chat-phase2`) are built. Phases 3-6 are not. Spike results: `docs/chat-spike.md`.
+Phase 3 (conversation model, device gating): `docs/handoff/chat-phase3.md`.
 The Phase 1 sections below are as written then; where Phase 2 changed something, the
 Phase 2 sections are right.
 

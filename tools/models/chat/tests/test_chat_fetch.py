@@ -92,9 +92,110 @@ def test_the_committed_manifest_matches_the_pins():
     committed = json.loads((ROOT / cf.MANIFEST).read_text(encoding="utf-8"))
     assert committed == cf.build_manifest()
     assert committed["release"] == "chat-models-v1"
+    kinds = {e["kind"]: e["model"] for e in committed["files"]}
+    assert kinds == {"asr": cf.MODEL, "llm": cf.LLM_MODEL}
     for entry in committed["files"]:
-        assert entry["kind"] == "asr"
-        assert entry["url"].endswith(f"/chat-models-v1/{cf.asset_name(entry['name'])}")
+        asset = cf.asset_name(entry["name"], entry["model"])
+        assert entry["url"].endswith(f"/chat-models-v1/{asset}")
+    llm = [e for e in committed["files"] if e["kind"] == "llm"]
+    assert any(e["name"].endswith(".gguf") for e in llm)
+    assert any(e["name"] == "LICENSE" for e in llm)
+
+
+LLM_CONTENT = {"m.gguf": b"gguf bytes", "LICENSE": b"Apache"}
+LLM_FILES = tuple(pin(n, d) for n, d in LLM_CONTENT.items())
+
+
+def llm_downloader(content: dict[str, bytes], calls: list[str]):
+    def download(url: str, dest: Path) -> None:
+        calls.append(url)
+        dest.write_bytes(content[url.rsplit("/", 1)[1]])
+
+    return download
+
+
+def test_fetch_llm_downloads_verifies_and_stages(tmp_path):
+    calls: list[str] = []
+    args = dict(files=LLM_FILES, base_url="https://hf.test/repo")
+    folder = cf.fetch_llm(tmp_path, downloader=llm_downloader(LLM_CONTENT, calls), **args)
+    assert folder == tmp_path / cf.LLM_MODEL
+    release = tmp_path / "release"
+    assert (release / f"{cf.LLM_MODEL}-m.gguf").read_bytes() == b"gguf bytes"
+    assert calls == ["https://hf.test/repo/m.gguf", "https://hf.test/repo/LICENSE"]
+    # A second run uses the cache and keeps one line per file.
+    cf.fetch_llm(tmp_path, downloader=llm_downloader(LLM_CONTENT, calls), **args)
+    assert len(calls) == 2
+    sums = (release / "SHA256SUMS").read_text(encoding="utf-8").splitlines()
+    assert len(sums) == 2
+
+
+def test_fetch_llm_uses_a_file_placed_in_upstream_llm(tmp_path):
+    placed = tmp_path / "upstream-llm"
+    placed.mkdir()
+    for name, data in LLM_CONTENT.items():
+        (placed / name).write_bytes(data)
+    calls: list[str] = []
+    args = dict(files=LLM_FILES, base_url="https://hf.test/repo")
+    folder = cf.fetch_llm(tmp_path, downloader=llm_downloader(LLM_CONTENT, calls), **args)
+    assert calls == []
+    assert (folder / "m.gguf").read_bytes() == b"gguf bytes"
+    assert (tmp_path / "release" / f"{cf.LLM_MODEL}-m.gguf").exists()
+
+
+def test_fetch_llm_ignores_a_wrong_placed_file(tmp_path):
+    placed = tmp_path / "upstream-llm"
+    placed.mkdir()
+    (placed / "m.gguf").write_bytes(b"truncated")
+    calls: list[str] = []
+    args = dict(files=LLM_FILES, base_url="https://hf.test/repo")
+    folder = cf.fetch_llm(tmp_path, downloader=llm_downloader(LLM_CONTENT, calls), **args)
+    assert calls[0] == "https://hf.test/repo/m.gguf"
+    assert (folder / "m.gguf").read_bytes() == b"gguf bytes"
+
+
+def test_fetch_llm_rejects_a_wrong_file(tmp_path):
+    bad = {**LLM_CONTENT, "m.gguf": b"tampered"}
+    with pytest.raises(ValueError, match="m.gguf"):
+        cf.fetch_llm(
+            tmp_path,
+            downloader=llm_downloader(bad, []),
+            files=LLM_FILES,
+            base_url="https://hf.test/repo",
+        )
+    assert not (tmp_path / cf.LLM_MODEL / "m.gguf").exists()
+
+
+def test_the_speech_fetch_keeps_the_llm_checksums(tmp_path):
+    cf.fetch_llm(
+        tmp_path,
+        downloader=llm_downloader(LLM_CONTENT, []),
+        files=LLM_FILES,
+        base_url="https://hf.test/repo",
+    )
+    packed = make_archive(CONTENT)
+    cf.fetch(
+        tmp_path,
+        downloader=downloader_of(packed, []),
+        archive=pin("model.tar.bz2", packed),
+        files=FILES,
+    )
+    sums = (tmp_path / "release" / "SHA256SUMS").read_text(encoding="utf-8")
+    assert f"{cf.LLM_MODEL}-m.gguf" in sums
+    assert f"{cf.MODEL}-a.onnx" in sums
+
+
+def test_main_fetches_the_llm_on_request(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(cf, "fetch", lambda cache: cache / cf.MODEL)
+    monkeypatch.setattr(cf, "fetch_llm", lambda cache: cache / cf.LLM_MODEL)
+    assert cf.main(["--cache", str(tmp_path), "--llm"]) == 0
+    assert "llm files" in capsys.readouterr().out
+
+    def fail(cache):
+        raise ValueError("bad llm")
+
+    monkeypatch.setattr(cf, "fetch_llm", fail)
+    assert cf.main(["--cache", str(tmp_path), "--llm"]) == 1
+    assert "bad llm" in capsys.readouterr().err
 
 
 def test_default_cache(monkeypatch, tmp_path):

@@ -24,11 +24,24 @@ String _manifest(List<Map<String, Object?>> files) =>
     jsonEncode({'release': 'r', 'files': files});
 
 void main() {
-  test('the committed manifest lists the speech model and no other', () {
+  test('the committed manifest lists the speech and conversation models', () {
     final manifest = ChatManifest.parse(
       File(chatManifestAsset).readAsStringSync(),
     );
-    expect(manifest.models.keys, [ChatModelKind.asr]);
+    expect(manifest.models.keys, [ChatModelKind.asr, ChatModelKind.llm]);
+    final llm = manifest.models[ChatModelKind.llm]!;
+    expect(llm.model, 'qwen2.5-1.5b-instruct-q4_k_m');
+    expect(llm.files.map((f) => f.name), [
+      'qwen2.5-1.5b-instruct-q4_k_m.gguf',
+      'LICENSE',
+    ]);
+    expect(llm.files.first.size, 1117320736);
+    for (final f in llm.files) {
+      expect(
+        f.url,
+        endsWith('/releases/download/chat-models-v1/${llm.model}-${f.name}'),
+      );
+    }
     final asr = manifest.models[ChatModelKind.asr]!;
     expect(asr.model, 'moonshine-base-en-int8');
     expect(
