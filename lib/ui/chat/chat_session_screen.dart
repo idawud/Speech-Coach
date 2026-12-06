@@ -10,12 +10,16 @@ import '../../data/chat/chat_content_repository.dart';
 import '../../data/chat/chat_providers.dart';
 import '../../data/chat/chat_records.dart';
 import '../../data/chat/chat_settings.dart';
+import '../../engine/chat/device/device_events.dart';
 import '../../engine/chat/llm/scripted_conversation_model.dart';
 import '../shell/state_views.dart';
 import 'chat_routes.dart';
 import 'chat_ui_providers.dart';
 import 'session/chat_session_controller.dart';
+import 'session/device_providers.dart';
 import 'session/keep_screen_on.dart';
+import 'session/pause_card.dart';
+import 'session/session_registry.dart';
 import 'summary/session_record.dart';
 
 /// Asked instead of a follow-up list when the user typed their own topic.
@@ -43,21 +47,75 @@ class _ChatSessionScreenState extends ConsumerState<ChatSessionScreen> {
 
   bool _saving = false;
   bool _saveFailed = false;
+  Future<void>? _saved;
+
+  /// All the data was deleted while this conversation was open: it is stopped and
+  /// nothing from it may be saved.
+  bool _wiped = false;
+
+  /// Whether the screen is being kept on (only while a conversation is running).
+  bool _awake = true;
+
+  late final VoidCallback _unregister;
 
   @override
   void initState() {
     super.initState();
-    // Leaving the screen (home button, a call, screen off) throws the turn away.
+    // Hiding the app (home button, screen lock, another app on top) closes the
+    // microphone and throws the turn away; coming back pauses nothing more, the
+    // user taps Resume. A phone call, other apps' sound and headsets reach the
+    // controller through the audio session.
     _lifecycle = AppLifecycleListener(
-      onHide: () => _controller?.pause(),
-      onPause: () => _controller?.pause(),
+      onHide: _hidden,
+      onPause: _hidden,
+      onShow: _shown,
+      onResume: _shown,
     );
+    _unregister = ref
+        .read(chatSessionRegistryProvider)
+        .register(_stopForDeletion);
     unawaited(keepScreenOn(true));
+  }
+
+  void _hidden() {
+    _controller?.handle(DeviceEvent.appHidden);
+    _syncAwake();
+  }
+
+  void _shown() => _controller?.handle(DeviceEvent.appShown);
+
+  /// The screen stays on only while the conversation is running: not while paused,
+  /// failed, saving or closed, and never after the screen is gone.
+  void _syncAwake() {
+    final phase = _controller?.state.phase;
+    final running =
+        !_wiped &&
+        phase != null &&
+        phase != ChatPhase.paused &&
+        phase != ChatPhase.error &&
+        phase != ChatPhase.finished;
+    if (running == _awake) return;
+    _awake = running;
+    unawaited(keepScreenOn(running));
+  }
+
+  /// Delete all data is about to run: stop this conversation, discard its clip and
+  /// wait for a save in progress to end (the deletion then removes it).
+  Future<void> _stopForDeletion() async {
+    _wiped = true;
+    _closeDialog();
+    final controller = _controller;
+    controller?.abandon();
+    if (controller != null) await controller.idle;
+    await _saved;
+    _syncAwake();
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
-    unawaited(keepScreenOn(false));
+    _unregister();
+    if (_awake) unawaited(keepScreenOn(false));
     _lifecycle.dispose();
     _controller?.removeListener(_changed);
     _controller?.dispose();
@@ -69,15 +127,17 @@ class _ChatSessionScreenState extends ConsumerState<ChatSessionScreen> {
     final controller = _controller!;
     if (controller.state.phase == ChatPhase.finished) {
       _closeDialog();
-      if (controller.answers > 0 && !_saving && !_saveFailed) {
-        unawaited(_save());
+      if (controller.answers > 0 && !_saving && !_saveFailed && !_wiped) {
+        unawaited(_saved = _save());
       }
     }
+    _syncAwake();
     setState(() {});
   }
 
   /// Measures and saves the conversation, then shows its summary.
   Future<void> _save() async {
+    if (_wiped) return;
     final controller = _controller!;
     setState(() {
       _saving = true;
@@ -142,6 +202,7 @@ class _ChatSessionScreenState extends ConsumerState<ChatSessionScreen> {
       questions: args.questions,
       autoFinishMs: settings.autoFinishMs,
       clock: ref.read(clockProvider),
+      audio: ref.read(chatAudioSessionProvider),
       prepare: ref.read(chatClipsProvider).tryClear,
     )..addListener(_changed);
     // Not during the build that made it: starting notifies listeners.
@@ -207,6 +268,7 @@ class _ChatSessionScreenState extends ConsumerState<ChatSessionScreen> {
   bool get _nothingToLose {
     final controller = _controller;
     if (controller == null) return true;
+    if (_wiped) return true;
     return switch (controller.state.phase) {
       ChatPhase.finished => !_saveFailed,
       ChatPhase.error => controller.answers == 0,
@@ -246,7 +308,17 @@ class _ChatSessionScreenState extends ConsumerState<ChatSessionScreen> {
           ],
         ),
         body: SafeArea(
-          child: _saveFailed
+          child: _wiped
+              ? MessageView(
+                  icon: Icons.delete_outline,
+                  title: 'Conversation closed',
+                  message:
+                      'Your data was deleted, so this conversation was '
+                      'stopped. Nothing from it was saved.',
+                  actionLabel: 'Back',
+                  onAction: () => Navigator.of(context).maybePop(),
+                )
+              : _saveFailed
               ? MessageView.error(
                   title: "The conversation couldn't be saved",
                   message: 'Check that the phone has free space.',
@@ -256,6 +328,7 @@ class _ChatSessionScreenState extends ConsumerState<ChatSessionScreen> {
               ? _SessionBody(
                   controller: controller,
                   questions: widget.args.questions,
+                  onWrapUp: _askEnd,
                 )
               : content.hasError
               ? MessageView.error(
@@ -271,10 +344,15 @@ class _ChatSessionScreenState extends ConsumerState<ChatSessionScreen> {
 }
 
 class _SessionBody extends StatelessWidget {
-  const _SessionBody({required this.controller, required this.questions});
+  const _SessionBody({
+    required this.controller,
+    required this.questions,
+    required this.onWrapUp,
+  });
 
   final ChatSessionController controller;
   final int questions;
+  final VoidCallback onWrapUp;
 
   @override
   Widget build(BuildContext context) {
@@ -282,14 +360,10 @@ class _SessionBody extends StatelessWidget {
     void back() => Navigator.of(context).maybePop();
     return switch (state.phase) {
       ChatPhase.preparing => const LoadingView(message: 'Getting ready'),
-      ChatPhase.paused => MessageView(
-        icon: Icons.pause_circle_outline,
-        title: 'Paused',
-        message:
-            'An unfinished answer was not kept. The question will be asked '
-            'again.',
-        actionLabel: 'Resume',
-        onAction: controller.resume,
+      ChatPhase.paused => PauseCard(
+        reason: state.pauseReason ?? PauseReason.appHidden,
+        canResume: controller.canResume,
+        onResume: controller.resume,
       ),
       ChatPhase.error => switch (state.error!) {
         ChatSessionError.partner when state.canUseGuided => MessageView(
@@ -339,6 +413,7 @@ class _SessionBody extends StatelessWidget {
       ChatPhase.thinking => _Conversation(
         controller: controller,
         questions: questions,
+        onWrapUp: controller.answers > 0 ? onWrapUp : null,
       ),
     };
   }
@@ -349,10 +424,17 @@ String _clock(int seconds) =>
 
 /// The running conversation: what the partner said above, the turn below.
 class _Conversation extends StatelessWidget {
-  const _Conversation({required this.controller, required this.questions});
+  const _Conversation({
+    required this.controller,
+    required this.questions,
+    this.onWrapUp,
+  });
 
   final ChatSessionController controller;
   final int questions;
+
+  /// Offered once the conversation has gone on a long time.
+  final VoidCallback? onWrapUp;
 
   @override
   Widget build(BuildContext context) {
@@ -392,6 +474,18 @@ class _Conversation extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (state.wrapUp && onWrapUp != null) ...[
+                Semantics(
+                  liveRegion: true,
+                  child: const Text(
+                    "You've been talking for a while. You can end now and "
+                    'see your summary.',
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+                TextButton(onPressed: onWrapUp, child: const Text('Wrap up')),
+                const SizedBox(height: 8),
+              ],
               if (state.phase == ChatPhase.listening && state.missed >= 2) ...[
                 const Text(
                   'Tip: hold the phone 20 to 30 cm from your mouth.',
