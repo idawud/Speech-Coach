@@ -19,6 +19,7 @@ import '../../engine/chat/models/chat_model_store.dart';
 import '../../engine/chat/models/file_chat_model_store.dart';
 import '../../engine/chat/models/sideload_transport.dart';
 import '../../engine/chat/unavailable.dart';
+import 'session/device_providers.dart';
 
 /// How well this phone can run the conversation model.
 enum PartnerSupport {
@@ -41,7 +42,10 @@ final chatClipsProvider = Provider<ChatClips>(
 /// fakes it is the app's fake recorder.
 final chatAudioRecorderProvider = Provider<AudioRecorder>((ref) {
   if (useFakes) return ref.watch(audioRecorderProvider);
-  final recorder = createChatRecorder(ref.watch(chatClipsProvider));
+  final recorder = createChatRecorder(
+    ref.watch(chatClipsProvider),
+    handlesFocus: ref.watch(chatAudioSessionProvider).handlesFocus,
+  );
   ref.onDispose(() => recorder.dispose().ignore());
   return recorder;
 });
